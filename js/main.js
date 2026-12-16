@@ -180,7 +180,7 @@ function applyDayNight() {
   for (const pl of deckPointLights) pl.intensity = app.night ? 550 : 0;
   for (const m of registry.deckLampMats) m.emissiveIntensity = app.night ? 3.4 : .55;
   for (const m of registry.navLampMats) m.emissiveIntensity = app.night ? 3.6 : 1.1;
-  for (const m of registry.heliLampMats ?? []) m.emissiveIntensity = app.night ? 3.2 : .3;
+  for (const m of registry.heliLampMats ?? []) m.emissiveIntensity = app.night ? 2.0 : .3;
   for (const m of registry.windowMats ?? []) m.emissiveIntensity = app.night ? 2.2 : 0;
   const glowOn = app.night && app.mode === 'real';
   for (const sp of registry.glowSprites) sp.material.opacity = glowOn ? .8 : 0;

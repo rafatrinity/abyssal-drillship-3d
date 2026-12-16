@@ -36,8 +36,8 @@ export function buildRealism(scene) {
   // operação normal). Intensidade emissiva no modelo: HIPÓTESE visual.
   const heliY = Y + 16.05;
   const tdpc = new THREE.Group(); g.add(tdpc);
-  const heliGreen = new THREE.MeshStandardMaterial({ color: 0x14532a, emissive: 0x2eff7a, emissiveIntensity: .3 });
-  const heliYellow = new THREE.MeshStandardMaterial({ color: 0x6b5200, emissive: 0xffc400, emissiveIntensity: .3 });
+  const heliGreen = new THREE.MeshStandardMaterial({ color: 0x14532a, emissive: 0x00e65c, emissiveIntensity: .3 });
+  const heliYellow = new THREE.MeshStandardMaterial({ color: 0x6b5200, emissive: 0xffaa00, emissiveIntensity: .3 });
   registry.heliLampMats.push(heliGreen, heliYellow);
   const m4 = new THREE.Matrix4(), quat = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
   // perímetro: 32 luzes ao longo das arestas do octógono (4 intervalos por

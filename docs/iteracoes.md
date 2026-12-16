@@ -260,3 +260,9 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
     embutidas dentro do H pintado (topo abaixo da tinta) e as elevou.
     Contestado o "memory leak" do registry: builder roda uma vez, mesmo
     padrão de deckLampMats/navLampMats.
+  - Verificação visual na URL pública: badge v4.1.0 após reload, modo
+    noite com perímetro/TD/PM/H acesos e sem erro óbvio; achado: verde
+    pálido quase branco (emissivo 3,2 estourava no tone mapping) →
+    v4.1.1 emissivo noturno 2,0 e cores mais saturadas. Clique direto
+    numa luz abre o painel "Helideck" (deck por cima no picking); o
+    painel da iluminação abre pela busca/árvore.
