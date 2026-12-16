@@ -88,6 +88,7 @@ export function buildDrilling(scene) {
     tensioners.add(sphere(.62, M.steelDark, DX + Math.cos(a) * 13.6, Y + 1.1, Math.sin(a) * 9.2));
   }
   const tensionerRing = cyl(2.9, 2.9, 2.6, M.steelDark, DX, FLOOR + 3.2, 0, 24); // anel tensionador
+  tensionerRing.userData.noBatch = true; // deslocado durante o recoil/EDS
   tensioners.add(tensionerRing);
   add(tensioners, meta('riser-tensioners', 'Tensionadores de riser',
     'Oito unidades duplas (16 cilindros) que mantêm o riser tracionado enquanto o navio balança nas ondas.',
