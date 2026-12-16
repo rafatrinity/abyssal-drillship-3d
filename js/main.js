@@ -403,7 +403,9 @@ function animate() {
     if (flight.t >= 1) flight = null;
   }
   controls.update();
-  if (registry.mooringGroup) registry.mooringGroup.visible = app.mode === 'xray' && app.activeSystems.has('mooring');
+  const mooringVisible = app.mode === 'xray' && app.activeSystems.has('mooring');
+  if (registry.mooringGroup) registry.mooringGroup.visible = mooringVisible;
+  for (const mesh of registry.pickables) if (mesh.userData.system === 'mooring') mesh.visible = mooringVisible;
   if (app.mode === 'real') {
     const under = camera.position.y < 2;
     scene.fog = new THREE.Fog(under ? 0x06283d : 0x9fc6dd, under ? 60 : 700, under ? 520 : 2600);
