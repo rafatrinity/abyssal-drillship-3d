@@ -172,6 +172,13 @@ function refreshSystemPanel() {
       active ? app.activeSystems.delete(key) : app.activeSystems.add(key);
       if (app.activeSystems.size && app.mode === 'real') app.mode = 'xray';
       renderFlowBar(app.activeSystems.has(key) ? key : ([...app.activeSystems].pop() || 'flare'));
+      if (app.activeSystems.has(key)) {
+        const views = { flare: [[-90, 55, 120], [-25, 24, 10]], drilling: [[190, 95, 230], [8, 25, 0]],
+          dp: [[170, 70, 200], [0, 0, 0]], mooring: [[230, 90, 250], [0, -40, 0]],
+          power: [[170, 60, 190], [20, 5, 0]], mud: [[80, 70, -140], [-15, 20, -5]],
+          safety: [[180, 80, 210], [0, 24, 0]] };
+        const v = views[key]; if (v) flyTo(v[0], v[1]);
+      }
       applyMode();
     };
     systemsList.appendChild(btn);
@@ -408,7 +415,11 @@ function animate() {
   const mooringVisible = app.mode === 'xray' && app.activeSystems.has('mooring');
   if (registry.mooringGroup) registry.mooringGroup.visible = mooringVisible;
   for (const mesh of registry.pickables) if (mesh.userData.system === 'mooring') mesh.visible = mooringVisible;
-  if (app.mode === 'real') {
+  if (app.mode === 'xray') {
+    const under = camera.position.y < 2;
+    scene.fog = new THREE.Fog(under ? 0x04121f : 0x060b14, under ? 80 : 900, under ? 700 : 2800);
+    scene.background = new THREE.Color(under ? 0x04121f : 0x060b14);
+  } else if (app.mode === 'real') {
     const under = camera.position.y < 2;
     scene.fog = new THREE.Fog(under ? 0x06283d : 0x9fc6dd, under ? 60 : 700, under ? 520 : 2600);
     scene.background = under ? new THREE.Color(0x06283d) : null;
