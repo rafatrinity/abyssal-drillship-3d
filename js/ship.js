@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=4.0.0';
-import { registerPart, registry } from './catalog.js?v=4.0.0';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=4.0.1';
+import { registerPart, registry } from './catalog.js?v=4.0.1';
 
 // NS Abissal — dimensões de referência (classe Samsung 10000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -70,12 +70,12 @@ function hullGeometry() {
   return geo;
 }
 
-function windowTexture(cols, rows, lit = .55) {
+function windowTexture(cols, rows, lit = .55, emissiveOnly = false) {
   const c = document.createElement('canvas'); c.width = cols * 26; c.height = rows * 26;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#eef2f5'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.fillStyle = emissiveOnly ? '#000000' : '#eef2f5'; ctx.fillRect(0, 0, c.width, c.height);
   for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
-    ctx.fillStyle = Math.random() < lit ? '#ffe9b0' : '#16324a';
+    ctx.fillStyle = Math.random() < lit ? '#ffd27a' : (emissiveOnly ? '#000000' : '#16324a');
     ctx.fillRect(i * 26 + 6, j * 26 + 6, 14, 13);
   }
   const t = new THREE.CanvasTexture(c); t.anisotropy = 4; t.colorSpace = THREE.SRGBColorSpace;
@@ -126,7 +126,7 @@ export function buildShip(scene) {
   // ---------- superestrutura / acomodações (proa) ----------
   const accom = new THREE.Group(); accom.position.x = -10;
   const winTex = windowTexture(22, 6);
-  const winMat = new THREE.MeshStandardMaterial({ map: winTex, emissiveMap: winTex,
+  const winMat = new THREE.MeshStandardMaterial({ map: winTex, emissiveMap: windowTexture(22, 6, .55, true),
     emissive: 0xffc978, emissiveIntensity: 0, roughness: .55, metalness: .1 });
   (registry.windowMats ??= []).push(winMat);
   accom.add(prism(chamfer(34,36,5), 21, winMat, 88, DECK_Y, 0));
