@@ -50,3 +50,9 @@ com abas/conversas próprias no navegador da VM, trabalhando em paralelo.
 - Modelos CC0: Poly Haven models, Kenney (kenney.nl).
 - Referências reais: docs/research/imagens-reais-referencia.md;
   ficha Aquila: deepwater.com/documents/RigSpecs/Deepwater%20Aquila.pdf.
+
+## Auditoria visual empilhada (pedido de Rafael, 2026-12-16 11:39)
+Ao fazer teste visual: procurar detalhes, anotar TUDO que falta/está errado
+(lista em docs/research/auditoria-visual-AAAA-MM-DD.md), empilhar as
+alterações e só depois mandar a lista completa para Gemini e ChatGPT
+avaliarem/priorizarem. Não corrigir item isolado sem registrar a lista.
