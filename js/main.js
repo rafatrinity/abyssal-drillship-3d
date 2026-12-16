@@ -143,24 +143,30 @@ const cuttings = buildCuttings(scene);
 const realism = buildRealism(scene);
 const mgsDual = buildMgsDual(scene);
 const interior = buildInterior(scene);
-// Mede o custo de draw calls na mesma cena/câmera, agregando também os passes internos do Water.
-const previousInfoAutoReset = renderer.info.autoReset;
-renderer.info.autoReset = false;
-renderer.info.reset();
-renderer.render(scene, camera);
-const drawCallsBeforeBatching = renderer.info.render.calls;
-renderer.info.reset();
-const renderBatchStats = finalizeRenderBatches(scene);
-renderer.render(scene, camera);
-const drawCallsAfterBatching = renderer.info.render.calls;
-renderer.info.reset();
-renderer.info.autoReset = previousInfoAutoReset;
-console.info('[NS Abissal] render optimization:', {
-  ...renderBatchStats, drawCallsBeforeBatching, drawCallsAfterBatching,
-  drawCallsDelta: drawCallsAfterBatching - drawCallsBeforeBatching,
-  drawCallsReductionPercent: drawCallsBeforeBatching > 0
-    ? Number(((drawCallsBeforeBatching - drawCallsAfterBatching) / drawCallsBeforeBatching * 100).toFixed(1)) : null,
-});
+// O benchmark faz dois renders adicionais e só roda explicitamente com ?debugRenderBatching=1.
+const debugRenderBatching = new URLSearchParams(location.search).get('debugRenderBatching') === '1';
+let renderBatchStats;
+if (debugRenderBatching) {
+  const previousInfoAutoReset = renderer.info.autoReset;
+  renderer.info.autoReset = false;
+  renderer.info.reset();
+  renderer.render(scene, camera);
+  const drawCallsBeforeBatching = renderer.info.render.calls;
+  renderer.info.reset();
+  renderBatchStats = finalizeRenderBatches(scene);
+  renderer.render(scene, camera);
+  const drawCallsAfterBatching = renderer.info.render.calls;
+  renderer.info.reset();
+  renderer.info.autoReset = previousInfoAutoReset;
+  console.info('[NS Abissal] render batching benchmark (debug):', {
+    ...renderBatchStats, drawCallsBeforeBatching, drawCallsAfterBatching,
+    drawCallsDelta: drawCallsAfterBatching - drawCallsBeforeBatching,
+    drawCallsReductionPercent: drawCallsBeforeBatching > 0
+      ? Number(((drawCallsBeforeBatching - drawCallsAfterBatching) / drawCallsBeforeBatching * 100).toFixed(1)) : null,
+  });
+} else {
+  renderBatchStats = finalizeRenderBatches(scene);
+}
 
 // ---------- dia / noite ----------
 // Sem bloom (custo mobile): brilho noturno = emissivo + halos aditivos +
@@ -229,7 +235,8 @@ const ghostMat = new THREE.MeshBasicMaterial({
   color: 0x3d6a8a, transparent: true, opacity: .07, depthWrite: false, side: THREE.DoubleSide,
 });
 const fluorMats = {};
-const fluorHiMats = {};   // destaque da peça selecionada no raio-X (mais brilhante)
+const fluorHiMats = {};   // destaque da peça selecionada no raio-X (malhas individuais)
+const fluorBatchMats = {}; // shader aplica a cor da instância também à emissão
 for (const [key, sys] of Object.entries(SYSTEMS)) {
   fluorMats[key] = new THREE.MeshStandardMaterial({
     color: sys.color, emissive: sys.color, emissiveIntensity: 2.8, toneMapped: false,
@@ -239,6 +246,19 @@ for (const [key, sys] of Object.entries(SYSTEMS)) {
     color: 0xd8d8d8, emissive: sys.color, emissiveIntensity: 2.9,
     roughness: .25, metalness: .1, transparent: true, opacity: 1,
   });
+  fluorBatchMats[key] = fluorMats[key].clone();
+  fluorBatchMats[key].onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <emissive_fragment>',
+      `#include <emissive_fragment>
+#ifdef USE_BATCHING_COLOR
+  totalEmissiveRadiance *= vBatchColor;
+#elif defined( USE_COLOR )
+  totalEmissiveRadiance *= vColor;
+#endif`
+    );
+  };
+  fluorBatchMats[key].customProgramCacheKey = () => 'xray-batch-emissive-instance-color-v1';
 }
 function setBatchInstanceColors(mesh, selectedId, dimOthers = false) {
   const ids = mesh.userData.instancePartIds || mesh.userData.batchPartIds;
@@ -264,7 +284,7 @@ function applyHighlight() {
     if (mesh.userData.isRenderBatch) {
       const ids = mesh.userData.instancePartIds || mesh.userData.batchPartIds || [];
       const hasSelected = active && ids.includes(app.selectedPart);
-      mesh.material = active ? (hasSelected ? fluorHiMats[sys] : fluorMats[sys]) : ghostMat;
+      mesh.material = active ? fluorBatchMats[sys] : ghostMat;
       setBatchInstanceColors(mesh, hasSelected ? app.selectedPart : null, hasSelected);
       continue;
     }
