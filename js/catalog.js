@@ -23,6 +23,7 @@ export const registry = globalThis[Symbol.for('ns-abissal.registry.v1')] ||= {
   navLampMats: [],       // materiais das luzes de navegação (brilho noturno)
   heliLampMats: [],      // materiais emissivos da iluminação do helideck (CAP 437)
   glowSprites: [],       // halos aditivos visíveis à noite (bloom barato)
+  batchBounds: new Map(), // bounds capturados antes de consolidar meshes
 };
 
 export function registerPart(object, meta) {

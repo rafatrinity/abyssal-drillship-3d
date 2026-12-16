@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label, person } from '../builders.js?v=5.0.0';
-import { registerPart, registry } from '../catalog.js?v=5.0.0';
-import { DECK_Y } from '../ship.js?v=5.0.0';
+import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label, person } from '../builders.js?v=5.2.0';
+import { registerPart, registry } from '../catalog.js?v=5.2.0';
+import { DECK_Y } from '../ship.js?v=5.2.0';
 
 // LAMA E PROCESSO — peneiras, tanques, bombas HP, standpipe, desgaseificador
 const Y = DECK_Y;
@@ -13,7 +13,7 @@ export function buildMud(scene) {
 
   const shakers = new THREE.Group();
   for (let i = 0; i < 4; i++) {
-    const x = -22 + i * 5.2, sh = new THREE.Group(); sh.position.set(x, Y + 4.6, -14.5);
+    const x = -22 + i * 5.2, sh = new THREE.Group(); sh.userData.noBatchSubtree = true; sh.position.set(x, Y + 4.6, -14.5);
     sh.add(box(4.4, 2.2, 5.4, M.blue, 0, 0, 0));
     const screen = box(3.9, .18, 4.6, M.steel, 0, 1.35, 0); screen.rotation.x = -.16; sh.add(screen);
     sh.add(cyl(.7, .7, 3.6, M.yellow, 0, -.4, 3.4, 12)).children;
@@ -47,7 +47,7 @@ export function buildMud(scene) {
 
   const pumps = new THREE.Group();
   for (let i = 0; i < 3; i++) {
-    const x = -34 + i * 13, pump = new THREE.Group(); pump.position.set(x, 1.6, 8);
+    const x = -34 + i * 13, pump = new THREE.Group(); pump.userData.noBatchSubtree = true; pump.position.set(x, 1.6, 8);
     pump.add(box(8.6, 4.2, 4.8, M.blue, 0, 2.1, 0));
     for (let k = 0; k < 3; k++) pump.add(cyl(.85, .85, 3.4, M.steel, -2.6 + k * 2.6, 4.6, 0, 14));
     pump.add(sphere(1.15, M.steelDark, 5.2, 3.4, 0));

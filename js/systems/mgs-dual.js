@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, lattice, label, person } from '../builders.js?v=5.0.0';
-import { registerPart, registry } from '../catalog.js?v=5.0.0';
-import { DECK_Y } from '../ship.js?v=5.0.0';
+import { M, box, cyl, sphere, pipeBetween, tubePath, lattice, label, person } from '../builders.js?v=5.2.0';
+import { registerPart, registry } from '../catalog.js?v=5.2.0';
+import { DECK_Y } from '../ship.js?v=5.2.0';
 
 // MGS (poor boy degasser) + DUAL ACTIVITY (centro auxiliar)
 const Y = DECK_Y;
@@ -30,7 +30,7 @@ export function buildMgsDual(scene) {
   aux.add(lattice([4.5, Y + 11, 14.5], [6, Y + 52, 12.5], 1.1, .55, M.steel, 8));
   aux.add(lattice([11.5, Y + 11, 14.5], [10, Y + 52, 12.5], 1.1, .55, M.steel, 8));
   aux.add(box(5.5, 3, 5.5, M.pipeRed, 8, Y + 53.5, 11));
-  const auxTop = box(2.6, 4.6, 2.6, M.yellow, 8, Y + 38, 11); aux.add(auxTop);
+  const auxTop = box(2.6, 4.6, 2.6, M.yellow, 8, Y + 38, 11); auxTop.userData.noBatch = true; aux.add(auxTop);
   aux.add(pipeBetween([8, Y + 40.5, 11], [8, Y + 52, 11], .14, M.rubber));
   aux.add(person(5, Y + 11.1, 13.5, -.6, 0xff6a00));
   registry.animated.push((t) => { auxTop.position.y = Y + 38 + Math.sin(t * .45) * 2.6; });

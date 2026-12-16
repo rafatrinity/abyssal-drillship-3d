@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.0.0';
-import { registerPart, registry } from './catalog.js?v=5.0.0';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.2.0';
+import { registerPart, registry } from './catalog.js?v=5.2.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 10000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -144,7 +144,7 @@ export function buildShip(scene) {
   // mastro, radares, antenas
   accom.add(pipeBetween([94, DECK_Y + 22, 0], [94, DECK_Y + 40, 0], .28, M.steel));
   accom.add(box(7, .35, 1.1, M.white, 94, DECK_Y + 36, 0));
-  const radar = box(5.4, .3, .8, M.white, 94, DECK_Y + 33.4, 0); accom.add(radar);
+  const radar = box(5.4, .3, .8, M.white, 94, DECK_Y + 33.4, 0); radar.userData.noBatch = true; accom.add(radar);
   registry.animated.push((t) => { radar.rotation.y = t * 1.4; });
   accom.add(sphere(2.1, M.white, 84, DECK_Y + 24.5, -12));   // radome VSAT
   accom.add(sphere(1.6, M.white, 84, DECK_Y + 24, 12));
@@ -163,7 +163,7 @@ export function buildShip(scene) {
   });
 
   // helideck: octógono com rede, treliça, H correto e DIFFS
-  const heli = new THREE.Group(); heli.position.x = 6;
+  const heli = new THREE.Group(); heli.userData.noBatchSubtree = true; heli.position.x = 6;
   const heliMat = new THREE.MeshStandardMaterial({ color: 0x1e6b3c, roughness: .92, metalness: .08,
     map: plateTexture({ seed: 91, plates: 6, contrast: .18, seam: .5, streaks: 8 }) });
   const heliDeck = cyl(13, 12.4, 1.1, heliMat, 104, DECK_Y + 15.5, 0, 8); heliDeck.rotation.y = Math.PI/8; heli.add(heliDeck);
@@ -267,8 +267,8 @@ export function buildShip(scene) {
   }
   derrick.add(box(wwW*2+.8, .6, wwW*2+.8, M.steelDark, dx, wwY+4.8, 0));
   for (const s of [-1, 1]) derrick.add(cyl(1.1, 1.1, 9, M.yellow, dx + s * 5.6, topY - 3, 0, 14)); // CMC
-  const topDrive = box(3.4, 6.5, 3.4, M.yellow, dx, baseY + 34, 0); derrick.add(topDrive);
-  const travBlock = box(3, 5.5, 2.2, M.steelDark, dx, baseY + 41, 0); derrick.add(travBlock);
+  const topDrive = box(3.4, 6.5, 3.4, M.yellow, dx, baseY + 34, 0); topDrive.userData.noBatch = true; derrick.add(topDrive);
+  const travBlock = box(3, 5.5, 2.2, M.steelDark, dx, baseY + 41, 0); travBlock.userData.noBatch = true; derrick.add(travBlock);
   const drillLines = [];
   for (const dz of [-1.6, -.55, .55, 1.6]) {
     const line = pipeBetween([dx, topY, dz], [dx, baseY + 44, dz], .07, M.rubber);
@@ -373,7 +373,7 @@ export function buildShip(scene) {
     const t = new THREE.Group();
     t.add(cyl(1.5, 1.9, 6, M.steelDark, 0, -3, 0, 16));
     const pod = sphere(2.5, M.blue, 0, -7.5, 0); pod.scale.set(1.7, .95, .95); t.add(pod);
-    const prop = new THREE.Group();
+    const prop = new THREE.Group(); prop.userData.noBatchSubtree = true;
     for (let i = 0; i < 4; i++) {
       const blade = box(.16, 4.6, 1.15, M.copper, 0, 0, 0);
       blade.rotation.x = (i / 4) * Math.PI; blade.rotation.y = .5;
@@ -502,7 +502,7 @@ export function buildShip(scene) {
   });
 
   // biruta (indicador de vento) — decide o bordo de queima do flare
-  const sock = new THREE.Group(); sock.position.set(70, DECK_Y + 23, 14);
+  const sock = new THREE.Group(); sock.userData.noBatchSubtree = true; sock.position.set(70, DECK_Y + 23, 14);
   sock.add(pipeBetween([0, 0, 0], [0, 6, 0], .09, M.steel));
   const cone = new THREE.Mesh(new THREE.ConeGeometry(.55, 3.4, 12, 1, true),
     new THREE.MeshStandardMaterial({ color: 0xff6a00, roughness: .8, side: THREE.DoubleSide }));
@@ -523,12 +523,12 @@ export function buildShip(scene) {
   heli2.add(box(3.4, 1.7, 4.4, M.glass, 3.4, 1.9, 0));
   heli2.add(pipeBetween([-4.6, 2.2, 0], [-11.5, 3.1, 0], .55, M.white));
   heli2.add(box(.35, 2.6, 1.4, M.orange, -11.6, 3.8, 0));
-  const rotor = new THREE.Group(); rotor.position.set(0, 4.6, 0);
+  const rotor = new THREE.Group(); rotor.userData.noBatchSubtree = true; rotor.position.set(0, 4.6, 0);
   for (let i = 0; i < 4; i++) { const b = box(8.5, .09, .5, M.rubber, 4.25, 0, 0); const holder=new THREE.Group(); holder.rotation.y=i*Math.PI/2; holder.add(b); rotor.add(holder); }
   heli2.add(rotor);
   heli2.add(cyl(.5, .7, 1.1, M.steelDark, 0, 4, 0));
   for (const sd of [-1,1]) for (let i=0;i<3;i++) heli2.add(box(1.15,.65,.08,M.glass,1.2-i*1.7,2.1,sd*2.45));
-  const tailRotor = new THREE.Group(); tailRotor.position.set(-11.6,3.8,.8);
+  const tailRotor = new THREE.Group(); tailRotor.userData.noBatchSubtree = true; tailRotor.position.set(-11.6,3.8,.8);
   for (let i=0;i<4;i++){ const b=box(.08,2.6,.28,M.rubber); b.rotation.z=i*Math.PI/2; tailRotor.add(b); }
   heli2.add(tailRotor);
   for (const s of [-1, 1]) {
@@ -547,7 +547,7 @@ export function buildShip(scene) {
   });
 
   // PSV de apoio ao lado (logística)
-  const psv = new THREE.Group(); psv.position.set(-52, 0, 78); psv.rotation.y = .04;
+  const psv = new THREE.Group(); psv.userData.noBatchSubtree = true; psv.position.set(-52, 0, 78); psv.rotation.y = .04;
   const psvPlan=[[-40,-7.5],[-42,-3],[-42,3],[-40,7.5],[-30,9.5],[18,9.5],[34,7],[42,0],[34,-7],[18,-9.5],[-30,-9.5]];
   psv.add(prism(psvPlan, 9, new THREE.MeshStandardMaterial({ color: 0x8c1d18, roughness: .6, metalness: .3 }), 0, -3, 0));
   psv.add(prism(psvPlan, .8, M.deck, 0, 6, 0));
@@ -593,6 +593,7 @@ export function buildShip(scene) {
   for (let i = 0; i < 26; i++) {
     const f = fish(.7 + Math.random() * 1.1);
     f.userData = { r: 55 + Math.random() * 90, h: -6 - Math.random() * 26, sp: .02 + Math.random() * .035, ph: Math.random() * 9 };
+    f.userData.noBatchSubtree = true;
     fishes.push(f); life.add(f);
   }
   registry.animated.push((t) => fishes.forEach((f) => {

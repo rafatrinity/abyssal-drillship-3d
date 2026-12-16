@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, lattice, label, person } from '../builders.js?v=5.0.0';
-import { registerPart, registry } from '../catalog.js?v=5.0.0';
-import { DECK_Y } from '../ship.js?v=5.0.0';
+import { M, box, cyl, sphere, pipeBetween, tubePath, lattice, label, person } from '../builders.js?v=5.2.0';
+import { registerPart, registry } from '../catalog.js?v=5.2.0';
+import { DECK_Y } from '../ship.js?v=5.2.0';
 
 // LOGÍSTICA DE CONVÉS — pipe deck, estoque de riser, guindastes AHC, ANM vizinha
 const Y = DECK_Y;
@@ -49,7 +49,7 @@ export function buildDeckLogistics(scene) {
 
   const cranes = new THREE.Group();
   for (const [x, z, dir] of [[38, 18.5, 1], [38, -18.5, -1], [-38, 18.5, 1], [-38, -18.5, -1]]) {
-    const crane = new THREE.Group(); crane.position.set(x, Y, z);
+    const crane = new THREE.Group(); crane.userData.noBatchSubtree = true; crane.position.set(x, Y, z);
     crane.add(cyl(2.4, 2.9, 13, M.white, 0, 6.5, 0, 18));
     crane.add(box(5.4, 4.4, 4.6, M.pipeRed, 0, 15, 0));
     crane.add(box(2.4, 2.2, 2.6, M.glass, 2.6, 15.4, 0));
