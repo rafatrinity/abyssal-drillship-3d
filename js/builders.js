@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { registry } from './catalog.js?v=5.0.1';
+import { registry } from './catalog.js?v=5.0.2';
 
 // ---------- texturas procedurais (canvas, sem assets externos) ----------
 // HIPÓTESE visual: variação sutil de chapa/pintura. O mapa é quase-branco e
@@ -87,12 +87,12 @@ export const M = {
   skin:      new THREE.MeshStandardMaterial({ color: 0xc98d64, roughness: .8 }),
 };
 
-// Cache de geometrias por dimensões exatas (v5.0.1, roadmap #1): box/cyl/
+// Cache de geometrias por dimensões exatas (v5.0.2, roadmap #1): box/cyl/
 // sphere em loops (degraus, juntas do riser, contêineres...) criavam uma
 // BufferGeometry nova por mesh — centenas de uploads de GPU idênticos.
 // Compartilhar a geometria não muda visual, picking, sombra nem culling
 // (bounding local é a mesma; a matriz de mundo é por mesh). Regra: geometria
-// cacheada NUNCA sofre dispose() individual (revisão Gemini v5.0.1) — nenhum
+// cacheada NUNCA sofre dispose() individual (revisão Gemini v5.0.2) — nenhum
 // código do projeto chama dispose em geometria de peça.
 const _geoCache = new Map();
 function cachedGeo(key, make) {
@@ -118,7 +118,7 @@ export function sphere(r, mat, x = 0, y = 0, z = 0) {
 
 const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 
-/** Tubo/viga cilíndrica entre dois pontos. v5.0.1 (roadmap #1): geometria
+/** Tubo/viga cilíndrica entre dois pontos. v5.0.2 (roadmap #1): geometria
  *  unitária compartilhada por nº de segmentos, escala (r, len, r) — mesmo
  *  padrão da treliça v4.3.0. UV idêntica à de antes (V já era 0..1 sobre o
  *  comprimento todo, independente de len) e normais corretas via matriz
@@ -147,7 +147,7 @@ export function tubePath(points, r, mat = M.pipe, seg = 64) {
 }
 
 /** Flange: disco curto + parafusos ao redor. Eixo Y por padrão.
- *  v5.0.1 (roadmap #1): parafusos em UM InstancedMesh por flange — as 15
+ *  v5.0.2 (roadmap #1): parafusos em UM InstancedMesh por flange — as 15
  *  flanges em runtime (13 do riser + 2 do flare) somavam ~183 meshes de
  *  parafuso, agora são 15 draw calls. Parafuso nunca foi peça clicável
  *  individual: o picking resolve para a peça dona da flange, e a troca de

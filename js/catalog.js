@@ -10,10 +10,10 @@ export const SYSTEMS = {
   power:      { name: 'Energia', sub: 'Geradores 11 kV, quadros, VFDs e cabos', color: 0x7CFC00, css: '#7cfc00', status: 'detalhado' },
   mud:        { name: 'Lama e processo', sub: 'Peneiras, tanques, bombas HP, standpipe', color: 0xb26bff, css: '#b26bff', status: 'detalhado' },
   safety:     { name: 'Segurança / ESD', sub: 'Firewater, detecção, ESD, abandono', color: 0xff3355, css: '#ff3355', status: 'detalhado' },
-  // v5.0.1: casco/PSV/fundo do mar saíram de 'drilling' — estavam pintando
+  // v5.0.2: casco/PSV/fundo do mar saíram de 'drilling' — estavam pintando
   // o navio inteiro de ciano opaco no raio-X da Perfuração (verificação
-  // visual v5.0.1). Estrutura é contexto: fantasma nos outros sistemas.
-  estrutura:  { name: 'Estrutura e entorno', sub: 'Casco, PSV de apoio, fundo do mar', color: 0x8fa3b8, css: '#8fa3b8', status: 'detalhado' },
+  // visual v5.0.2). Estrutura é contexto: fantasma nos outros sistemas.
+  estrutura:  { name: 'Estrutura e entorno', sub: 'Casco, PSV de apoio, fundo do mar', color: 0x4a6b8a, css: '#6f93b5', status: 'detalhado' },
 };
 
 export const registry = {

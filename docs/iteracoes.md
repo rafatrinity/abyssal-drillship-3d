@@ -329,3 +329,8 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   outros sistemas viram fantasma transparente, como manda o contrato de
   UX. Flange do riser r 0,92 → 1,08 p/ o disco passar do flutuador
   (r=1,02) e a junta ficar legível (HIPÓTESE visual).
+- Reverificação v5.0.1: banho ciano corrigido (Perfuração 18 → 15 peças;
+  Estrutura e entorno no menu com fluxo próprio). Restou: disco da flange
+  só 6 cm além do flutuador seguia invisível e a Estrutura acendia quase
+  branca. v5.0.2: flange do riser r=1,35 (parafusos fora do flutuador,
+  linhas auxiliares pelos furos da flange) e cor da Estrutura mais escura.
