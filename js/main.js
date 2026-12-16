@@ -669,6 +669,8 @@ function flyTo(cam, target) {
 // ---------- seleção de peças ----------
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
+const shipPositionTmp = new THREE.Vector3();
+const shipQuaternionTmp = new THREE.Quaternion();
 const tooltip = document.getElementById('tooltip');
 let downPos = null;
 function isAvatarActive() {
@@ -690,7 +692,10 @@ function pick(ev) {
 function pickAtCenter(maxDist) {
   pointer.set(0, 0);
   raycaster.setFromCamera(pointer, camera);
+  const previousFar = raycaster.far;
+  raycaster.far = maxDist;
   const hits = raycaster.intersectObjects(registry.pickables.filter((m) => m.visible), false);
+  raycaster.far = previousFar;
   const hit = hits[0];
   if (!hit || hit.distance > maxDist) return null;
   const data = hit.object.userData;
@@ -861,8 +866,8 @@ function enterAvatar(spawn = NAV_SPAWNS[0], member = null) {
     getShipTransform: () => {
       ship.updateWorldMatrix(true, false);
       return {
-        position: ship.getWorldPosition(new THREE.Vector3()),
-        quaternion: ship.getWorldQuaternion(new THREE.Quaternion()),
+        position: ship.getWorldPosition(shipPositionTmp),
+        quaternion: ship.getWorldQuaternion(shipQuaternionTmp),
       };
     },
     onEnter: () => {

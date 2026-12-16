@@ -248,6 +248,10 @@ export function createAvatarController(deps) {
     keys.delete(event.key.toLowerCase());
   }
 
+  function handleBlur() {
+    keys.clear();
+  }
+
   function handlePointerDown(event) {
     if (state.mode !== 'avatar' || event.pointerType !== 'mouse' || event.button !== 0) return;
     pointerId = event.pointerId;
@@ -375,6 +379,7 @@ export function createAvatarController(deps) {
     canvas.removeEventListener('pointercancel', handlePointerCancel);
     globalThis.removeEventListener?.('keydown', handleKeyDown);
     globalThis.removeEventListener?.('keyup', handleKeyUp);
+    globalThis.removeEventListener?.('blur', handleBlur);
     if (pointerLockChange) {
       globalThis.document?.removeEventListener('pointerlockchange', pointerLockChange);
     }
@@ -386,6 +391,7 @@ export function createAvatarController(deps) {
   canvas.addEventListener('pointercancel', handlePointerCancel);
   globalThis.addEventListener?.('keydown', handleKeyDown);
   globalThis.addEventListener?.('keyup', handleKeyUp);
+  globalThis.addEventListener?.('blur', handleBlur);
   if (globalThis.document?.addEventListener) {
     pointerLockChange = handlePointerLockChange;
     globalThis.document.addEventListener('pointerlockchange', pointerLockChange);
