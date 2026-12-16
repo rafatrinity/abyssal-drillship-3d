@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=5.0.0';
 import { Water } from 'three/addons/objects/Water.js?v=5.0.0';
 import { Sky } from 'three/addons/objects/Sky.js?v=5.0.0';
-import { SYSTEMS, registry, partMeta } from './catalog.js?v=5.0.0';
+import { SYSTEMS, registry, partMeta } from './catalog.js?v=5.1.0';
 import { buildShip } from './ship.js?v=5.0.0';
 import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=5.0.0';
 import { buildDrilling } from './systems/drilling.js?v=5.0.0';
@@ -19,6 +19,7 @@ import { buildCuttings } from './systems/cuttings.js?v=5.0.0';
 import { buildRealism } from './systems/realism.js?v=5.0.0';
 import { buildMgsDual } from './systems/mgs-dual.js?v=5.0.0';
 import { buildInterior } from './systems/interior.js?v=5.0.0';
+import { finalizeRenderBatches } from './builders.js?v=5.1.0';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const app = {
@@ -33,7 +34,7 @@ const app = {
 // ---------- cena / render ----------
 const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setPixelRatio(1.5);
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -102,7 +103,7 @@ const water = new Water(new THREE.PlaneGeometry(16000, 16000), {
   textureWidth: 512, textureHeight: 512,
   waterNormals: new THREE.TextureLoader().load(
     'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/textures/waternormals.jpg',
-    (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; }),
+    (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }),
   sunDirection: sun.clone().normalize(),
   sunColor: 0xffe9c4, waterColor: 0x06344d,
   distortionScale: 7.5, fog: true, alpha: .93,
@@ -142,6 +143,8 @@ const cuttings = buildCuttings(scene);
 const realism = buildRealism(scene);
 const mgsDual = buildMgsDual(scene);
 const interior = buildInterior(scene);
+const renderBatchStats = finalizeRenderBatches(scene);
+console.info('[NS Abissal] render batches:', renderBatchStats);
 
 // ---------- dia / noite ----------
 // Sem bloom (custo mobile): brilho noturno = emissivo + halos aditivos +
@@ -588,7 +591,10 @@ function pick(ev) {
   pointer.y = -(ev.clientY / innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
   const hits = raycaster.intersectObjects(registry.pickables.filter((m) => m.visible), false);
-  return hits[0]?.object?.userData.partId || null;
+  const hit = hits[0];
+  if (!hit) return null;
+  const data = hit.object.userData;
+  return data.partId || data.instancePartIds?.[hit.instanceId] || data.batchPartIds?.[hit.batchId] || null;
 }
 canvas.addEventListener('pointerdown', (e) => { downPos = [e.clientX, e.clientY]; });
 canvas.addEventListener('pointerup', (e) => {

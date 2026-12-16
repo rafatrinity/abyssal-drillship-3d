@@ -12,7 +12,7 @@ export const SYSTEMS = {
   safety:     { name: 'Segurança / ESD', sub: 'Firewater, detecção, ESD, abandono', color: 0xff3355, css: '#ff3355', status: 'detalhado' },
 };
 
-export const registry = {
+export const registry = globalThis[Symbol.for('ns-abissal.registry.v1')] ||= {
   parts: new Map(),      // id -> { meta, objects:[Object3D] }
   pickables: [],         // meshes clicáveis
   labels: [],            // sprites de rótulo

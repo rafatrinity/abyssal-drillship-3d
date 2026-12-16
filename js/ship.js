@@ -272,6 +272,7 @@ export function buildShip(scene) {
   const drillLines = [];
   for (const dz of [-1.6, -.55, .55, 1.6]) {
     const line = pipeBetween([dx, topY, dz], [dx, baseY + 44, dz], .07, M.rubber);
+    line.userData.noBatch = true;
     derrick.add(line); drillLines.push(line);
   }
   registry.animated.push((t) => {
