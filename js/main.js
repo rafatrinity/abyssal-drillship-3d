@@ -9,6 +9,7 @@ import { buildDrilling } from './systems/drilling.js';
 import { buildPowerDp } from './systems/power-dp.js';
 import { buildSafety } from './systems/safety.js';
 import { buildMud } from './systems/mud.js';
+import { buildFlareLiquids } from './systems/flare-liquids.js';
 
 const app = {
   mode: 'real',                       // 'real' | 'xray'
@@ -83,6 +84,7 @@ const drilling = buildDrilling(scene);
 const powerDp = buildPowerDp(scene);
 const safety = buildSafety(scene);
 const mud = buildMud(scene);
+const flareLiquids = buildFlareLiquids(scene);
 
 // partículas de fluxo (esferas brilhantes correndo pelas tubulações)
 const flowParticles = [];
@@ -296,7 +298,7 @@ function animate() {
   ship.position.y = Math.sin(t * .5) * .9 * sway;
   ship.rotation.z = Math.sin(t * .34) * .0045 * sway;
   ship.rotation.x = Math.sin(t * .27 + 1) * .0035 * sway;
-  for (const grp of [flare, drilling, powerDp, safety, mud]) {
+  for (const grp of [flare, drilling, powerDp, safety, mud, flareLiquids]) {
     grp.position.y = ship.position.y;
     grp.rotation.z = ship.rotation.z;
     grp.rotation.x = ship.rotation.x;
