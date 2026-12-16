@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { registry } from './catalog.js?v=3.7.0';
+import { registry } from './catalog.js?v=3.8.0';
 
 // ---------- texturas procedurais (canvas, sem assets externos) ----------
 // HIPÓTESE visual: variação sutil de chapa/pintura. O mapa é quase-branco e
@@ -79,7 +79,7 @@ export const M = {
   orange:    new THREE.MeshStandardMaterial({ color: 0xff6a00, map: paintMap, roughness: .5, metalness: .2 }),
   yellow:    new THREE.MeshStandardMaterial({ color: 0xffc400, map: paintMap, roughness: .5, metalness: .25 }),
   blue:      new THREE.MeshStandardMaterial({ color: 0x1565c0, map: paintMap, roughness: .5, metalness: .3 }),
-  glass:     new THREE.MeshStandardMaterial({ color: 0x0d2b3d, roughness: .12, metalness: .9 }),
+  glass:     new THREE.MeshPhysicalMaterial({ color: 0x0b1d2a, roughness: .08, metalness: .1, envMapIntensity: 1.6, polygonOffset: true, polygonOffsetFactor: -1 }),
   rubber:    new THREE.MeshStandardMaterial({ color: 0x1b1f23, roughness: .95, metalness: 0 }),
   inconel:   new THREE.MeshStandardMaterial({ color: 0x8a6d4f, roughness: .38, metalness: .95 }),
   copper:    new THREE.MeshStandardMaterial({ color: 0xb87333, roughness: .35, metalness: .95 }),

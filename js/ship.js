@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=3.7.0';
-import { registerPart, registry } from './catalog.js?v=3.7.0';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=3.8.0';
+import { registerPart, registry } from './catalog.js?v=3.8.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 10000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -125,7 +125,10 @@ export function buildShip(scene) {
 
   // ---------- superestrutura / acomodações (proa) ----------
   const accom = new THREE.Group(); accom.position.x = -10;
-  const winMat = new THREE.MeshStandardMaterial({ map: windowTexture(22, 6), roughness: .55, metalness: .1 });
+  const winTex = windowTexture(22, 6);
+  const winMat = new THREE.MeshStandardMaterial({ map: winTex, emissiveMap: winTex,
+    emissive: 0xffc978, emissiveIntensity: 0, roughness: .55, metalness: .1 });
+  (registry.windowMats ??= []).push(winMat);
   accom.add(prism(chamfer(34,36,5), 21, winMat, 88, DECK_Y, 0));
   accom.add(prism(chamfer(36,38,5.5), 1.2, M.steelDark, 88, DECK_Y + 21, 0));
   // ponte de comando com vidros inclinados
