@@ -87,6 +87,22 @@ export const NAV_OBSTACLES = Object.freeze([
   { id: 'mooring-winch-aft-mid-port', x: -56.4, z: -18.4, r: 1.7 },
   { id: 'mooring-winch-aft-mid-starboard', x: -56.4, z: 18.4, r: 1.7 },
 
+  // Pacote de well test (flare.js): footprints individuais dos equipamentos.
+  // Separador horizontal Ø3,8 × 11 m e acessórios montados no próprio skid.
+  { id: 'test-separator', minX: -32.5, maxX: -21.5, minZ: 13.1, maxZ: 16.9 },
+  // Desareiador vertical e HX horizontal: corpos separados, sem envelope do grupo.
+  { id: 'sand-trap-vessel', x: -16, z: 16.5, r: 1.5 },
+  { id: 'sand-trap-hx', minX: -26.25, maxX: -18.75, minZ: 15.35, maxZ: 17.65 },
+  // KO drum e selo líquido: vasos verticais cilíndricos individuais.
+  { id: 'ko-drum', x: -41, z: 15.8, r: 1.85 },
+  { id: 'liquid-seal', x: -47, z: 16.5, r: 1.35 },
+  // Filtros duplex: dois corpos cilíndricos, mais a base metálica real do skid.
+  { id: 'duplex-filter-port', x: -45, z: 8.15, r: 0.58 },
+  { id: 'duplex-filter-starboard', x: -45, z: 9.85, r: 0.58 },
+  { id: 'duplex-filter-base', minX: -47.25, maxX: -42.75, minZ: 7.3, maxZ: 10.7 },
+  // Painel local de líquidos: gabinete 1,5 × 1,8 × 0,5 m em (-40,5; 10,5).
+  { id: 'liquid-burner-panel', minX: -41.25, maxX: -39.75, minZ: 10.25, maxZ: 10.75 },
+
   // Equipamentos de emergência e acomodações.
   { id: 'emergency-generator', minX: 44.7, maxX: 55.3, minZ: 10.85, maxZ: 16.75 },
   { id: 'emergency-board', minX: 56, maxX: 58.4, minZ: 8.5, maxZ: 15.6 },
