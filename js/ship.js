@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=4.7.0';
-import { registerPart, registry } from './catalog.js?v=4.7.0';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=4.8.0';
+import { registerPart, registry } from './catalog.js?v=4.8.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 10000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -517,21 +517,25 @@ export function buildShip(scene) {
   });
 
   // helicóptero no helideck
-  const heli2 = new THREE.Group(); heli2.position.set(110, DECK_Y + 17.6, 0); heli2.rotation.y = -.5;
+  const heli2 = new THREE.Group(); heli2.position.set(113, DECK_Y + 16.2, 0); heli2.rotation.y = .12;
   const heliBody = sphere(2.6, M.white, 0, 1.6, 0); heliBody.scale.set(2.1, 1, 1); heli2.add(heliBody);
   heli2.add(box(3.4, 1.7, 4.4, M.glass, 3.4, 1.9, 0));
   heli2.add(pipeBetween([-4.6, 2.2, 0], [-11.5, 3.1, 0], .55, M.white));
   heli2.add(box(.35, 2.6, 1.4, M.orange, -11.6, 3.8, 0));
   const rotor = new THREE.Group(); rotor.position.set(0, 4.6, 0);
-  for (let i = 0; i < 4; i++) { const b = box(17, .09, .55, M.rubber); b.rotation.y = (i / 4) * Math.PI; rotor.add(b); }
+  for (let i = 0; i < 4; i++) { const b = box(8.5, .09, .5, M.rubber, 4.25, 0, 0); const holder=new THREE.Group(); holder.rotation.y=i*Math.PI/2; holder.add(b); rotor.add(holder); }
   heli2.add(rotor);
   heli2.add(cyl(.5, .7, 1.1, M.steelDark, 0, 4, 0));
+  for (const sd of [-1,1]) for (let i=0;i<3;i++) heli2.add(box(1.15,.65,.08,M.glass,1.2-i*1.7,2.1,sd*2.45));
+  const tailRotor = new THREE.Group(); tailRotor.position.set(-11.6,3.8,.8);
+  for (let i=0;i<4;i++){ const b=box(.08,2.6,.28,M.rubber); b.rotation.z=i*Math.PI/2; tailRotor.add(b); }
+  heli2.add(tailRotor);
   for (const s of [-1, 1]) {
     heli2.add(pipeBetween([3.4, .2, s * 1.7], [-3.4, .2, s * 1.7], .14, M.steelDark));
     heli2.add(pipeBetween([2.6, .2, s * 1.7], [2.2, 1.2, s * 1.1], .12, M.steelDark));
     heli2.add(pipeBetween([-2.6, .2, s * 1.7], [-2.2, 1.2, s * 1.1], .12, M.steelDark));
   }
-  registry.animated.push((t, dt) => { rotor.rotation.y += dt * 1.1; });
+  registry.animated.push((t, dt) => { rotor.rotation.y += dt * 2.2; tailRotor.rotation.z += dt * 9; });
   add(heli2, {
     id: 'helicopter', system: 'safety', name: 'Helicóptero de troca de turma',
     brief: 'Helicóptero pesado (classe S-92/AW139) para troca de tripulação e evacuação médica.',
