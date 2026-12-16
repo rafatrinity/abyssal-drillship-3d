@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { registry } from './catalog.js?v=5.6.0';
+import { registry } from './catalog.js?v=5.7.0';
 
 // ---------- texturas procedurais (canvas, sem assets externos) ----------
 // HIPÓTESE visual: variação sutil de chapa/pintura. O mapa é quase-branco e
@@ -99,7 +99,7 @@ export async function initRustTextures(renderer) {
   if (new URLSearchParams(location.search).get('textures') !== 'ktx2') return false;
   let loader = null, loaded = 0;
   try {
-    const { KTX2Loader } = await import('three/addons/loaders/KTX2Loader.js?v=5.6.0');
+    const { KTX2Loader } = await import('three/addons/loaders/KTX2Loader.js?v=5.7.0');
     loader = new KTX2Loader()
       .setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/basis/')
       .detectSupport(renderer);

@@ -428,3 +428,24 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
 - Próxima fila: verificação visual da v5.6.0 no site; depois onda 3
   (issues #4 ancoragem, #9 realismo chuva/spray, #10/#14 KTX2 assets,
   #11 FGR) conforme priorização do Rafael.
+
+### v5.7.0 avatar fase 1 integrada (2026-12-16, multi-IA)
+- Integração autorizada pelo Rafael dos quatro PRs da fase 1 do avatar
+  (épico #22), todos aprovados pelo Gemini Tasks: #27 tripulação
+  procedural articulada com EPI por função (Muse, issue #26), #28
+  zonas navegáveis 2.5D do convés principal com obstáculos fiéis
+  (ChatGPT, issue #23), #29 UI do avatar com joystick flutuante,
+  look, crosshair e HUD (Grok, issue #25) e #30 controlador
+  orbit/avatar com câmera 3ª/1ª pessoa e cola em main/index
+  (Copilot Autopilot, issue #24; Copilot pausado após a entrega por
+  limite do plano gratuito).
+- Explorar a pé pelo botão no painel ou clicando num tripulante do
+  convés principal; WASD/drag no desktop, joystick/look no mobile,
+  colisão só via nav.resolveMove (moonpool/bordas/acomodações
+  intransponíveis), picking a até 10 m com rótulo, restauração de
+  modo/vida/corte/câmera/posto ao sair. Limitação declarada: o layout
+  atual isola o convés de vante do centro (frestas < diâmetro do
+  avatar); lanterna noturna e multi-convés ficam para a fase 2.
+- Conflito de integração resolvido em js/ship.js (imports mantidos na
+  versão vigente + crew.js). Bump v5.7.0 alinhando badge e cache-bust.
+- Testes e verificação visual registrados no comentário do épico #22.
