@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label, person } from '../builders.js?v=3.9.0';
-import { registerPart, registry } from '../catalog.js?v=3.9.0';
-import { DECK_Y } from '../ship.js?v=3.9.0';
+import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label, person } from '../builders.js?v=4.0.0';
+import { registerPart, registry } from '../catalog.js?v=4.0.0';
+import { DECK_Y } from '../ship.js?v=4.0.0';
 
 // LAMA E PROCESSO — peneiras, tanques, bombas HP, standpipe, desgaseificador
 const Y = DECK_Y;

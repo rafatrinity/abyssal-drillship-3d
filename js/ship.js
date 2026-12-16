@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=3.9.0';
-import { registerPart, registry } from './catalog.js?v=3.9.0';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=4.0.0';
+import { registerPart, registry } from './catalog.js?v=4.0.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 10000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -257,6 +257,13 @@ export function buildShip(scene) {
     }
   }
   derrick.add(box(9, 4.5, 9, M.pipeRed, dx, topY + 2.2, 0));                   // crown block / topo
+  // windwall: colar corta-vento do monkeyboard/fingerboard (bottle-neck)
+  const wwY = baseY + 34, wwW = 5.6;
+  for (const sd of [-1,1]) {
+    derrick.add(box(wwW*2, 9, .35, M.white, dx, wwY, sd*wwW));
+    derrick.add(box(.35, 9, wwW*2, M.white, dx+sd*wwW, wwY, 0));
+  }
+  derrick.add(box(wwW*2+.8, .6, wwW*2+.8, M.steelDark, dx, wwY+4.8, 0));
   for (const s of [-1, 1]) derrick.add(cyl(1.1, 1.1, 9, M.yellow, dx + s * 5.6, topY - 3, 0, 14)); // CMC
   const topDrive = box(3.4, 6.5, 3.4, M.yellow, dx, baseY + 34, 0); derrick.add(topDrive);
   const travBlock = box(3, 5.5, 2.2, M.steelDark, dx, baseY + 41, 0); derrick.add(travBlock);

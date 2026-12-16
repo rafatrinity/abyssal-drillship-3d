@@ -10,9 +10,9 @@ import {
   tubePath,
   valve,
   label,
-} from '../builders.js?v=3.9.0';
-import { registerPart, registry } from '../catalog.js?v=3.9.0';
-import { DECK_Y } from '../ship.js?v=3.9.0';
+} from '../builders.js?v=4.0.0';
+import { registerPart, registry } from '../catalog.js?v=4.0.0';
+import { DECK_Y } from '../ship.js?v=4.0.0';
 
 // =====================================================================
 // FLARE V2 — SISTEMA INDEPENDENTE DE QUEIMA DE LÍQUIDOS
