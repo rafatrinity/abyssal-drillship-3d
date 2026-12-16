@@ -1,21 +1,21 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=2.1.2';
-import { Water } from 'three/addons/objects/Water.js?v=2.1.2';
-import { Sky } from 'three/addons/objects/Sky.js?v=2.1.2';
-import { SYSTEMS, registry, partMeta } from './catalog.js?v=2.1.2';
-import { buildShip } from './ship.js?v=2.1.2';
-import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=2.1.2';
-import { buildDrilling } from './systems/drilling.js?v=2.1.2';
-import { buildPowerDp } from './systems/power-dp.js?v=2.1.2';
-import { buildSafety } from './systems/safety.js?v=2.1.2';
-import { buildMud } from './systems/mud.js?v=2.1.2';
-import { buildFlareLiquids } from './systems/flare-liquids.js?v=2.1.2';
-import { buildFgr } from './systems/fgr.js?v=2.1.2';
-import { buildMooringInstruments } from './systems/mooring-instruments.js?v=2.1.2';
-import { buildBallast } from './systems/ballast.js?v=2.1.2';
-import { buildDeckLogistics } from './systems/deck-logistics.js?v=2.1.2';
-import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=2.1.2';
-import { buildCuttings } from './systems/cuttings.js?v=2.1.2';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=2.1.3';
+import { Water } from 'three/addons/objects/Water.js?v=2.1.3';
+import { Sky } from 'three/addons/objects/Sky.js?v=2.1.3';
+import { SYSTEMS, registry, partMeta } from './catalog.js?v=2.1.3';
+import { buildShip } from './ship.js?v=2.1.3';
+import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=2.1.3';
+import { buildDrilling } from './systems/drilling.js?v=2.1.3';
+import { buildPowerDp } from './systems/power-dp.js?v=2.1.3';
+import { buildSafety } from './systems/safety.js?v=2.1.3';
+import { buildMud } from './systems/mud.js?v=2.1.3';
+import { buildFlareLiquids } from './systems/flare-liquids.js?v=2.1.3';
+import { buildFgr } from './systems/fgr.js?v=2.1.3';
+import { buildMooringInstruments } from './systems/mooring-instruments.js?v=2.1.3';
+import { buildBallast } from './systems/ballast.js?v=2.1.3';
+import { buildDeckLogistics } from './systems/deck-logistics.js?v=2.1.3';
+import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=2.1.3';
+import { buildCuttings } from './systems/cuttings.js?v=2.1.3';
 
 const app = {
   mode: 'real',                       // 'real' | 'xray'
@@ -96,6 +96,16 @@ const water = new Water(new THREE.PlaneGeometry(7000, 7000), {
 });
 water.rotation.x = -Math.PI / 2;
 scene.add(water);
+
+// mar noturno: o shader do Water segue claro mesmo com sol/agua escuros;
+// a noite entra um plano escuro simples que recebe o brilho dos floodlights
+const nightSea = new THREE.Mesh(
+  new THREE.PlaneGeometry(7000, 7000),
+  new THREE.MeshStandardMaterial({ color: 0x04121e, roughness: .32, metalness: .55 }));
+nightSea.rotation.x = -Math.PI / 2;
+nightSea.position.y = -.15;
+nightSea.visible = false;
+scene.add(nightSea);
 
 // fundo escuro do raio-X (grade sutil)
 const xrayBg = new THREE.Color(0x02060d);
@@ -193,8 +203,9 @@ function applyMode() {
   const xray = app.mode === 'xray';
   document.getElementById('mode-real').classList.toggle('active', !xray);
   document.getElementById('mode-xray').classList.toggle('active', xray);
-  water.visible = !xray;
-  sky.visible = !xray;
+  water.visible = !xray && !app.night;
+  nightSea.visible = !xray && app.night;
+  sky.visible = !xray && !app.night;
   grid.visible = xray;
   scene.background = xray ? xrayBg : null;
   scene.fog = xray ? null : new THREE.Fog(app.night ? NIGHT.fog : DAY.fog, 700, 2600);
@@ -503,7 +514,9 @@ function animate() {
     scene.fog = new THREE.Fog(fogC, under ? 60 : 700, under ? 520 : 2600);
     scene.background = under ? new THREE.Color(0x06283d)
       : (app.night ? new THREE.Color(0x040912) : null);
-    sky.visible = !under && !app.night; water.visible = !under;
+    sky.visible = !under && !app.night;
+    water.visible = !under && !app.night;
+    nightSea.visible = !under && app.night;
     stars.visible = app.night && !under;
   }
   renderer.render(scene, camera);

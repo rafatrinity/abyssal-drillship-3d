@@ -157,3 +157,6 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
     cinza na reverificação); à noite o Sky sai de cena e entra fundo sólido
     escuro + estrelas (a água reflete o fundo e escurece junto), com
     distortionScale/alpha da água reduzidos à noite.
+  - v2.1.3: céu noturno corrigido, mas o shader do Water seguia cinza claro;
+    à noite ele sai de cena e entra plano de mar escuro simples (recebe o
+    brilho especular dos floodlights), também oculto no raio-X/submerso.
