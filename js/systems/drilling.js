@@ -1,0 +1,187 @@
+import * as THREE from 'three';
+import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, lattice, label, person } from '../builders.js';
+import { registerPart, registry } from '../catalog.js';
+import { DECK_Y } from '../ship.js';
+
+// =====================================================================
+// SISTEMA DE PERFURAÇÃO — drill floor, riser, tensionadores, BOP/LMRP,
+// fundo do mar e ROV. Lâmina d'água comprimida para visualização
+// (fundo a -175 m no modelo; operação real até ~3.600 m).
+// =====================================================================
+const Y = DECK_Y, DX = 8, FLOOR = Y + 10.4, SEABED = -175;
+
+function meta(id, name, brief, detail, material, dimensions, standard = 'API 16A / 16Q / 4F · ABS Drilling Systems') {
+  return { id, system: 'drilling', name, brief, detail, material, dimensions, standard };
+}
+
+export function buildDrilling(scene) {
+  const g = new THREE.Group(); scene.add(g);
+  const add = (obj, m) => { g.add(obj); if (m) registerPart(obj, m); return obj; };
+
+  // ---------- drill floor equipado ----------
+  const floor = new THREE.Group();
+  const rotary = cyl(1.9, 2.2, 1.1, M.steelDark, DX, FLOOR + .55, 0, 24); floor.add(rotary);
+  floor.add(cyl(.55, .55, 1.6, M.steel, DX, FLOOR + 1.2, 0, 16));                 // kelly bushing
+  // iron roughneck (braço que rosqueia tubos)
+  const rough = new THREE.Group(); rough.position.set(DX + 4.6, FLOOR, 3.4);
+  rough.add(cyl(1.1, 1.3, 2.6, M.blue, 0, 1.3, 0, 16));
+  rough.add(pipeBetween([0, 2.4, 0], [-3.4, 3.1, -2.2], .42, M.blue));
+  rough.add(box(1.7, 1.5, 1.7, M.yellow, -3.9, 3.2, -2.6));
+  floor.add(rough);
+  registry.animated.push((t) => { rough.rotation.y = Math.sin(t * .3) * .35; });
+  // pipe handler / catwalk
+  floor.add(box(16, 1, 2.6, M.steelDark, DX - 15, FLOOR - 4.6, 7));
+  const catPipe = cyl(.24, .24, 13, M.steel, DX - 15, FLOOR - 3.7, 7, 12); catPipe.rotation.z = Math.PI / 2; floor.add(catPipe);
+  floor.add(lattice([DX - 8, FLOOR - 4, 7], [DX - 1.5, FLOOR + 1.5, 2.5], 1.6, 1.1, M.yellow, 5));
+  // stands de tubo no fingerboard
+  for (let i = 0; i < 9; i++) {
+    const x = DX - 6.4 + (i % 3) * 1.1, z = -6.6 + Math.floor(i / 3) * 1.1;
+    floor.add(cyl(.21, .21, 27, M.steelDark, x, FLOOR + 13.5, z, 10));
+    floor.add(cyl(.26, .26, .8, M.orange, x, FLOOR + 27.2, z, 10));               // protetor de rosca
+  }
+  floor.add(box(4.6, .5, 4.6, M.steelDark, DX - 5.3, FLOOR + 24, -5.5));          // fingerboard
+  // drawworks com tambor e cabo
+  const dw = new THREE.Group(); dw.position.set(DX - 15, FLOOR, -6);
+  dw.add(box(9, 4.6, 6.4, M.blue, 0, 2.3, 0));
+  const drum = cyl(1.5, 1.5, 4.6, M.steelDark, 0, 3.4, 0, 20); drum.rotation.x = Math.PI / 2; dw.add(drum);
+  for (let i = 0; i < 7; i++) {
+    const wrap = new THREE.Mesh(new THREE.TorusGeometry(1.52, .09, 6, 24), M.rubber);
+    wrap.position.set(0, 3.4, -1.8 + i * .6); dw.add(wrap);
+  }
+  floor.add(dw);
+  registry.animated.push((t, dt) => { drum.rotation.y += dt * .8; });
+  floor.add(person(DX + 3.4, FLOOR, -3.6, -2.2, 0xd8ff3d));
+  floor.add(person(DX - 3.8, FLOOR, 4.4, .8, 0xff6a00));
+  add(floor, meta('drill-floor', 'Drill floor equipado',
+    'Piso de perfuração: mesa rotativa, iron roughneck, pipe handler, stands de tubo e drawworks.',
+    '<p>É onde a coluna de perfuração é montada tubo a tubo. O iron roughneck rosqueia/desrosqueia as conexões com torque controlado, o pipe handler traz os tubos do convés e o drawworks (guincho principal) iça o bloco viajante com o cabo de perfuração.</p><p><b>Classificação: REFERÊNCIA TÍPICA</b> de drillships de 7ª geração com atividade simples.</p>',
+    'Aço estrutural e ligas de alta resistência; cabos de aço',
+    'Drill floor ~20 × 22 m · drawworks ~4.500 hp típico'));
+  g.add(label('Drill floor', [DX, FLOOR + 8, 9], '#00e5ff', .9));
+
+  // ---------- tensionadores de riser ----------
+  const tensioners = new THREE.Group();
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const bx = DX + Math.cos(a) * 11.5, bz = Math.sin(a) * 7.6;
+    const tx = DX + Math.cos(a) * 2.4, tz = Math.sin(a) * 2.4;
+    tensioners.add(cyl(1.15, 1.35, 4.4, M.yellow, bx, Y + 2.2, bz, 14));           // cilindro
+    tensioners.add(pipeBetween([bx, Y + 4.2, bz], [tx, FLOOR + 3.4, tz], .17, M.steel)); // haste/cabo
+    tensioners.add(sphere(.62, M.steelDark, bx + 1.8, Y + 1.1, bz));              // acumulador
+  }
+  tensioners.add(cyl(2.9, 2.9, 2.6, M.steelDark, DX, FLOOR + 3.2, 0, 24));        // anel tensionador
+  add(tensioners, meta('riser-tensioners', 'Tensionadores de riser',
+    'Oito cilindros hidráulicos que mantêm o riser tracionado enquanto o navio balança nas ondas.',
+    '<p>Sem tensionamento, o riser flambaria com o movimento do navio. Os tensionadores compensam o heave mantendo tração quase constante no topo do riser.</p><p><b>DOCUMENTADO:</b> no Deepwater Aquila são 8 tensionadores de 225 kips com curso de 15,24 m.</p>',
+    'Cilindros hidráulicos, hastes cromadas, acumuladores de nitrogênio',
+    '8 × 225 kips · curso 15,24 m (Aquila)'));
+  g.add(label('Tensionadores', [DX + 13, Y + 9, 8], '#00e5ff', .9));
+
+  // ---------- riser marinho + linhas auxiliares ----------
+  const riser = new THREE.Group();
+  const riserTop = FLOOR + 2, riserBottom = SEABED + 17;
+  const joints = 13, jointLen = (riserTop - riserBottom) / joints;
+  for (let i = 0; i < joints; i++) {
+    const y = riserBottom + jointLen * (i + .5);
+    riser.add(cyl(.62, .62, jointLen - .5, M.pipe, DX, y, 0, 18));
+    if (i > 1 && i < joints - 2) riser.add(cyl(1.02, 1.02, jointLen - 2.4, M.pipeYellow, DX, y, 0, 18)); // flutuador
+    const f = flange(.92, M.steelDark); f.position.set(DX, riserBottom + jointLen * i, 0); riser.add(f);
+  }
+  for (const [ox, oz, mat] of [[1.15, 0, M.pipeRed], [-1.15, 0, M.blue], [0, 1.15, M.steel]]) {
+    riser.add(pipeBetween([DX + ox, riserTop, oz], [DX + ox, riserBottom, oz], .17, mat)); // choke/kill/boost
+  }
+  // junta telescópica + diverter no topo
+  riser.add(cyl(.85, .85, 7, M.steel, DX, FLOOR - 1, 0, 18));
+  riser.add(cyl(1.7, 2.1, 2.2, M.yellow, DX, FLOOR + 1.2, 0, 20));                // diverter
+  riser.add(tubePath([[DX + 1.8, FLOOR + 1.2, 0], [DX + 7, FLOOR + .4, 6], [DX + 12, Y + 6, 12]], .34, M.pipeYellow));
+  add(riser, meta('marine-riser', 'Riser marinho 21″',
+    'Tubulação que conecta o navio ao BOP no fundo do mar: por dentro desce a coluna e sobe a lama com cascalho.',
+    '<p>Juntas flangeadas com flutuadores de espuma sintática que aliviam o peso submerso, mais linhas auxiliares de choke, kill e boost presas ao redor. No topo, a junta telescópica absorve o balanço e o diverter desvia gás raso para longe do drill floor.</p><p><b>DOCUMENTADO:</b> riser de 21″ OD no Aquila. Lâmina d’água comprimida no modelo.</p>',
+    'Aço de alta resistência, flutuadores de espuma sintática',
+    'Ø 21″ (533 mm) · juntas de ~27 m (real)'));
+  g.add(label('Riser 21″', [DX + 7, -70, 0], '#00e5ff'));
+
+  // ---------- BOP + LMRP submarino ----------
+  const bop = new THREE.Group(); bop.position.set(DX, SEABED, 0);
+  bop.add(box(11, 1.6, 11, M.steelDark, 0, .8, 0));                               // template/guia
+  bop.add(cyl(2.5, 2.9, 2.4, M.steelDark, 0, 2.8, 0, 20));                        // wellhead
+  const ramColors = [M.pipeRed, M.steelDark, M.pipeRed, M.steelDark];
+  ramColors.forEach((mat, i) => {
+    const y = 5.4 + i * 2.5;
+    bop.add(box(5.6, 2.3, 4.4, mat, 0, y, 0));                                    // gaveta (ram)
+    for (const s of [-1, 1]) {
+      bop.add(cyl(.95, .95, 2.6, M.yellow, s * 4.1, y, 0, 14)).children;
+      const bonnet = bop.children[bop.children.length - 1]; bonnet.rotation.z = Math.PI / 2;
+    }
+  });
+  bop.add(cyl(2.6, 2.6, 3, M.blue, 0, 16.6, 0, 22));                              // annular preventer
+  bop.add(cyl(2.2, 2.5, 2.4, M.steel, 0, 19.2, 0, 20));                           // LMRP connector
+  bop.add(cyl(2.4, 2.4, 2.6, M.yellow, 0, 21.6, 0, 22));                          // annular do LMRP
+  for (const s of [-1, 1]) {                                                       // acumuladores + pods
+    for (let i = 0; i < 4; i++) bop.add(sphere(.85, M.yellow, s * 5.6, 3.4 + i * 1.9, -3.4));
+    bop.add(box(2.2, 4.6, 2.2, M.orange, s * 5.8, 8, 3.2));                       // control pod
+    const v = valve(.5); v.position.set(s * 3.4, 7.5, 2.6); bop.add(v);           // choke/kill outlet
+  }
+  bop.add(pipeBetween([3.4, 7.5, 2.6], [1.15, 17, 0], .2, M.pipeRed));
+  bop.add(pipeBetween([-3.4, 7.5, 2.6], [-1.15, 17, 0], .2, M.blue));
+  add(bop, meta('bop-lmrp', 'BOP + LMRP submarino',
+    'Conjunto de válvulas de segurança no fundo do mar que fecha o poço em emergência: gavetas, anulares e acumuladores.',
+    '<p>De baixo para cima: wellhead, gavetas (rams) que cortam/vedam a coluna, preventor anular que veda ao redor de qualquer tubo, e o LMRP que pode se desconectar do BOP em emergência deixando o poço fechado. Acumuladores guardam energia hidráulica para fechar tudo mesmo sem o navio.</p><p><b>DOCUMENTADO:</b> BOP 18¾″ × 15.000 psi no Aquila, com trolley de movimentação de 650 t.</p>',
+    'Aço forjado de alta resistência, elastômeros, acumuladores de nitrogênio',
+    '18¾″ × 15.000 psi · conjunto ~23 m de altura no modelo'));
+  g.add(label('BOP + LMRP', [DX + 12, SEABED + 14, 0], '#00e5ff'));
+
+  // ---------- fundo do mar, manifold e ROV ----------
+  const seabed = new THREE.Group();
+  const sand = new THREE.Mesh(new THREE.CircleGeometry(420, 40),
+    new THREE.MeshStandardMaterial({ color: 0x4a4234, roughness: 1 }));
+  sand.rotation.x = -Math.PI / 2; sand.position.y = SEABED - .4; sand.receiveShadow = true;
+  seabed.add(sand);
+  for (let i = 0; i < 42; i++) {
+    const a = Math.random() * Math.PI * 2, r = 26 + Math.random() * 190;
+    const rock = sphere(.8 + Math.random() * 2.6, M.steelDark, DX + Math.cos(a) * r, SEABED + .2, Math.sin(a) * r);
+    rock.scale.y = .55; seabed.add(rock);
+  }
+  seabed.add(box(16, 3.4, 9, M.steelDark, DX + 34, SEABED + 1.7, -18));            // manifold
+  for (let i = 0; i < 4; i++) seabed.add(cyl(.8, .8, 3.4, M.pipeYellow, DX + 28 + i * 4, SEABED + 5, -18, 12));
+  seabed.add(tubePath([[DX + 8, SEABED + 1.4, -6], [DX + 20, SEABED + 1.2, -13], [DX + 27, SEABED + 2.4, -18]], .42, M.pipe));
+  add(seabed, meta('seabed', 'Fundo do mar e manifold submarino',
+    'Leito marinho com o poço, manifold de produção e linhas de escoamento.',
+    '<p>Depois de perfurado e completado, o poço produz pelo manifold submarino para o sistema de escoamento. No modelo a lâmina d’água está comprimida; na operação real são até ~3.600 m de profundidade.</p>',
+    'Aço carbono com proteção catódica, concreto',
+    'Manifold ~16 × 9 m (hipótese)'));
+
+  const rov = new THREE.Group(); rov.position.set(DX + 17, SEABED + 9, 13); rov.rotation.y = -2.2;
+  rov.add(box(3.4, 2.2, 2.4, M.yellow, 0, 0, 0));
+  rov.add(box(3.8, .5, 2.8, M.steelDark, 0, 1.35, 0));
+  for (const s of [-1, 1]) {
+    rov.add(cyl(.55, .55, .8, M.steelDark, -1.2, .4, s * 1.45, 12)).children;
+    rov.children[rov.children.length - 1].rotation.x = Math.PI / 2;
+    const arm = pipeBetween([1.7, -.6, s * .8], [3.6, -1.5, s * 1.1], .17, M.steel); rov.add(arm);
+    rov.add(sphere(.3, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2cc, emissiveIntensity: 3 }), 1.85, .7, s * .75));
+  }
+  const rovLight = new THREE.PointLight(0xcfe8ff, 900, 70, 1.8); rovLight.position.set(4, 0, 0); rov.add(rovLight);
+  rov.add(tubePath([[0, 1.6, 0], [-6, 26, -8], [-12, 70, -14], [-15, 150, -13]], .09, M.rubber, 40)); // umbilical
+  registry.animated.push((t) => {
+    rov.position.y = SEABED + 9 + Math.sin(t * .7) * .8;
+    rov.position.x = DX + 17 + Math.sin(t * .23) * 2.4;
+    rov.rotation.y = -2.2 + Math.sin(t * .23) * .3;
+  });
+  add(rov, meta('rov', 'ROV de trabalho',
+    'Veículo submarino operado remotamente que inspeciona o BOP, opera válvulas e filma o fundo do mar.',
+    '<p>Com braços manipuladores, câmeras e luzes, o ROV é os olhos e as mãos da tripulação no fundo do mar — inclusive para acionar o BOP manualmente em emergência.</p>',
+    'Estrutura de alumínio, flutuação sintática, umbilical de fibra/energia',
+    '~3,4 × 2,4 m · classe work-class típica'));
+  g.add(label('ROV', [DX + 17, SEABED + 15, 13], '#00e5ff', .85));
+
+  // fluxo da lama: desce pela coluna, sobe pelo riser
+  const flow = (points, speed = 1) => {
+    const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', .05);
+    registry.flowPaths.push({ curve, system: 'drilling', speed });
+  };
+  flow([[DX - 30, Y + 4, -14], [DX - 12, FLOOR + 2, -6], [DX, FLOOR + 30, 0], [DX, FLOOR, 0]], .8);       // bombas→top drive
+  flow([[DX, FLOOR, 0], [DX, -60, 0], [DX, SEABED + 24, 0]], 1.1);                                          // coluna abaixo
+  flow([[DX + 1.5, SEABED + 24, 0], [DX + 1.5, -60, 0], [DX + 1.5, FLOOR, 0], [DX + 10, Y + 7, 12], [DX + 4, Y + 10.5, 4]], 1); // retorno pelo riser
+
+  return g;
+}

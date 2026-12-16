@@ -1,0 +1,7 @@
+Pesquisa técnica para modelagem 3D educacional de drillship ultraprofundo. Responda em português, denso, com números típicos/documentados e marcando incertezas:
+1. BOP submarino 18-3/4" 15.000 psi + LMRP: altura/peso típicos, componentes de baixo para cima (wellhead connector, ram preventers tipos, annular preventers, choke/kill outlets, acumuladores, control pods), dimensões externas.
+2. Marine riser 21": junta típica (comprimento, diâmetro, flutuadores), linhas auxiliares (choke/kill/boost), telescopic joint, flex joint, tensionadores (quantidade, capacidade, curso - ex. Aquila 8x225 kips), riser spider/gimbal.
+3. Drill floor: rotary table, iron roughneck, pipe handler/catwalk, drawworks, fingerboard e stands, driller cabin, dimensões típicas.
+4. Fundo do mar: wellhead, template/manifold, ROV de trabalho típico (dimensões, ferramentas), umbilical.
+5. Fluxo da lama: bombas, standpipe, top drive, coluna, broca, anular, riser, flowline, peneiras - pressões/vazões típicas.
+Não invente normas; cite as aplicáveis (API 16A, 16Q, 4F, 7K etc.).

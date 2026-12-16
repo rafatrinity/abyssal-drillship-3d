@@ -4,7 +4,7 @@
 
 export const SYSTEMS = {
   flare:      { name: 'Flare — queima de gases', sub: 'Teste de poço · queimadores laterais', color: 0xff7a1a, css: '#ff7a1a', status: 'detalhado' },
-  drilling:   { name: 'Perfuração', sub: 'Torre, top drive, moonpool, riser, BOP', color: 0x00e5ff, css: '#00e5ff', status: 'casca' },
+  drilling:   { name: 'Perfuração', sub: 'Drill floor, riser, tensionadores, BOP/LMRP, ROV', color: 0x00e5ff, css: '#00e5ff', status: 'detalhado' },
   dp:         { name: 'Posicionamento DP', sub: 'Propulsores azimutais + referências', color: 0xff2fd6, css: '#ff2fd6', status: 'casca' },
   mooring:    { name: 'Ancoragem auxiliar', sub: 'Guinchos, âncoras e amarras', color: 0xffe600, css: '#ffe600', status: 'casca' },
   power:      { name: 'Energia', sub: 'Geradores, quadros e distribuição', color: 0x7CFC00, css: '#7cfc00', status: 'planejado' },

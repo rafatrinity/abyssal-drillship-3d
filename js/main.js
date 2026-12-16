@@ -5,6 +5,7 @@ import { Sky } from 'three/addons/objects/Sky.js';
 import { SYSTEMS, registry, partMeta } from './catalog.js';
 import { buildShip } from './ship.js';
 import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js';
+import { buildDrilling } from './systems/drilling.js';
 
 const app = {
   mode: 'real',                       // 'real' | 'xray'
@@ -75,6 +76,7 @@ grid.position.y = -34; grid.visible = false; scene.add(grid);
 // ---------- navio + sistemas ----------
 const ship = buildShip(scene);
 const flare = buildFlare(scene);
+const drilling = buildDrilling(scene);
 
 // partículas de fluxo (esferas brilhantes correndo pelas tubulações)
 const flowParticles = [];
@@ -286,16 +288,20 @@ function animate() {
   // balanço suave do navio (heave/roll/pitch de DP em mar calmo)
   const sway = app.mode === 'real' ? 1 : .25;
   ship.position.y = Math.sin(t * .5) * .35 * sway;
-  flare.position.y = ship.position.y;
   ship.rotation.z = Math.sin(t * .34) * .0045 * sway;
-  flare.rotation.z = ship.rotation.z;
   ship.rotation.x = Math.sin(t * .27 + 1) * .0035 * sway;
-  flare.rotation.x = ship.rotation.x;
+  for (const grp of [flare, drilling]) {
+    grp.position.y = ship.position.y;
+    grp.rotation.z = ship.rotation.z;
+    grp.rotation.x = ship.rotation.x;
+  }
 
   for (const fn of registry.animated) fn(t, dt, app);
 
-  const flowVisible = app.flow && app.flareOn && (app.mode === 'real' || app.activeSystems.has('flare'));
   for (const p of flowParticles) {
+    const sys = p.path.system;
+    const flowVisible = app.flow && (sys !== 'flare' || app.flareOn) &&
+      (app.mode === 'xray' ? app.activeSystems.has(sys) : sys === 'flare');
     p.mesh.visible = flowVisible;
     if (!flowVisible) continue;
     const u = (t * .045 * p.path.speed * (.35 + app.flowRate) + p.offset) % 1;
