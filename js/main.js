@@ -1,21 +1,23 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=2.2.1';
-import { Water } from 'three/addons/objects/Water.js?v=2.2.1';
-import { Sky } from 'three/addons/objects/Sky.js?v=2.2.1';
-import { SYSTEMS, registry, partMeta } from './catalog.js?v=2.2.1';
-import { buildShip } from './ship.js?v=2.2.1';
-import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=2.2.1';
-import { buildDrilling } from './systems/drilling.js?v=2.2.1';
-import { buildPowerDp } from './systems/power-dp.js?v=2.2.1';
-import { buildSafety } from './systems/safety.js?v=2.2.1';
-import { buildMud } from './systems/mud.js?v=2.2.1';
-import { buildFlareLiquids } from './systems/flare-liquids.js?v=2.2.1';
-import { buildFgr } from './systems/fgr.js?v=2.2.1';
-import { buildMooringInstruments } from './systems/mooring-instruments.js?v=2.2.1';
-import { buildBallast } from './systems/ballast.js?v=2.2.1';
-import { buildDeckLogistics } from './systems/deck-logistics.js?v=2.2.1';
-import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=2.2.1';
-import { buildCuttings } from './systems/cuttings.js?v=2.2.1';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=2.4.0';
+import { Water } from 'three/addons/objects/Water.js?v=2.4.0';
+import { Sky } from 'three/addons/objects/Sky.js?v=2.4.0';
+import { SYSTEMS, registry, partMeta } from './catalog.js?v=2.4.0';
+import { buildShip } from './ship.js?v=2.4.0';
+import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=2.4.0';
+import { buildDrilling } from './systems/drilling.js?v=2.4.0';
+import { buildPowerDp } from './systems/power-dp.js?v=2.4.0';
+import { buildSafety } from './systems/safety.js?v=2.4.0';
+import { buildMud } from './systems/mud.js?v=2.4.0';
+import { buildFlareLiquids } from './systems/flare-liquids.js?v=2.4.0';
+import { buildFgr } from './systems/fgr.js?v=2.4.0';
+import { buildMooringInstruments } from './systems/mooring-instruments.js?v=2.4.0';
+import { buildBallast } from './systems/ballast.js?v=2.4.0';
+import { buildDeckLogistics } from './systems/deck-logistics.js?v=2.4.0';
+import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=2.4.0';
+import { buildCuttings } from './systems/cuttings.js?v=2.4.0';
+import { buildRealism } from './systems/realism.js?v=2.4.0';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const app = {
   mode: 'real',                       // 'real' | 'xray'
@@ -37,6 +39,11 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = .62;
 
 const scene = new THREE.Scene();
+{ // reflexos PBR nos metais (env map procedural, sem asset externo)
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+  scene.environmentIntensity = .35;
+}
 scene.fog = new THREE.Fog(0x9fc6dd, 700, 2600);
 
 const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, .5, 6000);
@@ -126,6 +133,7 @@ const ballast = buildBallast(scene);
 const deckLogistics = buildDeckLogistics(scene);
 const separatorOutlets = buildSeparatorOutlets(scene);
 const cuttings = buildCuttings(scene);
+const realism = buildRealism(scene);
 
 // ---------- dia / noite ----------
 // Sem bloom (custo mobile): brilho noturno = emissivo + halos aditivos +
@@ -696,7 +704,7 @@ function animate() {
   ship.position.y = Math.sin(t * .5) * .9 * sway;
   ship.rotation.z = Math.sin(t * .34) * .0045 * sway;
   ship.rotation.x = Math.sin(t * .27 + 1) * .0035 * sway;
-  for (const grp of [flare, drilling, powerDp, safety, mud, flareLiquids, fgr, mooringInst, ballast, deckLogistics, separatorOutlets, cuttings]) {
+  for (const grp of [flare, drilling, powerDp, safety, mud, flareLiquids, fgr, mooringInst, ballast, deckLogistics, separatorOutlets, cuttings, realism]) {
     grp.position.y = ship.position.y;
     grp.rotation.z = ship.rotation.z;
     grp.rotation.x = ship.rotation.x;
