@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, actuator, horizontalVessel, verticalVessel, lattice, railing, label } from '../builders.js?v=2.1.3';
-import { registerPart, registry } from '../catalog.js?v=2.1.3';
-import { DECK_Y } from '../ship.js?v=2.1.3';
+import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, actuator, horizontalVessel, verticalVessel, lattice, railing, label } from '../builders.js?v=2.2.0';
+import { registerPart, registry } from '../catalog.js?v=2.2.0';
+import { DECK_Y } from '../ship.js?v=2.2.0';
 
 // =====================================================================
 // SISTEMA DE FLARE / QUEIMA — teste de poço (well test) em drillship

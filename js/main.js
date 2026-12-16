@@ -1,21 +1,21 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=2.1.3';
-import { Water } from 'three/addons/objects/Water.js?v=2.1.3';
-import { Sky } from 'three/addons/objects/Sky.js?v=2.1.3';
-import { SYSTEMS, registry, partMeta } from './catalog.js?v=2.1.3';
-import { buildShip } from './ship.js?v=2.1.3';
-import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=2.1.3';
-import { buildDrilling } from './systems/drilling.js?v=2.1.3';
-import { buildPowerDp } from './systems/power-dp.js?v=2.1.3';
-import { buildSafety } from './systems/safety.js?v=2.1.3';
-import { buildMud } from './systems/mud.js?v=2.1.3';
-import { buildFlareLiquids } from './systems/flare-liquids.js?v=2.1.3';
-import { buildFgr } from './systems/fgr.js?v=2.1.3';
-import { buildMooringInstruments } from './systems/mooring-instruments.js?v=2.1.3';
-import { buildBallast } from './systems/ballast.js?v=2.1.3';
-import { buildDeckLogistics } from './systems/deck-logistics.js?v=2.1.3';
-import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=2.1.3';
-import { buildCuttings } from './systems/cuttings.js?v=2.1.3';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=2.2.0';
+import { Water } from 'three/addons/objects/Water.js?v=2.2.0';
+import { Sky } from 'three/addons/objects/Sky.js?v=2.2.0';
+import { SYSTEMS, registry, partMeta } from './catalog.js?v=2.2.0';
+import { buildShip } from './ship.js?v=2.2.0';
+import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=2.2.0';
+import { buildDrilling } from './systems/drilling.js?v=2.2.0';
+import { buildPowerDp } from './systems/power-dp.js?v=2.2.0';
+import { buildSafety } from './systems/safety.js?v=2.2.0';
+import { buildMud } from './systems/mud.js?v=2.2.0';
+import { buildFlareLiquids } from './systems/flare-liquids.js?v=2.2.0';
+import { buildFgr } from './systems/fgr.js?v=2.2.0';
+import { buildMooringInstruments } from './systems/mooring-instruments.js?v=2.2.0';
+import { buildBallast } from './systems/ballast.js?v=2.2.0';
+import { buildDeckLogistics } from './systems/deck-logistics.js?v=2.2.0';
+import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=2.2.0';
+import { buildCuttings } from './systems/cuttings.js?v=2.2.0';
 
 const app = {
   mode: 'real',                       // 'real' | 'xray'
@@ -192,11 +192,48 @@ const ghostMat = new THREE.MeshBasicMaterial({
   color: 0x3d6a8a, transparent: true, opacity: .07, depthWrite: false, side: THREE.DoubleSide,
 });
 const fluorMats = {};
+const fluorHiMats = {};   // destaque da peça selecionada no raio-X (mais brilhante)
 for (const [key, sys] of Object.entries(SYSTEMS)) {
   fluorMats[key] = new THREE.MeshStandardMaterial({
     color: sys.color, emissive: sys.color, emissiveIntensity: 2.3,
     roughness: .35, metalness: .1, transparent: true, opacity: .96,
   });
+  fluorHiMats[key] = new THREE.MeshStandardMaterial({
+    color: 0xffffff, emissive: sys.color, emissiveIntensity: 3.6,
+    roughness: .25, metalness: .1, transparent: true, opacity: 1,
+  });
+}
+function applyHighlight() {
+  if (app.mode !== 'xray') return;
+  for (const mesh of registry.pickables) {
+    const sys = mesh.userData.system;
+    mesh.material = mesh.userData.partId === app.selectedPart && app.activeSystems.has(sys)
+      ? fluorHiMats[sys]
+      : (app.activeSystems.has(sys) ? fluorMats[sys] : ghostMat);
+  }
+}
+
+// marcador temporário (anel) no centro da peça focada pela busca/árvore:
+// 1 sprite reutilizável, sem depthTest para não sumir atrás do casco
+const focusMarker = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.arc(64, 64, 52, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(64, 64, 40, 0, Math.PI * 2); ctx.stroke();
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: new THREE.CanvasTexture(c), transparent: true, opacity: 0,
+    depthTest: false, blending: THREE.AdditiveBlending,
+  }));
+  sp.renderOrder = 999; sp.visible = false;
+  scene.add(sp);
+  return { sprite: sp, until: 0 };
+})();
+function showFocusMarker(center) {
+  focusMarker.sprite.position.copy(center);
+  focusMarker.sprite.visible = true;
+  focusMarker.until = performance.now() + 4000;
 }
 
 function applyMode() {
@@ -227,6 +264,7 @@ function applyMode() {
     }
   });
   if (registry.mooringGroup) registry.mooringGroup.visible = xray && app.activeSystems.has('mooring');
+  applyHighlight();
   updateLabels();
   refreshSystemPanel();
 }
@@ -235,34 +273,203 @@ function updateLabels() {
   for (const sp of registry.labels) sp.visible = app.labels;
 }
 
-// ---------- painel de sistemas ----------
+// ---------- painel de sistemas: árvore + busca de peças ----------
+// Tudo gerado do registry em runtime: a lista nunca desatualiza quando um
+// builder registra peça nova. Busca com ranking em tiers (nome > sistema/
+// norma > brief) e sem material/id no índice livre (ruído: "aço" casaria
+// com dezenas de peças) — desenho revisado pelo Gemini (docs/research/).
+const SYSTEM_VIEWS = { flare: [[-90, 55, 120], [-25, 24, 10]], drilling: [[190, 95, 230], [8, 25, 0]],
+  dp: [[170, 70, 200], [0, 0, 0]], mooring: [[230, 90, 250], [0, -40, 0]],
+  power: [[170, 60, 190], [20, 5, 0]], mud: [[80, 70, -140], [-15, 20, -5]],
+  safety: [[180, 80, 210], [0, 24, 0]] };
+const normText = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const partIndex = [...registry.parts.values()].map(({ meta }) => ({
+  meta,
+  name: normText(meta.name),
+  sys: normText(SYSTEMS[meta.system]?.name),
+  std: normText(meta.standard),
+  brief: normText(meta.brief),
+})).sort((a, b) => a.meta.name.localeCompare(b.meta.name, 'pt-BR'));
+const partsBySystem = {};
+for (const { meta } of partIndex) (partsBySystem[meta.system] ||= []).push(meta);
+
+let expandedSystem = null;   // acordeão: no máximo 1 ramo aberto (mobile)
 const systemsList = document.getElementById('systems-list');
+
+function partRowButton(meta, showSystem) {
+  const sys = SYSTEMS[meta.system];
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'part-row' + (app.selectedPart === meta.id ? ' selected' : '');
+  b.dataset.partId = meta.id;
+  b.innerHTML = `<span class="dot" style="background:${sys.css}"></span>
+    <span class="part-name">${meta.name}</span>
+    ${showSystem ? `<span class="part-sys">${sys.name}</span>` : ''}`;
+  b.onclick = () => focusPart(meta.id);
+  return b;
+}
+
+function syncSelectedRows() {
+  document.querySelectorAll('.part-row').forEach((r) =>
+    r.classList.toggle('selected', r.dataset.partId === app.selectedPart));
+}
 function refreshSystemPanel() {
+  const focusKey = systemsList.contains(document.activeElement)
+    ? document.activeElement.dataset.focus : null;
   systemsList.innerHTML = '';
   for (const [key, sys] of Object.entries(SYSTEMS)) {
     const active = app.activeSystems.has(key);
-    const btn = document.createElement('button');
-    btn.className = 'system-row' + (active ? ' active' : '');
-    btn.innerHTML = `
+    const expanded = expandedSystem === key;
+    const row = document.createElement('div');
+    row.className = 'system-row' + (active ? ' active' : '');
+    const main = document.createElement('button');
+    main.type = 'button';
+    main.className = 'sys-main';
+    main.dataset.focus = `main-${key}`;
+    main.setAttribute('aria-pressed', String(active));
+    main.innerHTML = `
       <span class="dot" style="background:${active ? sys.css : '#33475e'};box-shadow:${active ? `0 0 12px ${sys.css}` : 'none'}"></span>
-      <span><span class="sys-name">${sys.name}</span><span class="sys-sub">${sys.sub} · ${sys.status}</span></span>
+      <span class="sys-text"><span class="sys-name">${sys.name}</span><span class="sys-sub">${sys.sub} · ${sys.status}</span></span>
       <span class="sys-state">${active ? 'ACESO' : 'OFF'}</span>`;
-    btn.onclick = () => {
+    main.onclick = () => {
       active ? app.activeSystems.delete(key) : app.activeSystems.add(key);
       if (app.activeSystems.size && app.mode === 'real') app.mode = 'xray';
       renderFlowBar(app.activeSystems.has(key) ? key : ([...app.activeSystems].pop() || 'flare'));
       if (app.activeSystems.has(key)) {
-        const views = { flare: [[-90, 55, 120], [-25, 24, 10]], drilling: [[190, 95, 230], [8, 25, 0]],
-          dp: [[170, 70, 200], [0, 0, 0]], mooring: [[230, 90, 250], [0, -40, 0]],
-          power: [[170, 60, 190], [20, 5, 0]], mud: [[80, 70, -140], [-15, 20, -5]],
-          safety: [[180, 80, 210], [0, 24, 0]] };
-        const v = views[key]; if (v) flyTo(v[0], v[1]);
+        const v = SYSTEM_VIEWS[key]; if (v) flyTo(v[0], v[1]);
       }
       applyMode();
     };
-    systemsList.appendChild(btn);
+    const expand = document.createElement('button');
+    expand.type = 'button';
+    expand.className = 'sys-expand';
+    expand.dataset.focus = `expand-${key}`;
+    expand.textContent = expanded ? '▾' : '▸';
+    expand.setAttribute('aria-expanded', String(expanded));
+    expand.setAttribute('aria-controls', `tree-${key}`);
+    expand.setAttribute('aria-label', `Listar peças de ${sys.name}`);
+    expand.title = `${(partsBySystem[key] || []).length} peças`;
+    expand.onclick = () => {
+      expandedSystem = expanded ? null : key;
+      refreshSystemPanel();
+    };
+    row.append(main, expand);
+    systemsList.appendChild(row);
+    if (expanded) {
+      const tree = document.createElement('div');
+      tree.className = 'tree-parts';
+      tree.id = `tree-${key}`;
+      for (const meta of partsBySystem[key] || []) tree.appendChild(partRowButton(meta, false));
+      systemsList.appendChild(tree);
+    }
   }
+  if (focusKey) systemsList.querySelector(`[data-focus="${focusKey}"]`)?.focus();
 }
+
+// voo até a peça: Box3 por objeto (união de objetos espalhados cai no vazio
+// entre eles — ex.: propulsores dos dois bordos); peça gigante usa a vista
+// curada do sistema em vez de enquadramento arbitrário.
+function focusPart(id) {
+  const entry = registry.parts.get(id); if (!entry) return;
+  const { meta, objects } = entry;
+  app.activeSystems.add(meta.system);          // não desliga os outros sistemas
+  app.mode = 'xray';
+  renderFlowBar(meta.system);
+  applyMode();                                  // visibilidade/matrizes antes do Box3
+  const boxes = objects.map((o) => {
+    o.updateWorldMatrix(true, true);
+    return new THREE.Box3().setFromObject(o);
+  }).filter((b) => !b.isEmpty());
+  if (boxes.length) {
+    const union = boxes.reduce((acc, b) => acc.union(b), new THREE.Box3());
+    const diag = (b) => b.getSize(new THREE.Vector3()).length();
+    let box = union;
+    const largest = boxes.reduce((a, b) => (diag(b) > diag(a) ? b : a));
+    if (diag(union) > 2.2 * diag(largest)) box = largest;   // objetos espalhados
+    const center = box.getCenter(new THREE.Vector3());
+    if (diag(box) > 180) {
+      const v = SYSTEM_VIEWS[meta.system]; if (v) flyTo(v[0], v[1]);
+      showFocusMarker(center);
+    } else {
+      const dir = camera.position.clone().sub(controls.target);
+      if (dir.lengthSq() < 1) dir.set(1, .5, 1);
+      dir.normalize();
+      dir.y = Math.max(dir.y, .22);            // piso de elevação (não mergulha)
+      dir.normalize();
+      const dist = THREE.MathUtils.clamp(1.9 * diag(box), 14, 240);
+      flyTo(center.clone().addScaledVector(dir, dist).toArray(), center.toArray());
+      showFocusMarker(center);
+    }
+  }
+  selectPart(id);
+  refreshSystemPanel();
+  if (innerWidth <= 820) setSystemsCollapsed(true);   // não disputa o rodapé com o info
+}
+
+// busca: resultados substituem a árvore enquanto houver texto (mobile)
+const searchInput = document.getElementById('part-search');
+const searchClear = document.getElementById('part-search-clear');
+const searchResults = document.getElementById('search-results');
+const searchCount = document.getElementById('search-count');
+const systemsHint = document.getElementById('systems-hint');
+function searchParts(q) {
+  if (!q) return [];
+  const tiers = [[], [], [], []];
+  for (const p of partIndex) {
+    if (p.name.startsWith(q)) tiers[0].push(p.meta);
+    else if (p.name.includes(q)) tiers[1].push(p.meta);
+    else if (q.length >= 2 && (p.sys.includes(q) || p.std.includes(q))) tiers[2].push(p.meta);
+    else if (q.length >= 3 && p.brief.includes(q)) tiers[3].push(p.meta);
+  }
+  return tiers.flat();
+}
+function renderSearch() {
+  const q = normText(searchInput.value.trim());
+  searchClear.classList.toggle('hidden', !searchInput.value);
+  if (!q) {
+    searchResults.classList.add('hidden');
+    searchResults.innerHTML = '';
+    searchCount.classList.add('hidden');
+    systemsList.classList.remove('hidden');
+    systemsHint.classList.remove('hidden');
+    return;
+  }
+  const found = searchParts(q);
+  systemsList.classList.add('hidden');
+  systemsHint.classList.add('hidden');
+  searchResults.classList.remove('hidden');
+  searchResults.innerHTML = '';
+  searchCount.classList.remove('hidden');
+  searchCount.textContent = found.length
+    ? `${found.length} peça${found.length > 1 ? 's' : ''} — clique para voar até ela`
+    : 'Nenhuma peça encontrada. Tente “riser”, “BOP” ou uma norma (API, IMO…).';
+  for (const meta of found) searchResults.appendChild(partRowButton(meta, true));
+}
+searchInput.addEventListener('input', renderSearch);
+searchInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    const first = searchResults.querySelector('.part-row');
+    if (first) first.click();
+  } else if (e.key === 'Escape') {
+    if (searchInput.value) { searchInput.value = ''; renderSearch(); }
+    else searchInput.blur();
+  } else if (e.key === 'ArrowDown') {
+    const first = searchResults.querySelector('.part-row');
+    if (first) { e.preventDefault(); first.focus(); }
+  }
+});
+searchResults.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    searchInput.value = ''; renderSearch(); searchInput.focus(); return;
+  }
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  const rows = [...searchResults.querySelectorAll('.part-row')];
+  const i = rows.indexOf(document.activeElement);
+  if (e.key === 'ArrowUp' && i === 0) { e.preventDefault(); searchInput.focus(); return; }
+  const next = rows[i + (e.key === 'ArrowDown' ? 1 : -1)];
+  if (next) { e.preventDefault(); next.focus(); }
+});
+searchClear.onclick = () => { searchInput.value = ''; renderSearch(); searchInput.focus(); };
 
 // ---------- barra de fluxo (segue o sistema selecionado) ----------
 const SYSTEM_FLOWS = {
@@ -385,6 +592,8 @@ function selectPart(id) {
     <div><dt>Normas</dt><dd>${meta.standard}</dd></div>`;
   infoPanel.classList.remove('hidden');
   setDescMode(app.descMode);
+  applyHighlight();
+  syncSelectedRows();
 }
 function setDescMode(mode) {
   app.descMode = mode;
@@ -395,7 +604,13 @@ function setDescMode(mode) {
 }
 document.getElementById('desc-brief').onclick = () => setDescMode('brief');
 document.getElementById('desc-detail').onclick = () => setDescMode('detail');
-document.getElementById('info-close').onclick = () => infoPanel.classList.add('hidden');
+document.getElementById('info-close').onclick = () => {
+  infoPanel.classList.add('hidden');
+  app.selectedPart = null;
+  focusMarker.sprite.visible = false;
+  syncSelectedRows();
+  applyMode();   // restaura materiais sem o destaque
+};
 
 // ---------- controles da interface ----------
 document.getElementById('mode-real').onclick = () => { app.mode = 'real'; applyMode(); };
@@ -499,6 +714,16 @@ function animate() {
     camera.position.lerpVectors(flight.fromCam, flight.toCam, k);
     controls.target.lerpVectors(flight.fromTg, flight.toTg, k);
     if (flight.t >= 1) flight = null;
+  }
+  if (focusMarker.sprite.visible) {
+    const left = focusMarker.until - performance.now();
+    if (left <= 0) focusMarker.sprite.visible = false;
+    else {
+      const d = camera.position.distanceTo(focusMarker.sprite.position);
+      const s = Math.max(6, d * .16);
+      focusMarker.sprite.scale.set(s, s, 1);
+      focusMarker.sprite.material.opacity = Math.min(1, left / 1200);
+    }
   }
   controls.update();
   const mooringVisible = app.mode === 'xray' && app.activeSystems.has('mooring');

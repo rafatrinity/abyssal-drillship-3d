@@ -160,3 +160,29 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   - v2.1.3: céu noturno corrigido, mas o shader do Water seguia cinza claro;
     à noite ele sai de cena e entra plano de mar escuro simples (recebe o
     brilho especular dos floodlights), também oculto no raio-X/submerso.
+
+### v2.2 árvore de sistemas + busca de peças (2026-12-16, ciclo automático)
+- Roadmap #1 concluído: painel de sistemas ganha busca (índice gerado do
+  `registry.parts` em runtime, accent-insensitive, ranking em tiers
+  nome > sistema/norma > brief, contador, Enter/Esc/setas, botão ×) e
+  árvore hierárquica (▸ por sistema, acordeão de 1 ramo, peças ordenadas
+  pt-BR). Clicar numa peça ativa o sistema dela sem desligar os outros,
+  entra em raio-X, voa a câmera até o Box3 da peça, abre o painel de info,
+  destaca a peça (material fluor mais brilhante) e mostra marcador-anel
+  temporário de 4 s. No mobile o painel recolhe ao focar a peça.
+- Gemini Hydrogen projetou (`docs/research/gemini-arvore-busca-v22.md`):
+  aceitos ranking sem material/id no índice livre (ruído), Box3 por objeto
+  com descarte da união quando objetos estão espalhados (>2,2× o maior),
+  vista curada do sistema para peça gigante (diagonal > 180 m), piso de
+  elevação da câmera, marcador único reutilizável com depthTest desligado,
+  acordeão único e troca exclusiva busca↔árvore no mobile.
+- Muse codificou; Gemini Hydrogen revisou o diff
+  (`docs/research/gemini-review-arvore-busca-v22.md`) e os achados foram
+  aplicados no mesmo ciclo: sincronia do `.selected` entre árvore/busca/
+  clique 3D, hint oculto durante a busca, × nativo do input suprimido,
+  destaque só com o sistema ativo, foco de teclado restaurado após
+  reconstruir o painel, `aria-live` em elemento fixo, anel de
+  `:focus-visible`, setas/Esc completos nos resultados, alvos de toque
+  de 44 px e nome do sistema mantido nos resultados mobile. Contestado
+  parcialmente: `dvh` (encolhe com o teclado virtual) — mantido `vh` com
+  expansão do painel quando há resultados de busca.
