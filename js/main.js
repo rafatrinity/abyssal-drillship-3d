@@ -122,6 +122,11 @@ scene.add(nightSea);
 
 // fundo escuro do raio-X (grade sutil)
 const xrayBg = new THREE.Color(0x02060d);
+const _fog = new THREE.Fog(0x9fc6dd, 700, 2600);
+const _bg = new THREE.Color(0x060b14);
+const _tmpVec = new THREE.Vector3();
+let _lastMode='', _lastNight=null, _lastUnder=null;
+const chkCutEl = document.getElementById('chk-cut');
 const grid = new THREE.GridHelper(900, 90, 0x123a55, 0x0a2236);
 grid.position.y = -34; grid.visible = false; scene.add(grid);
 
@@ -142,6 +147,7 @@ const cuttings = buildCuttings(scene);
 const realism = buildRealism(scene);
 const mgsDual = buildMgsDual(scene);
 const interior = buildInterior(scene);
+const swayGroups = [flare, drilling, powerDp, safety, mud, flareLiquids, fgr, mooringInst, ballast, deckLogistics, separatorOutlets, cuttings, realism, mgsDual];
 
 // ---------- dia / noite ----------
 // Sem bloom (custo mobile): brilho noturno = emissivo + halos aditivos +
@@ -262,8 +268,7 @@ function applyMode() {
   nightSea.visible = !xray && app.night;
   sky.visible = !xray && !app.night;
   grid.visible = xray;
-  scene.background = xray ? xrayBg : null;
-  scene.fog = xray ? null : new THREE.Fog(app.night ? NIGHT.fog : DAY.fog, 700, 2600);
+  _lastMode = ''; // força animate() a reaplicar fog/background
   sunLight.intensity = xray ? .7 : (app.night ? NIGHT.sunI : DAY.sunI);
   stars.visible = app.night && !xray;
   document.getElementById('flow-bar').style.display = xray ? 'flex' : 'none';
@@ -592,7 +597,7 @@ function pick(ev) {
   pointer.x = (ev.clientX / innerWidth) * 2 - 1;
   pointer.y = -(ev.clientY / innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
-  const hits = raycaster.intersectObjects(registry.pickables.filter((m) => m.visible), false);
+  const hits = raycaster.intersectObjects(registry.pickables.filter((m) => { let o=m; while(o){ if(!o.visible) return false; o=o.parent; } return true; }), false);
   return hits[0]?.object?.userData.partId || null;
 }
 canvas.addEventListener('pointerdown', (e) => { downPos = [e.clientX, e.clientY]; });
@@ -739,7 +744,7 @@ function animate() {
   ship.position.y = Math.sin(t * .5) * .9 * sway;
   ship.rotation.z = Math.sin(t * .34) * .0045 * sway;
   ship.rotation.x = Math.sin(t * .27 + 1) * .0035 * sway;
-  for (const grp of [flare, drilling, powerDp, safety, mud, flareLiquids, fgr, mooringInst, ballast, deckLogistics, separatorOutlets, cuttings, realism, mgsDual]) {
+  for (const grp of swayGroups) {
     grp.position.y = ship.position.y;
     grp.rotation.z = ship.rotation.z;
     grp.rotation.x = ship.rotation.x;
@@ -755,7 +760,7 @@ function animate() {
     p.mesh.visible = flowVisible;
     if (!flowVisible) continue;
     const u = (t * .045 * p.path.speed * (.35 + app.flowRate) + p.offset) % 1;
-    p.mesh.position.copy(p.path.curve.getPointAt(u));
+    p.path.curve.getPointAt(u, _tmpVec); p.mesh.position.copy(_tmpVec);
     p.mesh.position.y += ship.position.y;
     const s = app.mode === 'xray' ? 1.5 : .8;
     p.mesh.scale.setScalar(s);
@@ -782,21 +787,28 @@ function animate() {
   const mooringVisible = app.mode === 'xray' && app.activeSystems.has('mooring');
   if (registry.mooringGroup) registry.mooringGroup.visible = mooringVisible;
   for (const mesh of registry.pickables) if (mesh.userData.system === 'mooring') mesh.visible = mooringVisible;
-  if (app.mode === 'xray') {
-    const under = camera.position.y < 2;
-    scene.fog = new THREE.Fog(under ? 0x04121f : 0x060b14, under ? 80 : 900, under ? 700 : 2800);
-    scene.background = new THREE.Color(under ? 0x04121f : 0x060b14);
-  } else if (app.mode === 'real') {
-    const under = camera.position.y < 2;
-    const fogC = under ? 0x06283d : (app.night ? NIGHT.fog : DAY.fog);
-    scene.fog = new THREE.Fog(fogC, under ? 60 : 700, under ? 520 : 2600);
-    scene.background = under ? new THREE.Color(0x06283d)
-      : (app.night ? new THREE.Color(0x040912) : null);
+  const under = camera.position.y < 2;
+  if (app.mode !== _lastMode || app.night !== _lastNight || under !== _lastUnder) {
+    _lastMode = app.mode; _lastNight = app.night; _lastUnder = under;
+    if (app.mode === 'xray') {
+      _fog.color.setHex(under ? 0x04121f : 0x060b14);
+      _fog.near = under ? 80 : 900; _fog.far = under ? 700 : 2800;
+      scene.fog = _fog; scene.background = _bg.setHex(under ? 0x04121f : 0x060b14);
+      water.visible = false; nightSea.visible = false;
+    } else {
+      _fog.color.setHex(under ? 0x06283d : (app.night ? NIGHT.fog : DAY.fog));
+      _fog.near = under ? 60 : 700; _fog.far = under ? 520 : 2600;
+      scene.fog = _fog;
+      scene.background = under ? _bg.setHex(0x06283d) : (app.night ? _bg.setHex(0x040912) : null);
+    }
+  }
+  if (app.mode === 'real') {
     sky.visible = !under && !app.night;
     water.visible = !under && !app.night;
     nightSea.visible = !under && app.night;
     stars.visible = app.night && !under;
   }
+  interior.visible = app.mode === 'xray' || chkCutEl.checked;
   renderer.render(scene, camera);
 }
 
