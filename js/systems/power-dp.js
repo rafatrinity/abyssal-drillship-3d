@@ -424,5 +424,193 @@ export function buildPowerDp(scene) {
     dimensions: '6 × 5.500 kW (Aquila, documentado)',
     standard: 'IMO MSC/Circ.645 · DNV DYNPOS-AUTRO',
   });
+
+  // ---------- DP3 detalhado (issue #3) ----------
+  // Inventário prévio (não duplicado): propulsores em ship.js; DGPS,
+  // acústico, MRU e anemômetros em dp-sensors; footprint e vetores de
+  // empuxo acima. Esta fatia adiciona sala de controle, UPS, giroscópios,
+  // taut-wire, referência a laser, sensor de corrente e a visualização
+  // dos grupos de redundância A/B/C com cenário de falha.
+  // Coordenadas reais: acomodações x=61..95/y=20..41/z=±18; ponte
+  // x=83..96/y=42,1..46,7/z=±20; chaminés x=63/z=±3,±9; moonpool
+  // x=-5..21/z=±6,25; propulsores x=-88,0,88/z=±13. Arranjo interno é
+  // HIPÓTESE DE PROJETO; capacidades/autonomias não são afirmadas.
+  const groupMat = {
+    A: new THREE.MeshStandardMaterial({ color: 0x00b8cc, emissive: 0x00e5ff, emissiveIntensity: .55, roughness: .4 }),
+    B: new THREE.MeshStandardMaterial({ color: 0xccb800, emissive: 0xffe600, emissiveIntensity: .5, roughness: .4 }),
+    C: new THREE.MeshStandardMaterial({ color: 0x4da600, emissive: 0x7cfc00, emissiveIntensity: .5, roughness: .4, transparent: true }),
+  };
+  const screenMat = new THREE.MeshStandardMaterial({ color: 0x06121c, emissive: 0x1e9ec9, emissiveIntensity: 1.1, roughness: .25 });
+
+  // sala de controle DP na ponte: 3 consoles + computadores A/B/C
+  const dpRoom = new THREE.Group();
+  for (const [i, z] of [-8, 0, 8].entries()) {
+    dpRoom.add(box(1.7, 1.1, 4.6, M.steelDark, 91.5, 42.75, z));                 // mesa do console
+    const panel = box(.18, 1.6, 4.3, M.rubber, 92.25, 44.05, z); panel.rotation.z = -.32; dpRoom.add(panel);
+    for (let k = -1; k <= 1; k++) {
+      const scr = box(.08, 1.15, 1.25, screenMat, 92.12, 44.12, z + k * 1.42); scr.rotation.z = -.32; dpRoom.add(scr);
+    }
+    dpRoom.add(cyl(.32, .4, .75, M.steelDark, 89.7, 42.6, z, 12));               // pedestal da cadeira
+    dpRoom.add(box(.95, .18, .95, M.blue, 89.7, 43.05, z));                      // assento
+    dpRoom.add(box(.16, 1.05, .9, M.blue, 89.25, 43.65, z));                     // encosto
+    const key = ['A', 'B', 'C'][i];
+    dpRoom.add(box(1.4, 2.6, 3, M.steelDark, 86, 43.5, z * 1.25));               // armário do computador DP
+    dpRoom.add(box(.12, 2.2, .5, groupMat[key], 86.75, 43.5, z * 1.25));         // faixa do grupo
+    for (let k = 0; k < 3; k++) dpRoom.add(sphere(.09, screenMat, 86.78, 44.35 - k * .45, z * 1.25 + .8));
+  }
+  add(dpRoom, {
+    id: 'dp-control-room', system: 'dp', name: 'Sala de controle DP',
+    brief: 'Três consoles de operador e três computadores DP redundantes (A/B/C) na ponte, com votação entre eles.',
+    detail: '<p>Os computadores DP recebem as referências de posição e os sensores, votam entre si (um resultado divergente é descartado) e comandam os VFDs dos propulsores. O operador supervisiona footprint, alarmes e o cenário de pior falha simples.</p><p><b>REFERÊNCIA TÍPICA:</b> consoles DP redundantes na ponte com computadores em votação. <b>HIPÓTESE DE PROJETO:</b> consoles em x≈91,5/z=-8,0,8 e armários A/B/C em x=86 dentro da ponte existente. <b>PENDENTE DE VALIDAÇÃO:</b> fornecedor, lógica de votação e arranjo real da ponte.</p>',
+    material: 'Consoles de aço com telas LCD, computadores industriais redundantes',
+    dimensions: '3 consoles ~4,6 m · 3 armários ~1,4 × 3,0 × 2,6 m (hipótese)',
+    standard: 'IMO MSC/Circ.645 · DNV DYNPOS-AUTRO (DP3) · IMCA M103 (referência)',
+  });
+  g.add(label('Sala de controle DP', [89, 50.5, 0], '#ff2fd6', .85));
+
+  // UPS do DP: 3 unidades, alimentadas pelo quadro principal e pelo de emergência
+  const dpUps = new THREE.Group();
+  for (const [i, z] of [-6, 0, 6].entries()) {
+    const key = ['A', 'B', 'C'][i];
+    dpUps.add(box(1.2, 2.5, 2.4, M.blue, 84.3, 43.45, z));                       // UPS
+    dpUps.add(box(.1, 2.1, .45, groupMat[key], 84.95, 43.45, z));                // faixa do grupo
+    dpUps.add(box(1.1, .9, 2.2, M.steelDark, 84.3, 42.65, z));                   // banco de baterias (base)
+    dpUps.add(tubePath([[84.9, 44.5, z], [85.6, 44.5, z * 1.25], [85.35, 44.2, z * 1.25]], .07, M.rubber, 16)); // UPS -> computador
+  }
+  dpUps.add(box(7.5, .18, .5, M.steelDark, 88.7, 45.65, 0));                     // bandeja de cabos sobre os consoles
+  for (const z of [-8, 0, 8])
+    dpUps.add(tubePath([[86, 45.65, z * 1.25], [88.7, 45.65, z], [91.2, 44.6, z]], .06, M.rubber, 20)); // bandeja -> console
+  // Alimentações desenhadas: quadro de emergência (x=57,2) e quadro
+  // principal de boreste (x=55/z=15) sobem pela face de ré das
+  // acomodações (x≈60, z=6 e 4,8 — livres das chaminés x=63/z=±3,±9 e
+  // dos respiros x=58,5/z=±2) e correm sobre o teto das acomodações
+  // (y≈43, acima da laje y=41..42,2) até os UPS na ponte.
+  dpUps.add(tubePath([[57.2, 23.6, 12], [59.5, 24, 6], [60.4, 30, 6], [60.4, 43.2, 6], [83.8, 43.2, 6]], .12, M.rubber, 48));
+  dpUps.add(tubePath([[55, 7, 15], [57, 12, 8], [59, 18, 4.8], [59.6, 30, 4.8], [59.6, 42.6, 4.8], [83.8, 42.6, 4.8]], .12, M.rubber, 48));
+  add(dpUps, {
+    id: 'dp-ups', system: 'dp', name: 'UPS do sistema DP',
+    brief: 'Três UPS independentes mantêm computadores, consoles e sensores DP vivos durante transferências e falhas de geração.',
+    detail: '<p>Cada grupo de redundância tem seu UPS, alimentado por rotas separadas: uma do quadro principal e outra do quadro de emergência, subindo pela face de ré das acomodações. Assim, nem a perda de uma praça nem a transferência para o gerador de emergência apaga o DP.</p><p><b>REFERÊNCIA TÍPICA:</b> UPS redundante por grupo em DP3. <b>HIPÓTESE DE PROJETO:</b> unidades em x=84,3/z=-6,0,6 na ponte e rotas de cabo desenhadas. <b>PENDENTE DE VALIDAÇÃO:</b> potência, autonomia das baterias e seletividade.</p>',
+    material: 'UPS online dupla conversão, baterias seladas, cabos retardantes de chama',
+    dimensions: '3 unidades ~1,2 × 2,4 × 2,5 m (hipótese) · autonomia pendente',
+    standard: 'IMO MSC/Circ.645 · IEC 60092 · DNV DYNPOS-AUTRO (referência)',
+  });
+
+  // giroscópios (rumo) redundantes dentro das acomodações
+  const gyros = new THREE.Group();
+  for (const [i, z] of [-8, 0, 8].entries()) {
+    const key = ['A', 'B', 'C'][i];
+    gyros.add(box(1.3, 1.1, 1.3, M.steelDark, 72, 25.6, z));                     // pedestal
+    gyros.add(sphere(.62, M.white, 72, 26.75, z));                               // esfera do girocompasso
+    gyros.add(cyl(.68, .68, .22, groupMat[key], 72, 26.15, z, 18));              // anel do grupo
+  }
+  add(gyros, {
+    id: 'dp-gyrocompasses', system: 'dp', name: 'Giroscópios de rumo (3×)',
+    brief: 'Três girocompassos independentes dão o rumo ao DP; a votação descarta o que divergir.',
+    detail: '<p>Sem rumo confiável o DP não sabe para onde empurrar. Três giros em grupos separados alimentam os computadores A/B/C, junto com o MRU já modelado no centro de movimento.</p><p><b>REFERÊNCIA TÍPICA:</b> giros triplos em DP3. <b>HIPÓTESE DE PROJETO:</b> posição em x=72/z=-8,0,8 dentro das acomodações. <b>PENDENTE DE VALIDAÇÃO:</b> tipo (mecânico/fibra óptica) e precisão.</p>',
+    material: 'Girocompasso marinho em pedestal amortecido',
+    dimensions: '3 unidades ~Ø1,3 m (hipótese)',
+    standard: 'IMO MSC/Circ.645 · DNV DYNPOS-AUTRO (referência)',
+  });
+
+  // taut-wire: guincho interno + fio tensionado até peso no fundo
+  const taut = new THREE.Group();
+  taut.add(box(3.2, 2.2, 2.6, M.steelDark, 28, -8.6, -14));                      // guincho/sensor de ângulo
+  const drum = cyl(.85, .85, 1.7, M.yellow, 28, -7.2, -14, 18); drum.rotation.x = Math.PI / 2; taut.add(drum);
+  taut.add(cyl(.55, .75, 2.4, M.steelDark, 28, -12.4, -14, 12));                 // tubo-guia no fundo do casco
+  taut.add(pipeBetween([28, -13.4, -14], [31, -170, -17], .05, M.pipe, 6));      // fio tensionado
+  taut.add(cyl(1.3, 1.7, 3, M.orange, 31, -173, -17, 12));                       // peso/âncora no fundo
+  add(taut, {
+    id: 'dp-taut-wire', system: 'dp', name: 'Referência taut-wire',
+    brief: 'Fio tensionado até um peso no fundo mede ângulos e distância: referência de posição independente de satélite e acústica.',
+    detail: '<p>O guincho mantém o fio esticado e os sensores de ângulo no tubo-guia dizem quanto o navio se deslocou do peso no fundo. É uma referência de princípio diferente do DGPS e da acústica — diversidade é o que protege o DP3.</p><p><b>REFERÊNCIA TÍPICA:</b> taut-wire como referência DP. <b>HIPÓTESE DE PROJETO:</b> guincho em x=28/z=-14 (fora do moonpool x=-5..21) e peso em x=31/z=-17. <b>PENDENTE DE VALIDAÇÃO:</b> em lâmina ultraprofunda (~3.600 m) o fio longo perde rigidez; confirmar se é referência primária ou apenas auxiliar neste projeto.</p>',
+    material: 'Guincho com sensor de ângulo, fio de aço, peso de concreto/aço',
+    dimensions: 'Guincho ~3,2 × 2,6 m · fio até o fundo (hipótese)',
+    standard: 'IMO MSC/Circ.645 · IMCA M103 (referência)',
+  });
+  g.add(label('Taut-wire', [28, -20, -14], '#ff2fd6', .8));
+
+  // referência a laser (tipo Fanbeam) na asa da ponte -> refletor no PSV
+  const laser = new THREE.Group();
+  laser.add(cyl(.3, .38, 1.1, M.steelDark, 92, 46.9, 20.3, 12));                 // pedestal na asa da ponte
+  laser.add(box(.85, .7, .85, M.white, 92, 47.8, 20.3));                        // cabeça do sensor
+  laser.add(sphere(.3, screenMat, 91.6, 47.8, 20.55));                           // janela óptica
+  laser.add(cyl(.09, .09, 2.6, M.steel, -22, 21.9, 78, 8));                      // mastro do refletor no PSV
+  for (let i = 0; i < 3; i++) laser.add(sphere(.34, M.yellow, -22, 22.6 + i * .55, 78));
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0xff2fd6, transparent: true, opacity: .3, depthWrite: false });
+  laser.add(pipeBetween([91.6, 47.8, 20.55], [-22, 23.1, 78], .045, beamMat, 6)); // feixe (didático)
+  add(laser, {
+    id: 'dp-laser-reference', system: 'dp', name: 'Referência a laser (Fanbeam)',
+    brief: 'Sensor a laser na asa da ponte mede distância e rumo até refletores no PSV ao lado: referência relativa para operações lado a lado.',
+    detail: '<p>Quando um PSV está ao lado transferindo carga, o DP pode usar a posição relativa ao refletor da embarcação de apoio, além das referências absolutas. O feixe desenhado é didático (laser real é invisível).</p><p><b>REFERÊNCIA TÍPICA:</b> sistemas laser tipo Fanbeam em DP. <b>HIPÓTESE DE PROJETO:</b> cabeça em x=92/z=20,3 na asa da ponte e refletores no PSV em x=-22/z=78. <b>PENDENTE DE VALIDAÇÃO:</b> alcance, precisão e alvo real de operação.</p>',
+    material: 'Sensor laser rotativo, refletores prismáticos',
+    dimensions: 'Cabeça ~0,85 m · refletores no PSV (hipótese)',
+    standard: 'IMO MSC/Circ.645 · IMCA M103 (referência)',
+  });
+
+  // sensor de corrente (ADCP) + perfil de corrente submerso
+  const current = new THREE.Group();
+  current.add(cyl(.8, 1, 1.5, M.steelDark, 52, -12.7, 14, 14));                  // transdutor ADCP no fundo do casco
+  const arrowMat = new THREE.MeshBasicMaterial({ color: 0x33ccff, transparent: true, opacity: .55, depthWrite: false });
+  const profile = [[-25, 13, .1], [-50, 10, -.25], [-80, 7, .35], [-115, 5, -.15], [-150, 3.5, .2]];
+  for (const [depth, len, tilt] of profile) {
+    const a = [52, depth, 36], b = [52 + len * Math.cos(tilt), depth + len * Math.sin(tilt) * .4, 36 + len * Math.sin(tilt)];
+    current.add(pipeBetween(a, b, .22, arrowMat, 8));
+    const head = new THREE.Mesh(new THREE.ConeGeometry(.85, 2.6, 12), arrowMat);
+    head.position.set(...b); head.rotation.z = -Math.PI / 2 + tilt * .4; current.add(head);
+  }
+  add(current, {
+    id: 'dp-current-sensor', system: 'dp', name: 'Sensor de corrente (ADCP)',
+    brief: 'ADCP no fundo do casco mede o perfil de corrente por profundidade; as setas mostram a força que o DP precisa vencer.',
+    detail: '<p>A corrente muda com a profundidade e empurra casco e riser de formas diferentes. O perfil medido alimenta o modelo do DP e a análise de janela operacional.</p><p><b>REFERÊNCIA TÍPICA:</b> ADCP de casco em drillships DP. <b>HIPÓTESE DE PROJETO:</b> transdutor em x=52/z=14 e setas didáticas em z=36, profundidades -25..-150 m. <b>PENDENTE DE VALIDAÇÃO:</b> frequência, alcance e perfil real da locação.</p>',
+    material: 'Transdutor acústico Doppler',
+    dimensions: 'Transdutor ~Ø1,6 m · perfil até ~150 m no modelo (hipótese)',
+    standard: 'IMO MSC/Circ.645 (sensores ambientais, referência)',
+  });
+  g.add(label('Perfil de corrente', [58, -18, 36], '#33ccff', .8));
+
+  // grupos de redundância A/B/C + cenário de falha (perder o grupo C)
+  const groups = new THREE.Group();
+  const groupOfX = { '88': 'A', '0': 'B', '-88': 'C' };
+  for (const x of [-88, 0, 88]) for (const s of [-1, 1]) {
+    const ringM = new THREE.Mesh(new THREE.TorusGeometry(5.6, .3, 10, 40), groupMat[groupOfX[String(x)]]);
+    ringM.rotation.x = Math.PI / 2; ringM.position.set(x, -19.8, s * 13); groups.add(ringM);
+  }
+  for (const [x, z] of genPos) {                                                 // faixa do grupo em cada gerador
+    const key = x > 63 ? 'A' : x > 46 ? 'B' : 'C';
+    groups.add(box(11.2, .5, 4.8, groupMat[key], x, 6.35, z));
+  }
+  registry.animated.push((t) => {                                                // grupo C "falhando": pulsa e apaga
+    groupMat.C.opacity = .35 + Math.abs(Math.sin(t * 1.1)) * .65;
+    groupMat.C.emissiveIntensity = .15 + Math.abs(Math.sin(t * 1.1)) * .5;
+  });
+  add(groups, {
+    id: 'dp-redundancy-groups', system: 'dp', name: 'Grupos de redundância DP3 (A/B/C)',
+    brief: 'Anéis coloridos agrupam propulsores e geradores: A proa, B meio, C popa. O grupo C pulsa simulando a pior falha simples.',
+    detail: '<p>Em DP3, nenhuma falha simples — nem incêndio ou alagamento de uma praça — pode tirar o navio de posição. Se o grupo C (popa, pulsando no modelo) cair, os grupos A e B redistribuem o empuxo e mantêm o footprint, com alarme e possível suspensão da perfuração.</p><p><b>REFERÊNCIA TÍPICA:</b> redundância tripla com separação física em DP3. <b>HIPÓTESE DE PROJETO:</b> agrupamento por pares de propulsores x=88/0/-88 e geradores x=72/55/38; a divisão real segue quadros e praças. <b>PENDENTE DE VALIDAÇÃO:</b> estudo de pior falha simples (WCF) e capacidade pós-falha.</p>',
+    material: '— (visualização dos grupos)',
+    dimensions: '3 grupos · 2 propulsores + 2 geradores por grupo (hipótese)',
+    standard: 'IMO MSC/Circ.645 · DNV DYNPOS-AUTRO (DP3)',
+  });
+  g.add(label('Grupo C — falha simulada', [-88, -27, 13], '#7cfc00', .85));
+
+  // fluxos de sinal e alimentação do DP (toda linha desenhada tem fluxo)
+  flow([[57.2, 23.6, 12], [59.5, 24, 6], [60.4, 43.2, 6], [83.8, 43.2, 6]], 'dp', 1);          // quadro emergência -> UPS
+  flow([[55, 7, 15], [57, 12, 8], [59.6, 30, 4.8], [83.8, 42.6, 4.8]], 'dp', 1);                // quadro principal -> UPS
+  for (const [i, z] of [-6, 0, 6].entries())
+    flow([[84.9, 44.5, z], [85.6, 44.5, z * 1.25], [86, 44.2, z * 1.25]], 'dp', .8);            // UPS -> computador
+  for (const z of [-8, 0, 8])
+    flow([[86, 45.65, z * 1.25], [88.7, 45.65, z], [91.2, 44.6, z]], 'dp', .8);                 // bandeja -> console
+  flow([[94, 47.6, 6], [90, 45.9, 4], [86.5, 44.9, 0]], 'dp', .7);                             // DGPS -> computador B
+  flow([[72, 26.75, 0], [79, 33, 0], [85.5, 43.8, 0]], 'dp', .7);                               // giro B -> computador B
+  flow([[28, -7.2, -14], [45, 12, -8], [60.4, 34, -4], [85.5, 43.5, -6]], 'dp', .6);            // taut-wire -> computador A
+  flow([[52, -12.7, 14], [58, 8, 8], [70, 34, 6], [85.5, 43.5, 6]], 'dp', .6);                  // ADCP -> computador C
+  flow([[91.6, 47.8, 20.55], [-22, 23.1, 78]], 'dp', 1.4);                                      // feixe laser -> refletor
+  flow([[31, -170, -17], [28, -13.4, -14]], 'dp', .5);                                          // fio taut-wire (sinal)
+  for (const [depth, len, tilt] of profile)
+    flow([[52, depth, 36], [52 + len * Math.cos(tilt), depth + len * Math.sin(tilt) * .4, 36 + len * Math.sin(tilt)]], 'dp', .9); // corrente
+  for (const s of [-1, 1])
+    flow([[86, 44, s * 6], [68, 28, s * 10], [40, 9, s * 14], [20, 4.5, s * 14]], 'dp', 1.1);   // comando DP -> VFDs
+
   return g;
 }
