@@ -61,3 +61,5 @@ avaliarem/priorizarem. Não corrigir item isolado sem registrar a lista.
 Quando Gemini/ChatGPT começarem a errar (contexto acumulado), abrir
 conversa NOVA. No Gemini, sempre marcar o modo Tarefa. No ChatGPT,
 nova janela também responde melhor. Prompt novo deve ser autossuficiente.
+
+- 2026-12-16: Copilot entra no loop a pedido de Rafael (issue atribuída, PR draft, Gemini revisa). Tarefa 5 KTX2 = issue #14.
