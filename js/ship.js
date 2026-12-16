@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.2.0';
-import { registerPart, registry } from './catalog.js?v=5.2.0';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.3.0';
+import { registerPart, registry } from './catalog.js?v=5.3.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 10000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -108,7 +108,7 @@ export function buildShip(scene) {
   const hull = new THREE.Mesh(hullGeometry(), hullMat);
   hull.castShadow = true; hull.receiveShadow = true;
   add(hull, {
-    id: 'hull', system: 'drilling', name: 'Casco — navio sonda DP3',
+    id: 'hull', system: 'estrutura', name: 'Casco — navio sonda DP3',
     brief: 'Casco de navio sonda de 7ª geração, 228 × 42 m, com moonpool central e posicionamento dinâmico DP3 para lâmina d’água ultraprofunda.',
     detail: '<p>Referência de classe: Samsung 10000 (ex.: Petrobras 10000) e Deepwater Aquila. O casco em forma de navio permite navegar entre locações a ~12 nós e manter posição só com propulsores, sem âncoras, em águas de até ~3.600 m.</p><p>Abaixo da linha d’água, tinta anti-incrustante vermelha. As placas, costuras de solda e escorridos são textura procedural (HIPÓTESE visual, tile ≈ 14 m); dimensões do casco são HIPÓTESE DE PROJETO da classe.</p>',
     material: 'Aço naval AH36/DH36 soldado, tinta epóxi + anti-incrustante',
@@ -563,7 +563,7 @@ export function buildShip(scene) {
   for (const x of [-34, -18, -2, 14]) psv.add(cyl(2.2, 2.2, 5, M.white, x, 9.2, 7.6, 16));
   registry.animated.push((t) => { psv.position.y = Math.sin(t * .62 + 2) * .5; psv.rotation.z = Math.sin(t * .45) * .012; });
   add(psv, {
-    id: 'psv', system: 'drilling', name: 'PSV — embarcação de apoio',
+    id: 'psv', system: 'estrutura', name: 'PSV — embarcação de apoio',
     brief: 'Platform Supply Vessel que traz tubos, lama, cimento, diesel e comida, e leva resíduos de volta.',
     detail: '<p>Opera em DP ao lado do navio sonda, com guindastes transferindo cargas pelo ar entre conveses. Sem PSV, a perfuração para em dias: é a linha de suprimento da operação.</p>',
     material: 'Aço naval, DP2',

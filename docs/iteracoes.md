@@ -320,3 +320,22 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   UV idêntica à de antes) e o merge por material/grupo (quebraria picking
   e raio-X por peça, contrato de UX; fica p/ estruturas sem peça própria).
 - Sem mudança visual pretendida: mesma geometria, mesmos materiais.
+- Verificação visual v5.0.0 na URL pública: realista íntegro (drill lines,
+  guarda-corpos e torre normais), clique no riser abre o painel. Achado:
+  raio-X da Perfuração pintava casco/PSV/fundo do mar de ciano opaco —
+  pré-existente, não regressão: essas peças estavam registradas no sistema
+  `drilling`. Correção na v5.0.1: novo sistema "Estrutura e entorno"
+  (casco, PSV, fundo do mar, com vista e fluxo próprios) — no raio-X dos
+  outros sistemas viram fantasma transparente, como manda o contrato de
+  UX. Flange do riser r 0,92 → 1,08 p/ o disco passar do flutuador
+  (r=1,02) e a junta ficar legível (HIPÓTESE visual).
+- Reverificação v5.0.1: banho ciano corrigido (Perfuração 18 → 15 peças;
+  Estrutura e entorno no menu com fluxo próprio). Restou: disco da flange
+  só 6 cm além do flutuador seguia invisível e a Estrutura acendia quase
+  branca. v5.0.2: flange do riser r=1,35 (parafusos fora do flutuador,
+  linhas auxiliares pelos furos da flange) e cor da Estrutura mais escura.
+- Reverificação v5.0.2: realista íntegro (inclusive com o PR #12 de
+  alocações/culling que entrou na master em paralelo) e cor da Estrutura
+  corrigida. Flange r=1,35 ainda não lia como anel: ficava dentro da
+  silhueta das linhas auxiliares (1,15+0,17=1,32) e atrás do flutuador
+  fluorescente transparente. v5.0.3: flange do riser r=1,5.

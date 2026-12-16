@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, lattice, label, person } from '../builders.js?v=5.2.0';
-import { registerPart, registry } from '../catalog.js?v=5.2.0';
-import { DECK_Y } from '../ship.js?v=5.2.0';
+import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, lattice, label, person } from '../builders.js?v=5.3.0';
+import { registerPart, registry } from '../catalog.js?v=5.3.0';
+import { DECK_Y } from '../ship.js?v=5.3.0';
 
 // =====================================================================
 // SISTEMA DE PERFURAÇÃO — drill floor, riser, tensionadores, BOP/LMRP,
@@ -105,7 +105,7 @@ export function buildDrilling(scene) {
     const y = riserBottom + jointLen * (i + .5);
     riser.add(cyl(.62, .62, jointLen - .5, M.pipe, DX, y, 0, 18));
     if (i > 1 && i < joints - 4) riser.add(cyl(1.02, 1.02, jointLen - 2.4, M.pipeYellow, DX, y, 0, 18)); // flutuador
-    const f = flange(.92, M.steelDark); f.position.set(DX, riserBottom + jointLen * i, 0); riser.add(f);
+    const f = flange(1.5, M.steelDark)   // disco além do flutuador (r=1,02): junta legível (HIPÓTESE visual); f.position.set(DX, riserBottom + jointLen * i, 0); riser.add(f);
   }
   for (const [ox, oz, mat] of [[1.15, 0, M.pipeRed], [-1.15, 0, M.blue], [0, 1.15, M.steel]]) {
     riser.add(pipeBetween([DX + ox, riserTop, oz], [DX + ox, riserBottom, oz], .17, mat)); // choke/kill/boost
@@ -234,11 +234,11 @@ export function buildDrilling(scene) {
     seabed.add(cyl(.55,.55,.18,M.pipeRed,DX+28.5+i*2.2,SEABED+3.95,-18,14)); }
   for (let i = 0; i < 4; i++) seabed.add(cyl(.8, .8, 3.4, M.pipeYellow, DX + 28 + i * 4, SEABED + 5, -18, 12));
   seabed.add(tubePath([[DX + 8, SEABED + 1.4, -6], [DX + 20, SEABED + 1.2, -13], [DX + 27, SEABED + 2.4, -18]], .42, M.pipe));
-  add(seabed, meta('seabed', 'Fundo do mar e manifold submarino',
+  add(seabed, { ...meta('seabed', 'Fundo do mar e manifold submarino',
     'Leito marinho com o poço, manifold de produção e linhas de escoamento.',
     '<p>Depois de perfurado e completado, o poço produz pelo manifold submarino para o sistema de escoamento. No modelo a lâmina d’água está comprimida; na operação real são até ~3.600 m de profundidade.</p>',
     'Aço carbono com proteção catódica, concreto',
-    'Manifold ~16 × 9 m (hipótese)'));
+    'Manifold ~16 × 9 m (hipótese)'), system: 'estrutura' });
 
   const rov = new THREE.Group(); rov.userData.noBatchSubtree = true; rov.position.set(DX + 17, SEABED + 9, 13); rov.rotation.y = -2.2;
   rov.add(box(3.4, .35, 2.4, M.yellow, 0, -1, 0));
