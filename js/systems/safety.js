@@ -101,10 +101,239 @@ export function buildSafety(scene) {
   g.add(label('Queda livre', [-103, Y + 17, 11], '#ff3355', .9));
 
   // fluxo firewater
-  const flow = (points) => {
+  const flow = (points, speed = 1.3) => {
     const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', .05);
-    registry.flowPaths.push({ curve, system: 'safety', speed: 1.3 });
+    registry.flowPaths.push({ curve, system: 'safety', speed });
   };
+  const flowRun = (group, points, radius, material, speed = 1.3) => {
+    for (let i = 0; i < points.length - 1; i++) {
+      const a = points[i], b = points[i + 1];
+      group.add(pipeBetween(a, b, radius, material));
+    }
+    flow(points, speed);
+  };
+  const setMeshesVisible = (root, visible) => root.traverse((o) => {
+    if (o.isMesh) o.visible = visible;
+  });
+  const makeDelugeZone = ({ id, name, area, header, feed, nozzles, valvePosition, dimensions }) => {
+    const zone = new THREE.Group();
+    zone.userData.noBatchSubtree = true;
+    zone.visible = false;
+    flowRun(zone, feed, .16, M.blue);
+    flowRun(zone, header, .13, M.blue);
+    // suportes esquemáticos do coletor até o convés (zona só aparece no raio-X)
+    const supportPts = header.filter((_, i) => i < header.length - 1 && (header.length <= 5 || i % 2 === 0));
+    for (const [x, y, z] of supportPts) zone.add(pipeBetween([x, Y, z], [x, y, z], .07, M.steelDark));
+    const v = valve(.34, M.pipeRed);
+    v.position.set(...valvePosition);
+    zone.add(v);
+    const spray = new THREE.Group();
+    spray.visible = false;
+    const sprayMat = new THREE.MeshBasicMaterial({
+      color: 0x9fdcff, transparent: true, opacity: .14, depthWrite: false, side: THREE.DoubleSide,
+    });
+    for (const [x, y, z, dx, dz] of nozzles) {
+      flowRun(zone, [[x, y, z], [x, y - .42, z]], .07, M.blue);
+      const head = cyl(.13, .2, .28, M.blue, x, y - .52, z, 10);
+      zone.add(head);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(.9, 5.2, 9, 1, true), sprayMat);
+      cone.position.set(x + dx * .8, y - 3.1, z + dz * .8);
+      cone.rotation.z = Math.PI;
+      cone.userData.noBatch = true;
+      cone.userData.partId = id;
+      cone.userData.system = 'safety';
+      cone.userData.origMaterial = sprayMat;
+      spray.add(cone);
+    }
+    spray.userData.noBatchSubtree = true;
+    g.add(spray);
+    const description = `<p>Zona esquemática de dilúvio para ${area}, alimentada pela rede de firewater e com válvula de atuação local. Bicos e cones translúcidos são representação visual, não cálculo de cobertura ou desempenho.</p><p><b>Classificação: HIPÓTESE DE PROJETO.</b> Posição, quantidade de bicos, traçado e dimensões são hipóteses para visualização; vazão, pressão, simultaneidade e certificação exigem engenharia do navio.</p>`;
+    add(zone, meta(id, name,
+      `Coletor, válvula de dilúvio e bicos esquemáticos dedicados à zona ${area}.`,
+      description,
+      'Tubulação de aço carbono revestida, bicos de bronze/inox e válvula de dilúvio',
+      dimensions,
+      'IMO MODU Code · NFPA 15 (referências típicas)'));
+    const valveMeshes = new Set();
+    v.traverse((o) => { if (o.isMesh) valveMeshes.add(o); });
+    zone.traverse((o) => {
+      if (!o.isMesh) return;
+      o.visible = false;
+      if (!valveMeshes.has(o)) o.raycast = () => {};
+    });
+    let zoneOn = false, sprayOn = false;
+    registry.animated.push((t, dt, state) => {
+      const visible = state.mode === 'xray' && state.activeSystems.has('safety');
+      if (visible !== zoneOn) {
+        zone.visible = visible;
+        setMeshesVisible(zone, visible);
+        zoneOn = visible;
+      }
+      const active = visible && state.flow;
+      if (active !== sprayOn) { spray.visible = active; sprayOn = active; }
+      if (active) sprayMat.opacity = .11 + (Math.sin(t * 2.1) + 1) * .025;
+    });
+  };
+
+  // Deluge fora do flare: cada linha física tem partículas no mesmo trecho.
+  makeDelugeZone({
+    id: 'deluge-moonpool', name: 'Dilúvio — moonpool', area: 'moonpool',
+    header: [[-6, Y + 11.5, -9], [22, Y + 11.5, -9], [22, Y + 11.5, 9],
+      [-6, Y + 11.5, 9], [-6, Y + 11.5, -9]],
+    feed: [[8, Y + 2.2, 19.6], [8, Y + 2.2, 17], [8, Y + 11.5, 17], [8, Y + 11.5, 9]],
+    nozzles: [
+      [-2, Y + 11.5, -9, 0, 1], [8, Y + 11.5, -9, 0, 1], [18, Y + 11.5, -9, 0, 1],
+      [-2, Y + 11.5, 9, 0, -1], [8, Y + 11.5, 9, 0, -1], [18, Y + 11.5, 9, 0, -1],
+    ],
+    valvePosition: [8, Y + 11.5, 17], dimensions: 'Coletor perimetral esquemático ~28 × 18 m',
+  });
+  makeDelugeZone({
+    id: 'deluge-drill-floor', name: 'Dilúvio — convés de perfuração', area: 'convés de perfuração',
+    header: [[-5, Y + 18, -15.1], [21, Y + 18, -15.1], [21, Y + 18, 15.1],
+      [-5, Y + 18, 15.1], [-5, Y + 18, -15.1]],
+    feed: [[8, Y + 2.2, 19.6], [8, Y + 2.2, 18.6], [8, Y + 18, 18.6], [8, Y + 18, 15.1]],
+    nozzles: [
+      [-3, Y + 18, -15.1, 0, 1], [8, Y + 18, -15.1, 0, 1], [19, Y + 18, -15.1, 0, 1],
+      [-3, Y + 18, 15.1, 0, -1], [8, Y + 18, 15.1, 0, -1], [19, Y + 18, 15.1, 0, -1],
+    ],
+    valvePosition: [8, Y + 18, 18.6], dimensions: 'Coletor perimetral esquemático ~26 × 30 m',
+  });
+  makeDelugeZone({
+    id: 'deluge-process', name: 'Dilúvio — processo/separador', area: 'área de processo e separador',
+    header: [[-50, Y + 16, 8], [-8, Y + 16, 8], [-8, Y + 16, 20.2],
+      [-50, Y + 16, 20.2], [-50, Y + 16, 8]],
+    feed: [[-45, Y + 2.2, 19.6], [-45, Y + 16, 19.6], [-45, Y + 16, 8]],
+    nozzles: [
+      [-45, Y + 16, 8, 0, 1], [-35, Y + 16, 8, 0, 1], [-20, Y + 16, 8, 0, 1],
+      [-45, Y + 16, 20.2, 0, -1], [-35, Y + 16, 20.2, 0, -1], [-20, Y + 16, 20.2, 0, -1],
+      [-8, Y + 16, 14, -1, 0],
+    ],
+    valvePosition: [-45, Y + 16, 19.6], dimensions: 'Coletor perimetral esquemático ~42 × 12 m',
+  });
+  const heliDelugeRing = [];
+  for (let i = 0; i <= 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    heliDelugeRing.push([110 + Math.cos(a) * 14.5, Y + 18.5, Math.sin(a) * 14.5]);
+  }
+  makeDelugeZone({
+    id: 'deluge-helideck', name: 'Dilúvio — helideck', area: 'helideck',
+    header: heliDelugeRing,
+    feed: [[66, Y + 2.2, 19.6], [66, Y + 2.2, 20.8], [110, Y + 2.2, 20.8],
+      [110, Y + 18.5, 20.8], [110, Y + 18.5, 14.5]],
+    nozzles: heliDelugeRing.slice(0, 8).map(([x, y, z]) => {
+      const dx = 110 - x, dz = -z;
+      const len = Math.hypot(dx, dz) || 1;
+      return [x, y, z, dx / len, dz / len];
+    }),
+    valvePosition: [110, Y + 18.5, 14.5], dimensions: 'Anel esquemático Ø ~29 m',
+  });
+
+  // Concentrado/proporcionador alimenta monitores já modelados; não duplica DIFFS.
+  const foamSystem = new THREE.Group();
+  foamSystem.userData.noBatchSubtree = true;
+  const foamSkid = new THREE.Group();
+  foamSkid.add(box(6, .24, 3.2, M.steelDark, 52, Y + .16, 4.5));
+  foamSkid.add(cyl(1.15, 1.15, 2.5, M.white, 50, Y + 1.55, 4.5, 24));
+  foamSkid.add(cyl(1.2, 1.2, .22, M.steelDark, 50, Y + .3, 4.5, 24));
+  foamSkid.add(cyl(.22, .22, .45, M.pipe, 50, Y + 2.95, 4.5, 12));
+  foamSkid.add(box(2.5, 1.8, 1.8, M.yellow, 53.5, Y + 1.05, 4.5));
+  foamSkid.add(box(.8, .8, .7, M.steelDark, 54.2, Y + 2.35, 4.5));
+  const foamLines = new THREE.Group();
+  foamLines.userData.noBatchSubtree = true;
+  flowRun(foamLines, [[59.5, Y + 2.2, 19.6], [59.5, Y + 2.2, 4.5],
+    [53.5, Y + 2.2, 4.5]], .11, M.blue);
+  flowRun(foamLines, [[53.5, Y + 2.3, 4.5], [59.5, Y + 3.5, 4.5], [59.5, Y + 3.5, 20.8],
+    [110, Y + 3.5, 20.8], [110, Y + 17.2, 20.8], [110, Y + 17.2, 14.8]],
+  .1, M.yellow, 1.05);
+  flowRun(foamLines, [[50, Y + 2.8, 4.5], [52, Y + 2.8, 4.5],
+    [52, Y + 2.3, 4.5], [53.5, Y + 2.3, 4.5]], .08, M.orange, 1.05);
+  const heliFoamRing = [];
+  for (let i = 0; i <= 8; i++) {
+    const a = -Math.PI / 2 + (i / 8) * Math.PI * 2;
+    heliFoamRing.push([110 + Math.cos(a) * 14.8, Y + 17.2, Math.sin(a) * 14.8]);
+  }
+  flowRun(foamLines, heliFoamRing, .1, M.yellow, 1.05);
+  const heliFoamOutlets = [
+    [110 + Math.cos(.6) * 11.6, Y + 17.4, Math.sin(.6) * 11.6],
+    [110 + Math.cos(2.5) * 11.6, Y + 17.4, Math.sin(2.5) * 11.6],
+    [110 + Math.cos(4.4) * 11.6, Y + 17.4, Math.sin(4.4) * 11.6],
+  ];
+  const heliRingNodes = [heliFoamRing[2], heliFoamRing[4], heliFoamRing[6]];
+  heliFoamOutlets.forEach((outlet, i) => flowRun(foamLines,
+    [heliRingNodes[i], [outlet[0], Y + 17.2, outlet[2]], outlet], .1, M.yellow, 1.05));
+  foamSystem.add(foamSkid, foamLines);
+  add(foamSystem, meta('foam-system', 'Espuma — tanque e proporcionador',
+    'Tanque de concentrado e proporcionador em skid com ramal esquemático para o DIFFS existente no helideck.',
+    '<p>O proporcionador mistura concentrado de espuma à água de incêndio. Os ramais ilustram alimentação dos três monitores DIFFS já modelados no helideck; nenhum monitor adicional foi criado.</p><p><b>Classificação: HIPÓTESE DE PROJETO.</b> Localização, traçado e dimensões do skid/linhas são esquemáticos. Tipo de concentrado, proporção, vazão, autonomia e desempenho não estão especificados nem são declarados como capacidade real.</p>',
+    'Tanque de concentrado em aço revestido, skid de aço carbono, tubulação identificada',
+    'Skid ~6 × 3,2 m · tanque esquemático Ø 2,3 m × 2,5 m',
+    'NFPA 11 · CAP 437 · IMO MODU Code (referências)'));
+  foamLines.visible = false;
+  foamLines.traverse((o) => {
+    if (o.isMesh) { o.visible = false; o.raycast = () => {}; }
+  });
+  let foamLinesOn = false;
+  registry.animated.push((t, dt, state) => {
+    const visible = state.mode === 'xray' && state.activeSystems.has('safety');
+    if (visible !== foamLinesOn) {
+      foamLines.visible = visible;
+      setMeshesVisible(foamLines, visible);
+      foamLinesOn = visible;
+    }
+  });
+
+  // Marcação fixa de evacuação: é pintura/sinalização, não tubulação nem fluxo.
+  const escape = new THREE.Group();
+  escape.userData.noBatchSubtree = true;
+  const routeMat = new THREE.MeshStandardMaterial({
+    color: 0x9ee83e, emissive: 0x263e0b, emissiveIntensity: .35, roughness: .8,
+  });
+  const addRoute = (points) => {
+    for (let i = 0; i < points.length - 1; i++)
+      escape.add(pipeBetween(points[i], points[i + 1], .085, routeMat));
+  };
+  const deckPoint = (x, z) => [x, Y + .14, z];
+  for (const s of [-1, 1]) {
+    addRoute([deckPoint(-80, s * 17.6), deckPoint(59, s * 17.6)]);
+    addRoute([deckPoint(8, s * 15.3), deckPoint(8, s * 17.6)]);
+    addRoute([deckPoint(59, s * 17.6), deckPoint(59, s * 18.8), deckPoint(94, s * 18.8)]);
+    for (const x of [80, 94]) addRoute([deckPoint(x, s * 18.8), deckPoint(x, s * 19.25)]);
+    addRoute([deckPoint(-80, s * 17.6), deckPoint(-80, s * 15.3),
+      deckPoint(-96, s * 15.3), deckPoint(-100, s * 11.5)]);
+  }
+  addRoute([deckPoint(-48, 16), deckPoint(-48, 17.6)]);
+  const signTexture = (text) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512; canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#08733b'; ctx.fillRect(0, 0, 512, 256);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 12; ctx.strokeRect(10, 10, 492, 236);
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 54px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 256, 128, 450);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: texture, roughness: .7 });
+  };
+  const addSign = (x, z, text) => {
+    const post = box(.12, 1.65, .12, M.steelDark, x, Y + .9, z);
+    const board = box(1.8, .82, .12, signTexture(text), x, Y + 2.05, z);
+    escape.add(post, board);
+  };
+  for (const s of [-1, 1]) {
+    addSign(59, s * 17.6, 'MUSTER');
+    addSign(80, s * 19.25, 'EMBARQUE');
+    addSign(94, s * 19.25, 'EMBARQUE');
+    addSign(-96, s * 15, 'MUSTER');
+    addSign(-100, s * 11.5, 'Baleeira');
+  }
+  add(escape, meta('escape-routes', 'Rotas de fuga, muster e embarque',
+    'Faixas direcionais conectam as áreas de trabalho às placas de muster e aos pontos próximos às baleeiras de pescante e de queda livre.',
+    '<p>Rotas verdes esquemáticas aproveitam as passarelas já marcadas no convés, contornam a área de acomodações e chegam aos pontos de reunião/embarque representados junto às baleeiras existentes. As marcas são pintura/sinalização estática, não linhas de fluido, por isso não recebem partículas de fluxo.</p><p><b>Classificação: HIPÓTESE DE PROJETO.</b> Os trajetos, placas e pontos de reunião não substituem um plano aprovado de abandono, análise de acessibilidade, iluminação de emergência ou validação de rotas a bordo.</p>',
+    'Faixa antiderrapante fotoluminescente e placas verdes de segurança',
+    'Duas rotas laterais no convés principal com ramais para pontos de reunião e embarque',
+    'SOLAS II-2 · IMO MODU Code · ISO 7010 (referências)'));
+  escape.traverse((o) => { if (o.isMesh && o.material === routeMat) o.raycast = () => {}; });
+
   flow([[-70, 4, 12], [-70, Y + 2.2, 19.6], [-20, Y + 2.2, 19.6], [40, Y + 2.2, 19.6], [84, Y + 2.2, 15]]);
   flow([[-70, 4, -12], [-70, Y + 2.2, -19.6], [-10, Y + 2.2, -19.6], [50, Y + 2.2, -19.6]]);
 
