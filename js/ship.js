@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.6.0';
 import { registerPart, registry } from './catalog.js?v=5.6.0';
+import { buildCrewMember } from './crew.js?v=5.6.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 10000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -583,12 +584,26 @@ export function buildShip(scene) {
 
   // ---------- tripulação e vida marinha ----------
   const life = new THREE.Group(); life.name = 'life';
+  // mesmos 10 pontos de sempre, agora com identidade/função (épico #22)
   const crewSpots = [
-    [30, DECK_Y, 12, 1], [26, DECK_Y, -14, -1], [-46, DECK_Y, 8, 2.4], [-70, DECK_Y, -6, .4],
-    [58, DECK_Y, 16, 3], [8, DECK_Y + 10.4, 8, -.6], [14, DECK_Y + 10.4, -7, 1.8], [-20, DECK_Y, 16, 2.9],
-    [96, DECK_Y + 22.2, 6, 0], [-100, DECK_Y, 0, 1.2],
+    { id: 'crew-01', name: 'Marina', role: 'Roustabout', profile: 'roustabout', x: 30, y: DECK_Y, z: 12, rotY: 1, zone: 'main-deck' },
+    { id: 'crew-02', name: 'Carlos', role: 'Operador de guindaste', profile: 'crane-operator', x: 26, y: DECK_Y, z: -14, rotY: -1, zone: 'main-deck' },
+    { id: 'crew-03', name: 'João', role: 'Roustabout', profile: 'roustabout', x: -46, y: DECK_Y, z: 8, rotY: 2.4, zone: 'main-deck' },
+    { id: 'crew-04', name: 'Pedro', role: 'Roustabout', profile: 'roustabout', x: -70, y: DECK_Y, z: -6, rotY: .4, zone: 'main-deck' },
+    { id: 'crew-05', name: 'Ana', role: 'Roustabout', profile: 'roustabout', x: 58, y: DECK_Y, z: 16, rotY: 3, zone: 'main-deck' },
+    { id: 'crew-06', name: 'Roberto', role: 'Sondador (driller)', profile: 'driller', x: 8, y: DECK_Y + 10.4, z: 8, rotY: -.6, zone: 'drill-floor' },
+    { id: 'crew-07', name: 'Felipe', role: 'Torrista (derrickman)', profile: 'derrickman', x: 14, y: DECK_Y + 10.4, z: -7, rotY: 1.8, zone: 'drill-floor' },
+    { id: 'crew-08', name: 'Lucas', role: 'Roustabout', profile: 'roustabout', x: -20, y: DECK_Y, z: 16, rotY: 2.9, zone: 'main-deck' },
+    { id: 'crew-09', name: 'Beatriz', role: 'Operadora de DP', profile: 'dp-operator', x: 96, y: DECK_Y + 22.2, z: 6, rotY: 0, zone: 'bridge' },
+    { id: 'crew-10', name: 'Rafael', role: 'Roustabout', profile: 'roustabout', x: -100, y: DECK_Y, z: 0, rotY: 1.2, zone: 'main-deck' },
   ];
-  crewSpots.forEach(([x, y, z, r], i) => life.add(person(x, y, z, r, [0xff6a00, 0x1565c0, 0xd8ff3d][i % 3])));
+  registry.crewMembers = crewSpots.map((spot) => {
+    const group = buildCrewMember(spot.profile, { id: spot.id, name: spot.name, role: spot.role });
+    group.position.set(spot.x, spot.y, spot.z);
+    group.rotation.y = spot.rotY;
+    life.add(group);
+    return { id: spot.id, group, profile: spot.profile, spot };
+  });
   const fishes = [];
   for (let i = 0; i < 26; i++) {
     const f = fish(.7 + Math.random() * 1.1);
