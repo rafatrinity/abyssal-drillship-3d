@@ -53,3 +53,15 @@ Revisão completa em `docs/research/gemini-review-v01.md`. Veredito do Muse:
   floodlights de convés, respiros HVAC.
 - 📋 **Para issues futuras:** riser tensioners, BOP no moonpool, fresnel
   shader no raio-X, instancing/LOD, texturas de roughness, SSAO/bloom.
+
+## Regra do Rafael (2026-12-16): quem codifica, o outro avalia
+- Se o ChatGPT produzir código, o Gemini avalia antes de entrar no repo.
+- Se o Gemini produzir código, o ChatGPT avalia.
+- Muse arbitra com evidência, integra, testa (node --check + visual) e publica.
+- Frentes em paralelo com abas próprias: Gemini revisa perfuração + avalia afirmações do ChatGPT;
+  ChatGPT planeja Flare v2 + avalia afirmações do Gemini + implementa queimador de líquidos.
+
+## Ciclos 2, 4 e 5 publicados (2026-12-16)
+- Ciclo 2: perfuração detalhada (drill floor, tensionadores, riser, BOP/LMRP, fundo, ROV, fluxo de lama).
+- Ciclo 4: energia + DP (geradores, quadros 11 kV, VFDs, cabos, sensores, footprint).
+- Ciclo 5: segurança (firewater, monitores, detecção/ESD, baleeiras de queda livre).
