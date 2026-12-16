@@ -20,14 +20,16 @@ const SHORT_TAP_PX = 10;
  *   onPointerLock?: () => void,
  * }} callbacks
  */
-export function createAvatarUI(root, callbacks = {}) {
+export function createAvatarUI(root, callbacks) {
+  // null/undefined callbacks must not throw (safe no-op defaults)
+  const c = callbacks || {};
   const cb = {
-    onMoveVector: callbacks.onMoveVector || (() => {}),
-    onLook: callbacks.onLook || (() => {}),
-    onToggleView: callbacks.onToggleView || (() => {}),
-    onExit: callbacks.onExit || (() => {}),
-    onPick: callbacks.onPick || (() => {}),
-    onPointerLock: callbacks.onPointerLock || (() => {}),
+    onMoveVector: c.onMoveVector || (() => {}),
+    onLook: c.onLook || (() => {}),
+    onToggleView: c.onToggleView || (() => {}),
+    onExit: c.onExit || (() => {}),
+    onPick: c.onPick || (() => {}),
+    onPointerLock: c.onPointerLock || (() => {}),
   };
 
   // --- state ---
