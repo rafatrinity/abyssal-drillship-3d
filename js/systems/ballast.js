@@ -1,0 +1,83 @@
+import * as THREE from 'three';
+import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label } from '../builders.js';
+import { registerPart, registry } from '../catalog.js';
+
+// LASTRO E ESTABILIDADE — módulo proposto/codificado pelo ChatGPT,
+// avaliado pelo Gemini (aprovado com correções) e integrado pelo Muse.
+const waterMat = new THREE.MeshStandardMaterial({ color: 0x168bd0, roughness: .2, transparent: true, opacity: .68, depthWrite: false });
+export function buildBallast(scene) {
+  const g = new THREE.Group(); scene.add(g);
+  const add = (o, m) => { g.add(o); if (m) registerPart(o, m); return o; };
+  const meta = (id, name, brief, detail, material, dimensions) =>
+    ({ id, system: 'power', name, brief, detail, material, dimensions, standard: 'IMO MODU Code · SOLAS · DNV (referência)' });
+
+  const tanks = new THREE.Group(); const anims = [];
+  const specs = [];
+  for (const x of [80, 55, -55, -80]) for (const s of [-1, 1]) specs.push({ x, z: s * 16, fill: .42 + ((x + 80) % 3) * .09 });
+  specs.push({ x: 102, z: 0, fill: .5, peak: true }, { x: -102, z: 0, fill: .44, peak: true });
+  for (const sp of specs) {
+    const w = sp.peak ? 9 : 13.2, d = sp.peak ? 12 : 4.6;
+    const tank = new THREE.Group(); tank.position.set(sp.x, -6.5, sp.z);
+    tank.add(box(w, 7, d, M.steelDark, 0, 0, 0));
+    tank.add(box(w - .5, 6.5, d - .4, M.steel, 0, 0, 0));
+    for (const off of [-w / 6, w / 6]) tank.add(box(.22, 6.4, d - .3, M.steelDark, off, 0, 0)); // wash bulkheads
+    const water = new THREE.Mesh(new THREE.BoxGeometry(w - .9, 6.1, d - .7), waterMat);
+    water.renderOrder = 2; tank.add(water);
+    anims.push({ water, fill: sp.fill, phase: anims.length * .85 });
+    tanks.add(tank);
+  }
+  registry.animated.push((t) => {
+    for (const a of anims) {
+      const f = THREE.MathUtils.clamp(a.fill + Math.sin(t * .32 + a.phase) * .02, .08, .92);
+      a.water.scale.y = f; a.water.position.y = -3.05 + 6.1 * f / 2;
+    }
+  });
+  add(tanks, meta('ballast-tanks', 'Tanques de lastro (8 + piques)',
+    'Tanques laterais e de pique com nível de água animado e anteparas contra superfície livre.',
+    '<p>Controlam deslocamento, calado, trim e banda. Anteparas internas (wash bulkheads) reduzem o efeito de superfície livre de tanques parcialmente cheios. Níveis são representação visual, não cálculo hidrostático.</p>',
+    'Aço naval com revestimento anticorrosivo', 'Laterais 13,2 × 7 × 4,6 m · piques nas extremidades (hipótese)'));
+  g.add(label('Tanques de lastro', [0, -1.5, 19.2], '#66d9ff', .9));
+
+  const pipes = new THREE.Group();
+  for (const s of [-1, 1]) {
+    pipes.add(tubePath([[-96, -5.8, s * 18.6], [0, -5.8, s * 18.6], [96, -5.8, s * 18.6]], .32, M.pipeRed, 24));
+    for (const x of [-80, -55, 55, 80]) {
+      pipes.add(pipeBetween([x, -5.8, s * 18.6], [x, -6.2, s * 16], .2, M.pipe));
+      const v = valve(.24, M.pipeYellow); v.position.set(x, -5.8, s * 18.6); pipes.add(v);
+    }
+  }
+  pipes.add(tubePath([[0, -5.8, -18.6], [0, -4.6, 0], [0, -5.8, 18.6]], .3, M.pipe, 24)); // crossover
+  for (const x of [-94, 0, 94]) {
+    pipes.add(box(6.4, 3, 4.4, M.blue, x, -7.6, 0));
+    pipes.add(sphere(1.25, M.steel, x + 4.4, -7.4, 0));
+    pipes.add(tubePath([[x, -6.2, 0], [x, -5.8, 12], [x, -5.8, 18.6]], .28, M.pipeRed, 20));
+  }
+  for (const x of [-99, 99]) for (const s of [-1, 1]) {
+    pipes.add(box(2.6, 2.2, 1.2, M.steelDark, x, -9.1, s * 18.4));
+    pipes.add(pipeBetween([x, -9.1, s * 17.8], [x, -7.2, s * 12], .3, M.pipe));
+  }
+  add(pipes, meta('ballast-system', 'Bombas, coletores e tomadas de mar do lastro',
+    'Três praças de bombeamento (proa, meia-nau, popa), coletores por bordo com crossover e tomadas de mar.',
+    '<p>Redundância para lastrear/deslastrar qualquer tanque mesmo com uma praça fora de serviço; crossover permite transferir entre bordos para corrigir banda (anti-heeling).</p>',
+    'Bombas centrífugas, tubulação de aço naval', '3 praças · coletores Ø ~680 mm conceitual'));
+  g.add(label('Bombas de lastro', [0, -2.4, 6], '#66d9ff', .85));
+
+  const draft = new THREE.Group();
+  for (const x of [-96, -64, 0, 64, 96]) for (const s of [-1, 1]) {
+    draft.add(pipeBetween([x, -2.5, s * 20.4], [x, 10.5, s * 20.4], .08, M.white));
+    for (let i = 0; i <= 6; i++) draft.add(box(i % 3 === 0 ? .95 : .5, .1, .12, i % 3 === 0 ? M.yellow : M.white, x, -2 + i * 2, s * 20.5));
+    draft.add(box(.8, .95, .45, M.steelDark, x, -8.6, s * 20.4));
+  }
+  add(draft, meta('draft-sensors', 'Sensores e réguas de calado',
+    'Transmissores hidrostáticos e marcas de calado nos dois bordos, proa/meio/popa.',
+    '<p>Leitura contínua de calado para o controle de lastro e estabilidade durante a perfuração.</p>',
+    'Transmissores submersíveis, réguas pintadas', '5 estações por bordo'));
+
+  const flow = (pts, speed = .8) => registry.flowPaths.push({
+    curve: new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', .06),
+    system: 'power', speed });
+  flow([[-99, -9, 18], [-94, -6, 10], [-80, -5.8, 18.6], [-55, -6.2, 16]]);
+  flow([[99, -9, -18], [94, -6, -10], [80, -5.8, -18.6], [55, -6.2, -16]]);
+  flow([[0, -5.8, -18.6], [0, -4.6, 0], [0, -5.8, 18.6]], .7);
+  return g;
+}
