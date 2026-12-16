@@ -56,7 +56,7 @@ export function buildDrilling(scene) {
   // drawworks com tambor e cabo
   const dw = new THREE.Group(); dw.position.set(DX - 15, FLOOR, -6);
   dw.add(box(9, 4.6, 6.4, M.blue, 0, 2.3, 0));
-  const drum = cyl(1.5, 1.5, 4.6, M.steelDark, 0, 3.4, 0, 20); drum.rotation.x = Math.PI / 2; dw.add(drum);
+  const drum = cyl(1.5, 1.5, 4.6, M.steelDark, 0, 3.4, 0, 20); drum.userData.noBatch = true; drum.rotation.x = Math.PI / 2; dw.add(drum);
   for (let i = 0; i < 7; i++) {
     const wrap = new THREE.Mesh(new THREE.TorusGeometry(1.52, .09, 6, 24), M.rubber);
     wrap.position.set(0, 3.4, -1.8 + i * .6); dw.add(wrap);
