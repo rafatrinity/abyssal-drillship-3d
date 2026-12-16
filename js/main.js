@@ -141,6 +141,7 @@ function applyMode() {
       o.material = xray ? ghostMat : o.userData.origMaterial;
     }
   });
+  if (registry.mooringGroup) registry.mooringGroup.visible = xray && app.activeSystems.has('mooring');
   updateLabels();
   refreshSystemPanel();
 }

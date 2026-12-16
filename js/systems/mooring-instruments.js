@@ -21,9 +21,10 @@ export function buildMooringInstruments(scene) {
     anchor.rotation.y = Math.atan2(az, ax); mooring.add(anchor);
     mooring.add(box(1, 4.4, 4.8, M.yellow, ax - Math.sign(x) * 3.4, -172.4, az));
   });
+  registry.mooringGroup = mooring;
   add(mooring, {
     id: 'mooring-system', system: 'mooring', name: 'Ancoragem auxiliar (8 linhas)',
-    brief: 'Guinchos, cabos e âncoras de arrasto que complementam o DP em águas mais rasas ou emergência.',
+    brief: 'Sistema auxiliar/opcional: drillship DP3 ultraprofundo NÃO ancora — linhas só aparecem no raio-X ao ativar o sistema.',
     detail: '<p>Em ultraprofundo o navio trabalha em DP3 sem âncoras; o sistema de amarração serve para locações rasas, espera e contingência. Linhas em catenária até âncoras de alta eficiência no fundo.</p>',
     material: 'Cabo de aço / amarra, âncoras de arrasto de alta holding',
     dimensions: '8 linhas · âncoras ~15–20 t típico',

@@ -132,5 +132,21 @@ export function buildPowerDp(scene) {
   flow([[0, -13, -12], [4, -80, -30], [8, -171, -58]], 'dp', .8);
   flow([[30, -13, 8], [44, -90, 22], [52, -171, 30]], 'dp', .8);
 
+  const wash = new THREE.Group();
+  for (const x of [-88, 0, 88]) for (const sd of [-1, 1]) {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(3.2, 16, 18, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x66d9ff, transparent: true, opacity: .16, depthWrite: false }));
+    cone.position.set(x - 9, -13.5, sd * 13); cone.rotation.z = Math.PI / 2.25;
+    wash.add(cone);
+    registry.animated.push((t) => { cone.material.opacity = .1 + Math.abs(Math.sin(t * .8 + x)) * .12; });
+  }
+  add(wash, {
+    id: 'thruster-wash', system: 'dp', name: 'Vetores de empuxo DP3',
+    brief: 'Jatos dos seis propulsores azimutais reagindo a vento, onda e corrente para manter posição.',
+    detail: '<p>O computador DP distribui empuxo e direção entre os propulsores. É assim — sem âncoras — que um drillship ultraprofundo fica parado sobre o poço e pode girar a proa para o vento.</p>',
+    material: '— (visualização do jato)',
+    dimensions: '6 × 5.500 kW (Aquila, documentado)',
+    standard: 'IMO MSC/Circ.645 · DNV DYNPOS-AUTRO',
+  });
   return g;
 }
