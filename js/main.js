@@ -13,6 +13,7 @@ import { buildFlareLiquids } from './systems/flare-liquids.js';
 import { buildFgr } from './systems/fgr.js';
 import { buildMooringInstruments } from './systems/mooring-instruments.js';
 import { buildBallast } from './systems/ballast.js';
+import { buildDeckLogistics } from './systems/deck-logistics.js';
 
 const app = {
   mode: 'real',                       // 'real' | 'xray'
@@ -91,6 +92,7 @@ const flareLiquids = buildFlareLiquids(scene);
 const fgr = buildFgr(scene);
 const mooringInst = buildMooringInstruments(scene);
 const ballast = buildBallast(scene);
+const deckLogistics = buildDeckLogistics(scene);
 
 // partículas de fluxo (esferas brilhantes correndo pelas tubulações)
 const flowParticles = [];
@@ -321,7 +323,7 @@ function animate() {
   ship.position.y = Math.sin(t * .5) * .9 * sway;
   ship.rotation.z = Math.sin(t * .34) * .0045 * sway;
   ship.rotation.x = Math.sin(t * .27 + 1) * .0035 * sway;
-  for (const grp of [flare, drilling, powerDp, safety, mud, flareLiquids, fgr, mooringInst, ballast]) {
+  for (const grp of [flare, drilling, powerDp, safety, mud, flareLiquids, fgr, mooringInst, ballast, deckLogistics]) {
     grp.position.y = ship.position.y;
     grp.rotation.z = ship.rotation.z;
     grp.rotation.x = ship.rotation.x;
