@@ -177,7 +177,7 @@ export function buildDrilling(scene) {
   // Linha do tempo reversível (sair do EDS = reset didático acelerado):
   // 0–1,6 s gaveta cisalhante fecha · 1,6–2,2 s conector abre ·
   // 2,2–6,2 s recoil subamortecido (anti-recoil) até 8 m no modelo.
-  const edsLabel = label('EDS · LMRP desconectado', [DX + 17, SEABED + 31, 0], '#ff3355', .9);
+  const edsLabel = label('EDS · LMRP desconectado', [DX + 16, SEABED + 24, 0], '#ff3355', .9);
   edsLabel.visible = false;
   const EDS_LIFT = 8, EDS_TOTAL = 6.2;
   let edsT = 0, lastLift = -1;
@@ -204,7 +204,7 @@ export function buildDrilling(scene) {
       for (const c of tensionerCables) setCable(c, lift * .82);
     }
     edsLabel.visible = app.labels && u > .55;
-    edsLabel.position.y = SEABED + 31 + lift;
+    edsLabel.position.y = SEABED + 24 + lift;
     registry.edsActive = edsT > .05;           // main.js para o fluxo de lama/perfuração
   });
 
