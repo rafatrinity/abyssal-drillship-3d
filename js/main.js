@@ -169,27 +169,78 @@ function refreshSystemPanel() {
     btn.onclick = () => {
       active ? app.activeSystems.delete(key) : app.activeSystems.add(key);
       if (app.activeSystems.size && app.mode === 'real') app.mode = 'xray';
+      renderFlowBar(app.activeSystems.has(key) ? key : ([...app.activeSystems].pop() || 'flare'));
       applyMode();
     };
     systemsList.appendChild(btn);
   }
 }
 
-// ---------- barra de fluxo ----------
-const flowStepsEl = document.getElementById('flow-steps');
-FLARE_FLOW_STEPS.forEach((step, i) => {
-  if (i) { const a = document.createElement('span'); a.className = 'flow-arrow'; a.textContent = '➜'; flowStepsEl.appendChild(a); }
-  const b = document.createElement('button');
-  b.className = 'flow-step'; b.textContent = step.label;
-  b.onclick = () => {
-    document.querySelectorAll('.flow-step').forEach((e) => e.classList.remove('active'));
-    b.classList.add('active');
-    app.activeSystems.add('flare');
-    flyTo(step.cam, step.target);
-    selectPart(step.part);
-  };
-  flowStepsEl.appendChild(b);
-});
+// ---------- barra de fluxo (segue o sistema selecionado) ----------
+const SYSTEM_FLOWS = {
+  flare: { title: 'Fluxo do flare:', steps: FLARE_FLOW_STEPS },
+  drilling: { title: 'Fluxo da perfuração:', steps: [
+    { part: 'pipe-deck', label: '1 · Pipe deck', cam: [80, 55, 70], target: [44, 22, -8] },
+    { part: 'drill-floor', label: '2 · Drill floor', cam: [55, 62, 65], target: [8, 32, 0] },
+    { part: 'riser-tensioners', label: '3 · Tensionadores', cam: [48, 40, 55], target: [8, 24, 0] },
+    { part: 'marine-riser', label: '4 · Riser', cam: [70, -60, 90], target: [8, -80, 0] },
+    { part: 'bop-lmrp', label: '5 · BOP/LMRP', cam: [62, -128, 78], target: [8, -160, 0] },
+    { part: 'rov', label: '6 · ROV', cam: [55, -140, 65], target: [25, -166, 13] },
+  ]},
+  dp: { title: 'Fluxo do DP:', steps: [
+    { part: 'dp-sensors', label: '1 · Sensores', cam: [140, 80, 110], target: [88, 48, 0] },
+    { part: 'thruster-wash', label: '2 · Propulsores', cam: [60, -34, 120], target: [0, -12, 0] },
+    { part: 'dp-footprint', label: '3 · Footprint', cam: [70, -120, 95], target: [8, -168, 0] },
+  ]},
+  power: { title: 'Fluxo da energia:', steps: [
+    { part: 'generators', label: '1 · Geradores', cam: [105, 38, 85], target: [55, 6, 0] },
+    { part: 'switchboards', label: '2 · Quadros 11 kV', cam: [95, 30, 80], target: [45, 5, 0] },
+    { part: 'ballast-tanks', label: '3 · Lastro', cam: [90, 26, 95], target: [40, -6, 0] },
+    { part: 'thruster-wash', label: '4 · Propulsores', cam: [60, -34, 120], target: [0, -12, 0] },
+  ]},
+  mud: { title: 'Fluxo da lama:', steps: [
+    { part: 'marine-riser', label: '1 · Retorno riser', cam: [55, 55, 70], target: [8, 28, 0] },
+    { part: 'shale-shakers', label: '2 · Peneiras', cam: [25, 45, -55], target: [-14, 26, -14] },
+    { part: 'mud-pits', label: '3 · Tanques', cam: [30, 32, -70], target: [-24, 5, -9] },
+    { part: 'mud-pumps', label: '4 · Bombas HP', cam: [25, 30, 65], target: [-21, 6, 8] },
+    { part: 'drill-floor', label: '5 · Top drive', cam: [55, 72, 65], target: [8, 45, 0] },
+  ]},
+  safety: { title: 'Fluxo da segurança:', steps: [
+    { part: 'detection-esd', label: '1 · Detecção', cam: [30, 45, 60], target: [-20, 26, 14] },
+    { part: 'firewater', label: '2 · Firewater', cam: [-40, 55, 95], target: [-40, 22, 19] },
+    { part: 'fire-monitors', label: '3 · Monitores', cam: [70, 50, 80], target: [34, 24, 17] },
+    { part: 'freefall-lifeboats', label: '4 · Abandono', cam: [-150, 55, 80], target: [-103, 30, 11] },
+  ]},
+  mooring: { title: 'Fluxo da ancoragem:', steps: [
+    { part: 'mooring-system', label: '1 · Guinchos', cam: [150, 60, 110], target: [90, 22, 14] },
+    { part: 'mooring-system', label: '2 · Linhas', cam: [190, -70, 190], target: [60, -90, 40] },
+    { part: 'mooring-system', label: '3 · Âncoras', cam: [230, -130, 160], target: [205, -170, 69] },
+  ]},
+};
+let flowSystem = 'flare';
+function renderFlowBar(system) {
+  flowSystem = SYSTEM_FLOWS[system] ? system : 'flare';
+  const flow = SYSTEM_FLOWS[flowSystem];
+  document.getElementById('flow-title').textContent = flow.title;
+  const el = document.getElementById('flow-steps');
+  el.innerHTML = '';
+  flow.steps.forEach((step, i) => {
+    if (i) { const a = document.createElement('span'); a.className = 'flow-arrow'; a.textContent = '➜'; el.appendChild(a); }
+    const b = document.createElement('button');
+    b.className = 'flow-step'; b.textContent = step.label;
+    b.onclick = () => {
+      el.querySelectorAll('.flow-step').forEach((e) => e.classList.remove('active'));
+      b.classList.add('active');
+      app.activeSystems.add(flowSystem);
+      if (app.mode === 'real') app.mode = 'xray';
+      applyMode();
+      flyTo(step.cam, step.target);
+      selectPart(step.part);
+    };
+    el.appendChild(b);
+  });
+}
+renderFlowBar('flare');
 
 // voo suave de câmera
 let flight = null;
