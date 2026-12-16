@@ -404,7 +404,11 @@ export function buildFlare(scene) {
       v.draw(value,v.kind==='FT'?'t/h':v.kind==='PT'?'barg':'°C',active);
     }
     const showRadiation=on && app.mode==='xray' && app.activeSystems?.has('flare');
-    radiationMeshes.forEach(v=>{\n      v.mesh.visible=showRadiation && v.side===app.burnSide;\n      const scale=.55+.65*Math.sqrt(Math.max(0,Math.min(1,Number(f)||0)));\n      v.mesh.scale.setScalar(scale); v.mesh.material.opacity=v.baseOpacity*(.35+.65*Math.max(0,Math.min(1,Number(f)||0)));\n    });
+    radiationMeshes.forEach(v=>{
+      v.mesh.visible=showRadiation && v.side===app.burnSide;
+      const scale=.55+.65*Math.sqrt(Math.max(0,Math.min(1,Number(f)||0)));
+      v.mesh.scale.setScalar(scale); v.mesh.material.opacity=v.baseOpacity*(.35+.65*Math.max(0,Math.min(1,Number(f)||0)));
+    });
     legend.visible=showRadiation;
     // fumaça
     const { points, seed, tips } = state.smoke;
