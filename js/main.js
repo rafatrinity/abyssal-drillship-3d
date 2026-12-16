@@ -1,26 +1,26 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=5.3.0';
-import { Water } from 'three/addons/objects/Water.js?v=5.3.0';
-import { Sky } from 'three/addons/objects/Sky.js?v=5.3.0';
-import { SYSTEMS, registry, partMeta } from './catalog.js?v=5.3.0';
-import { buildShip } from './ship.js?v=5.3.0';
-import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=5.3.0';
-import { buildDrilling } from './systems/drilling.js?v=5.3.0';
-import { buildPowerDp } from './systems/power-dp.js?v=5.3.0';
-import { buildSafety } from './systems/safety.js?v=5.3.0';
-import { buildMud } from './systems/mud.js?v=5.3.0';
-import { buildFlareLiquids } from './systems/flare-liquids.js?v=5.3.0';
-import { buildFgr } from './systems/fgr.js?v=5.3.0';
-import { buildMooringInstruments } from './systems/mooring-instruments.js?v=5.3.0';
-import { buildBallast } from './systems/ballast.js?v=5.3.0';
-import { buildDeckLogistics } from './systems/deck-logistics.js?v=5.3.0';
-import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=5.3.0';
-import { buildCuttings } from './systems/cuttings.js?v=5.3.0';
-import { buildRealism } from './systems/realism.js?v=5.3.0';
-import { buildMgsDual } from './systems/mgs-dual.js?v=5.3.0';
-import { buildInterior } from './systems/interior.js?v=5.3.0';
-import { finalizeRenderBatches } from './builders.js?v=5.3.0';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js?v=5.3.0';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=5.3.1';
+import { Water } from 'three/addons/objects/Water.js?v=5.3.1';
+import { Sky } from 'three/addons/objects/Sky.js?v=5.3.1';
+import { SYSTEMS, registry, partMeta } from './catalog.js?v=5.3.1';
+import { buildShip } from './ship.js?v=5.3.1';
+import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=5.3.1';
+import { buildDrilling } from './systems/drilling.js?v=5.3.1';
+import { buildPowerDp } from './systems/power-dp.js?v=5.3.1';
+import { buildSafety } from './systems/safety.js?v=5.3.1';
+import { buildMud } from './systems/mud.js?v=5.3.1';
+import { buildFlareLiquids } from './systems/flare-liquids.js?v=5.3.1';
+import { buildFgr } from './systems/fgr.js?v=5.3.1';
+import { buildMooringInstruments } from './systems/mooring-instruments.js?v=5.3.1';
+import { buildBallast } from './systems/ballast.js?v=5.3.1';
+import { buildDeckLogistics } from './systems/deck-logistics.js?v=5.3.1';
+import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=5.3.1';
+import { buildCuttings } from './systems/cuttings.js?v=5.3.1';
+import { buildRealism } from './systems/realism.js?v=5.3.1';
+import { buildMgsDual } from './systems/mgs-dual.js?v=5.3.1';
+import { buildInterior } from './systems/interior.js?v=5.3.1';
+import { finalizeRenderBatches } from './builders.js?v=5.3.1';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js?v=5.3.1';
 
 const app = {
   mode: 'real',                       // 'real' | 'xray'
@@ -148,6 +148,7 @@ const cuttings = buildCuttings(scene);
 const realism = buildRealism(scene);
 const mgsDual = buildMgsDual(scene);
 const interior = buildInterior(scene);
+const swayGroups = [flare, drilling, powerDp, safety, mud, flareLiquids, fgr, mooringInst, ballast, deckLogistics, separatorOutlets, cuttings, realism, mgsDual];
 // O benchmark faz dois renders adicionais e só roda explicitamente com ?debugRenderBatching=1.
 const debugRenderBatching = new URLSearchParams(location.search).get('debugRenderBatching') === '1';
 let renderBatchStats;
