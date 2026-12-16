@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=3.1.0';
-import { registerPart, registry } from './catalog.js?v=3.1.0';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=3.2.0';
+import { registerPart, registry } from './catalog.js?v=3.2.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 10000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -190,7 +190,18 @@ export function buildShip(scene) {
   // ---------- torre de perfuração (derrick) ----------
   const derrick = new THREE.Group();
   const dx = 8, baseY = DECK_Y + 9, topY = DECK_Y + 78;
-  derrick.add(box(26, 9, 30, M.steelDark, dx, DECK_Y + 4.5, 0));            // subestrutura
+  // subestrutura aberta: colunas, vigas e contraventamento (não bloco sólido)
+  for (const cx of [-11,-3.7,3.7,11]) for (const cz of [-13.5,13.5])
+    derrick.add(box(1.6, 9, 1.6, M.steelDark, dx+cx, DECK_Y+4.5, cz));
+  for (const cz of [-13.5,13.5]) for (const cy of [1.2,4.5,8.2])
+    derrick.add(box(26, .9, .9, M.steel, dx, DECK_Y+cy, cz));
+  for (const cx of [-11,11]) for (const cy of [1.2,8.2])
+    derrick.add(box(.9, .9, 28, M.steel, dx+cx, DECK_Y+cy, 0));
+  for (const cz of [-13.5,13.5]) for (const cx of [-7.3,0,7.3]) {
+    derrick.add(pipeBetween([dx+cx-3.6,DECK_Y+.6,cz],[dx+cx+3.6,DECK_Y+8.4,cz],.22,M.steel));
+    derrick.add(pipeBetween([dx+cx-3.6,DECK_Y+8.4,cz],[dx+cx+3.6,DECK_Y+.6,cz],.22,M.steel));
+  }
+  derrick.add(box(24, .7, 28, M.deck, dx, DECK_Y+8.75, 0));
   derrick.add(box(20, 1.4, 22, M.deck, dx, baseY + .7, 0));                 // drill floor
   derrick.add(lattice([dx - 7.5, baseY, -7.5], [dx - 3, topY, -3], 1.6, 1.2, M.steel, 10));
   derrick.add(lattice([dx + 7.5, baseY, -7.5], [dx + 3, topY, -3], 1.6, 1.2, M.steel, 10));
