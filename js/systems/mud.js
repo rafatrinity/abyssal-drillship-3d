@@ -123,7 +123,9 @@ export function buildMud(scene) {
     branchValve.position.set(x, Y + 8.2, zz + (zz < 2.8 ? 1.2 : -1.2));
     bulkHeader.add(branchValve);
   }
-  const headerPath = [[-28.2, Y + 8.2, 2.8], [-44, Y + 8.2, 2.8], [-60, Y + 8.2, 2.8], [-70.8, Y + 8.2, 2.8]];
+  // Coletor começa em x=-27,5, na junção do ramal z=-13, e passa pela
+  // junção dos ramais z=-7/z=13 em x=-28,2: sem vão nem tubo duplicado.
+  const headerPath = [[-27.5, Y + 8.2, 2.8], [-44, Y + 8.2, 2.8], [-60, Y + 8.2, 2.8], [-70.8, Y + 8.2, 2.8]];
   bulkHeader.add(tubePath(headerPath, .18, M.pipe, 36));
   const headerValve = valve(.48, M.yellow);
   headerValve.position.set(-44, Y + 8.2, 2.8);
