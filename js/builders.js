@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { registry } from './catalog.js?v=4.5.1';
+import { registry } from './catalog.js?v=4.6.0';
 
 // ---------- texturas procedurais (canvas, sem assets externos) ----------
 // HIPÓTESE visual: variação sutil de chapa/pintura. O mapa é quase-branco e
@@ -74,11 +74,11 @@ export const M = {
   steel:     new THREE.MeshStandardMaterial({ color: 0x9fb2c1, roughnessMap: steelRough, roughness: .42, metalness: .85 }),
   steelDark: new THREE.MeshStandardMaterial({ color: 0x46545f, roughnessMap: steelRough, roughness: .55, metalness: .7 }),
   pipe:      new THREE.MeshStandardMaterial({ color: 0xc7d3dd, roughness: .3, metalness: .9 }),
-  pipeYellow:new THREE.MeshStandardMaterial({ color: 0xf2b705, roughness: .45, metalness: .4 }),
+  pipeYellow:new THREE.MeshStandardMaterial({ color: 0xc99a12, roughness: .45, metalness: .4 }),
   pipeRed:   new THREE.MeshStandardMaterial({ color: 0xb3271e, roughness: .45, metalness: .4 }),
-  orange:    new THREE.MeshStandardMaterial({ color: 0xff6a00, map: paintMap, roughness: .5, metalness: .2 }),
-  yellow:    new THREE.MeshStandardMaterial({ color: 0xffc400, map: paintMap, roughness: .5, metalness: .25 }),
-  blue:      new THREE.MeshStandardMaterial({ color: 0x1565c0, map: paintMap, roughness: .5, metalness: .3 }),
+  orange:    new THREE.MeshStandardMaterial({ color: 0xd95d14, map: paintMap, roughness: .5, metalness: .2 }),
+  yellow:    new THREE.MeshStandardMaterial({ color: 0xd9a514, map: paintMap, roughness: .5, metalness: .25 }),
+  blue:      new THREE.MeshStandardMaterial({ color: 0x2c5f8a, map: paintMap, roughness: .5, metalness: .3 }),
   glass:     new THREE.MeshPhysicalMaterial({ color: 0x0b1d2a, roughness: .08, metalness: .1, envMapIntensity: 1.6, polygonOffset: true, polygonOffsetFactor: -1 }),
   rubber:    new THREE.MeshStandardMaterial({ color: 0x1b1f23, roughness: .95, metalness: 0 }),
   inconel:   new THREE.MeshStandardMaterial({ color: 0x8a6d4f, roughness: .38, metalness: .95 }),
@@ -323,7 +323,7 @@ export function glowSprite(color = 0xffe9b0, scale = 9) {
 }
 
 /** Tripulante low-poly com macacão hi-vis e capacete. */
-export function person(x, y, z, rotY = 0, suit = 0xff6a00) {
+export function person(x, y, z, rotY = 0, suit = 0xd95d14) {
   const g = new THREE.Group();
   const suitMat = new THREE.MeshStandardMaterial({ color: suit, roughness: .85 });
   g.add(box(.34, .78, .2, suitMat, 0, .95, 0));                 // tronco
