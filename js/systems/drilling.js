@@ -18,6 +18,19 @@ export function buildDrilling(scene) {
   const g = new THREE.Group(); scene.add(g);
   const add = (obj, m) => { g.add(obj); if (m) registerPart(obj, m); return obj; };
 
+  // cabos dos tensionadores atualizáveis (recoil do EDS) sem alocação por frame
+  const tensionerCables = [];
+  const _ca = new THREE.Vector3(), _cb = new THREE.Vector3(), _cd = new THREE.Vector3();
+  const _up = new THREE.Vector3(0, 1, 0);
+  function setCable(c, lift) {
+    _ca.set(c.base[0], c.base[1], c.base[2]);
+    _cb.set(c.top[0], c.top[1] + lift, c.top[2]);
+    _cd.subVectors(_cb, _ca);
+    c.mesh.position.copy(_ca).add(_cb).multiplyScalar(.5);
+    c.mesh.scale.set(1, _cd.length(), 1);
+    c.mesh.quaternion.setFromUnitVectors(_up, _cd.normalize());
+  }
+
   // ---------- drill floor equipado ----------
   const floor = new THREE.Group();
   const rotary = cyl(1.9, 2.2, 1.1, M.steelDark, DX, FLOOR + .55, 0, 24); floor.add(rotary);
@@ -67,11 +80,15 @@ export function buildDrilling(scene) {
       const bx = DX + Math.cos(a + off) * 11.5, bz = Math.sin(a + off) * 7.6;
       const tx = DX + Math.cos(a + off) * 2.4, tz = Math.sin(a + off) * 2.4;
       tensioners.add(cyl(.82, .98, 4.4, M.yellow, bx, Y + 2.2, bz, 14));
-      tensioners.add(pipeBetween([bx, Y + 4.2, bz], [tx, FLOOR + 3.4, tz], .14, M.steel));
+      const cable = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, 1, 8), M.steel);
+      cable.castShadow = true; tensioners.add(cable);
+      const c = { mesh: cable, base: [bx, Y + 4.2, bz], top: [tx, FLOOR + 3.4, tz] };
+      setCable(c, 0); tensionerCables.push(c);
     }
     tensioners.add(sphere(.62, M.steelDark, DX + Math.cos(a) * 13.6, Y + 1.1, Math.sin(a) * 9.2));
   }
-  tensioners.add(cyl(2.9, 2.9, 2.6, M.steelDark, DX, FLOOR + 3.2, 0, 24));        // anel tensionador
+  const tensionerRing = cyl(2.9, 2.9, 2.6, M.steelDark, DX, FLOOR + 3.2, 0, 24); // anel tensionador
+  tensioners.add(tensionerRing);
   add(tensioners, meta('riser-tensioners', 'Tensionadores de riser',
     'Oito unidades duplas (16 cilindros) que mantêm o riser tracionado enquanto o navio balança nas ondas.',
     '<p>Sem tensionamento, o riser flambaria com o movimento do navio. Os tensionadores compensam o heave mantendo tração quase constante no topo do riser.</p><p><b>DOCUMENTADO:</b> no Deepwater Aquila são 8 tensionadores duplos NOV WRT225 de 225 kips cada, 3.600 kips combinados, curso de 15,24 m.</p>',
@@ -105,6 +122,7 @@ export function buildDrilling(scene) {
 
   // ---------- BOP + LMRP submarino ----------
   const bop = new THREE.Group(); bop.position.set(DX, SEABED, 0);
+  const lmrp = new THREE.Group(); bop.add(lmrp);   // parte que desconecta no EDS e sobe com o riser
   bop.add(box(11, 1.6, 11, M.steelDark, 0, .8, 0));                               // template/guia
   bop.add(cyl(2.5, 2.9, 2.4, M.steelDark, 0, 2.8, 0, 20));                        // wellhead
   const ramColors = [M.pipeRed, M.steelDark, M.pipeRed, M.steelDark];
@@ -117,26 +135,78 @@ export function buildDrilling(scene) {
     }
   });
   bop.add(cyl(2.6, 2.6, 3, M.blue, 0, 16.6, 0, 22));                              // annular preventer
-  bop.add(cyl(2.2, 2.5, 2.4, M.steel, 0, 19.2, 0, 20));                           // LMRP connector
-  bop.add(cyl(2.4, 2.4, 2.6, M.yellow, 0, 21.6, 0, 22));                          // annular do LMRP
+  lmrp.add(cyl(2.2, 2.5, 2.4, M.steel, 0, 19.2, 0, 20));                          // LMRP connector
+  lmrp.add(cyl(2.4, 2.4, 2.6, M.yellow, 0, 21.6, 0, 22));                         // annular do LMRP
   for (const s of [-1, 1]) {                                                       // acumuladores + pods
     for (let i = 0; i < 4; i++) bop.add(sphere(.85, M.yellow, s * 5.6, 3.4 + i * 1.9, -3.4));
-    bop.add(box(2.2, 4.6, 2.2, s < 0 ? M.blue : M.yellow, s * 5.8, 15.5, 3.2));   // control pod azul/amarelo no LMRP
+    lmrp.add(box(2.2, 4.6, 2.2, s < 0 ? M.blue : M.yellow, s * 5.8, 15.5, 3.2));  // control pod azul/amarelo no LMRP
     const v = valve(.5); v.position.set(s * 3.4, 7.5, 2.6); bop.add(v);           // choke/kill outlet
   }
-  bop.add(pipeBetween([3.4, 7.5, 2.6], [1.15, 17, 0], .2, M.pipeRed));
-  bop.add(pipeBetween([-3.4, 7.5, 2.6], [-1.15, 17, 0], .2, M.blue));
+  lmrp.add(pipeBetween([3.4, 7.5, 2.6], [1.15, 17, 0], .2, M.pipeRed));           // sobem com o LMRP no EDS
+  lmrp.add(pipeBetween([-3.4, 7.5, 2.6], [-1.15, 17, 0], .2, M.blue));
+  // indicadores do EDS: blocos da gaveta cisalhante (esquemáticos, na face da gaveta),
+  // farol de estado e anel no plano de desconexão LMRP×BOP
+  const shearBlocks = [-1, 1].map((s) => {
+    const blk = box(2.1, 1.05, .55, M.pipeRed, s * 2.7, 10.4, 2.45); bop.add(blk); return blk;
+  });
+  const beaconMat = new THREE.MeshStandardMaterial({ color: 0x550000, emissive: 0xff2211, emissiveIntensity: .25 });
+  bop.add(pipeBetween([5.2, 12.8, 3.4], [5.2, 14.3, 3.4], .09, M.steelDark));
+  bop.add(sphere(.42, beaconMat, 5.2, 14.7, 3.4));
+  const disconnectRing = new THREE.Mesh(new THREE.TorusGeometry(2.85, .15, 10, 36),
+    new THREE.MeshBasicMaterial({ color: 0xff3344, transparent: true, opacity: 0 }));
+  disconnectRing.rotation.x = Math.PI / 2; disconnectRing.position.y = 18.1;
+  disconnectRing.visible = false; bop.add(disconnectRing);
   for (const [cx, cz] of [[-6.4, -5], [6.4, -5], [-6.4, 5], [6.4, 5]])
     bop.add(pipeBetween([cx, 1.6, cz], [cx, 14, cz], .22, M.yellow));             // gaiola de proteção
   bop.add(pipeBetween([-6.4, 14, -5], [6.4, 14, -5], .22, M.yellow));
   bop.add(pipeBetween([-6.4, 14, 5], [6.4, 14, 5], .22, M.yellow));
-  bop.add(cyl(1.5, 2.1, 2.2, M.steelDark, 0, 24.2, 0, 18));                       // flex joint inferior
+  lmrp.add(cyl(1.5, 2.1, 2.2, M.steelDark, 0, 24.2, 0, 18));                      // flex joint inferior
+  registerPart(lmrp, meta('eds-lmrp', 'LMRP + recoil anti-recoil (EDS)',
+    'Parte superior do BOP que se desconecta em emergência e sobe com o riser, com a subida freada pelos tensionadores.',
+    '<p>Na sequência de desconexão de emergência (EDS), as gavetas cisalhantes cortam e vedam a coluna, o conector do LMRP se abre e a tração armazenada nos tensionadores puxa o riser para cima — o <i>recoil</i>. Sem freio, o riser saltaria e bateria na junta telescópica/diverter; o sistema <i>anti-recoil</i> estrangula o retorno dos tensionadores para uma subida controlada e amortecida, como na animação (botão EDS no modo operacional).</p><p><b>DOCUMENTADO:</b> curso dos tensionadores de 15,24 m (Aquila). <b>HIPÓTESE DE PROJETO:</b> subida de 8 m e tempos da animação (~6 s) são didáticos/comprimidos, como a lâmina d’água do modelo; sair do modo EDS é um reset didático, não o procedimento real de reconexão. Posição da gaveta cisalhante é esquemática.</p>',
+    'Aço forjado, conector hidráulico, pods de controle azul/amarelo',
+    'Recoil de 8 m no modelo · curso do tensionador 15,24 m'));
   add(bop, meta('bop-lmrp', 'BOP + LMRP submarino',
     'Conjunto de válvulas de segurança no fundo do mar que fecha o poço em emergência: gavetas, anulares e acumuladores.',
     '<p>De baixo para cima: wellhead, gavetas (rams) que cortam/vedam a coluna, preventor anular que veda ao redor de qualquer tubo, e o LMRP que pode se desconectar do BOP em emergência deixando o poço fechado. Acumuladores guardam energia hidráulica para fechar tudo mesmo sem o navio.</p><p><b>DOCUMENTADO:</b> BOP 18¾″ × 15.000 psi no Aquila, com trolley de movimentação de 650 t.</p>',
     'Aço forjado de alta resistência, elastômeros, acumuladores de nitrogênio',
     '18¾″ × 15.000 psi · conjunto ~23 m de altura no modelo'));
   g.add(label('BOP + LMRP', [DX + 12, SEABED + 14, 0], '#00e5ff'));
+
+  // ---------- EDS: cisalhamento → desconexão → recoil amortecido ----------
+  // Linha do tempo reversível (sair do EDS = reset didático acelerado):
+  // 0–1,6 s gaveta cisalhante fecha · 1,6–2,2 s conector abre ·
+  // 2,2–6,2 s recoil subamortecido (anti-recoil) até 8 m no modelo.
+  const edsLabel = label('EDS · LMRP desconectado', [DX + 17, SEABED + 31, 0], '#ff3355', .9);
+  edsLabel.visible = false;
+  const EDS_LIFT = 8, EDS_TOTAL = 6.2;
+  let edsT = 0, lastLift = -1;
+  const clamp01 = (v) => Math.min(1, Math.max(0, v));
+  registry.animated.push((t, dt, app) => {
+    edsT = THREE.MathUtils.clamp(edsT + (app.opMode === 'eds' ? dt : -dt * 1.5), 0, EDS_TOTAL);
+    const shear = clamp01(edsT / 1.6), shearEase = shear * shear * (3 - 2 * shear);
+    shearBlocks.forEach((blk, i) => { blk.position.x = (i ? 1 : -1) * (2.7 - 1.65 * shearEase); });
+    beaconMat.emissiveIntensity = edsT <= 0 ? .25
+      : edsT < EDS_TOTAL ? (Math.sin(t * 9) > 0 ? 3.4 : .4) : 1.7;
+    disconnectRing.visible = edsT > 1.6;   // só após o cisalhamento completo (interlock)
+    if (disconnectRing.visible)
+      disconnectRing.material.opacity = edsT < 2.2 ? .45 + .4 * Math.sin(t * 10) : .55;
+    const u = clamp01((edsT - 2.2) / 4);
+    // resposta ao degrau subamortecida: subida rápida, overshoot ~9%, assentamento
+    const f = u <= 0 ? 0 : u >= 1 ? 1
+      : 1 - Math.exp(-3.5 * u) * (Math.cos(4.5 * u) + .778 * Math.sin(4.5 * u));
+    const lift = EDS_LIFT * f;
+    if (Math.abs(lift - lastLift) > .0005) {
+      lastLift = lift;
+      riser.position.y = lift;                 // riser inteiro sobe junto
+      lmrp.position.y = lift;                  // LMRP desconectado idem
+      tensionerRing.position.y = FLOOR + 3.2 + lift * .82;
+      for (const c of tensionerCables) setCable(c, lift * .82);
+    }
+    edsLabel.visible = app.labels && u > .55;
+    edsLabel.position.y = SEABED + 31 + lift;
+    registry.edsActive = edsT > .05;           // main.js para o fluxo de lama/perfuração
+  });
 
   // ---------- fundo do mar, manifold e ROV ----------
   const seabed = new THREE.Group();

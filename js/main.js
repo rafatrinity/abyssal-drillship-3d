@@ -19,6 +19,7 @@ import { buildCuttings } from './systems/cuttings.js';
 
 const app = {
   mode: 'real',                       // 'real' | 'xray'
+  opMode: 'testing',                  // 'drilling' | 'testing' | 'eds'
   activeSystems: new Set(['flare']),
   flareOn: true, flowRate: .65, burnSide: 1,
   labels: true, flow: true, life: true,
@@ -350,11 +351,12 @@ if (innerWidth <= 820) setSystemsCollapsed(true);   // no celular começa recolh
 const OP_MODES = {
   drilling: 'Perfuração ativa: lama circulando, top drive girando, flare só nos pilotos.',
   testing: 'Well test ativo: poço produzindo para o separador e queimando no boom a sotavento.',
-  eds: 'EDS — desconexão de emergência: gavetas cisalhantes fecham o poço e o LMRP se desconecta do BOP.',
+  eds: 'EDS — desconexão de emergência: a gaveta cisalhante fecha o poço, o LMRP se desconecta do BOP e o riser sobe em recoil freado pelo anti-recoil dos tensionadores (animação didática comprimida).',
 };
 document.querySelectorAll('#op-modes button').forEach((b) => {
   b.onclick = () => {
     document.querySelectorAll('#op-modes button').forEach((x) => x.classList.toggle('active', x === b));
+    app.opMode = b.dataset.op;
     document.getElementById('op-desc').textContent = OP_MODES[b.dataset.op];
     const wantFlare = b.dataset.op === 'testing';
     if (wantFlare !== app.flareOn) document.getElementById('btn-flare').click();
@@ -397,6 +399,7 @@ function animate() {
   for (const p of flowParticles) {
     const sys = p.path.system;
     const flowVisible = app.flow && (sys !== 'flare' || app.flareOn) &&
+      !(registry.edsActive && (sys === 'drilling' || sys === 'mud')) &&   // EDS: circulação parada
       (app.mode === 'xray' ? app.activeSystems.has(sys) : sys === 'flare');
     p.mesh.visible = flowVisible;
     if (!flowVisible) continue;

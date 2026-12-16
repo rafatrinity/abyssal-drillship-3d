@@ -24,7 +24,7 @@ export function registerPart(object, meta) {
   if (!registry.parts.has(meta.id)) registry.parts.set(meta.id, { meta, objects: [] });
   registry.parts.get(meta.id).objects.push(object);
   object.traverse((o) => {
-    if (o.isMesh) {
+    if (o.isMesh && !o.userData.partId) {   // subgrupo já registrado mantém a própria peça
       o.userData.partId = meta.id;
       o.userData.system = meta.system;
       if (!o.userData.origMaterial) o.userData.origMaterial = o.material;

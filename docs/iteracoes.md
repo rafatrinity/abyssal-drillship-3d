@@ -91,3 +91,25 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
     dos skips, contestados o y absoluto da linha aos tanques (dentro do
     casco) e o limite raso da pluma; a linha de fluido foi reroteada para
     não atravessar o silo.
+- **v2.0 recoil do riser no EDS** (roadmap #1): botão EDS agora roda a
+  sequência completa — gaveta cisalhante fecha (blocos esquemáticos +
+  farol), anel no plano de desconexão só após o cisalhamento completo,
+  LMRP (conector, anular, pods, flex joint, linhas choke/kill) desconecta
+  e sobe junto com o riser inteiro em recoil subamortecido de 8 m no
+  modelo (overshoot ~9%, anti-recoil), anel/cabos dos tensionadores
+  acompanham a 82% do lift, circulação de lama/perfuração para durante o
+  EDS, rótulo "EDS · LMRP desconectado"; sair do modo é reset didático
+  reversível. Peça nova clicável `eds-lmrp` com classificação
+  DOCUMENTADO (curso 15,24 m) / HIPÓTESE (8 m e tempos comprimidos).
+  - Gemini Hydrogen e 3.8 Flash retornaram 503; o 3.5 Flash-Lite
+    codificou (`docs/research/gemini-eds-recoil.md`), mas o código foi
+    **contestado e reescrito pelo Muse**: só o LMRP subia (separava do
+    riser), APIs inventadas (`app.scene`, `app.setFlow`), metadados fora
+    do formato, normas API 17G/16D sem verificação e tempo real de EDS
+    sem fonte. Aceitos: estrutura em fases e curva amortecida.
+  - Revisão do diff final pelo Gemini (`docs/research/gemini-review-eds.md`):
+    aceito o interlock (anel de desconexão só após 1,6 s); contestados
+    `riser` "não declarado" (está no mesmo escopo, fora do diff),
+    LMRP filho do BOP (lift relativo é o comportamento pretendido) e
+    colisão dos blocos cisalhantes (fecham na linha de centro, na face
+    da gaveta, esquemáticos).
