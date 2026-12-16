@@ -1,0 +1,50 @@
+Você é revisor/implementador do projeto NS Abissal (navio sonda 3D em Three.js, sem build, módulos ES). Tarefa: projetar e codificar a conversão da função lattice() para InstancedMesh, para reduzir draw calls (roadmap: performance). Responda em português, só com: (1) código completo da nova lattice(), (2) lista de riscos/pontos de atenção específicos. Sem elogios genéricos.
+
+Código atual (js/builders.js):
+
+export function lattice(a, b, w0, w1, mat = M.steel, bays = 8) {
+  const g = new THREE.Group();
+  const va = V(a), vb = V(b);
+  const axis = vb.clone().sub(va).normalize();
+  const up = Math.abs(axis.y) > .9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+  const side = new THREE.Vector3().crossVectors(axis, up).normalize();
+  const upv = new THREE.Vector3().crossVectors(side, axis).normalize();
+  const corner = (t, sx, sy) => {
+    const w = (w0 + (w1 - w0) * t) / 2;
+    return va.clone().lerp(vb, t).addScaledVector(side, sx * w).addScaledVector(upv, sy * w);
+  };
+  const signs = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  for (const [sx, sy] of signs)
+    g.add(pipeBetween(corner(0, sx, sy).toArray(), corner(1, sx, sy).toArray(), .14, mat, 8));
+  for (let i = 0; i <= bays; i++) {
+    const t = i / bays;
+    for (let k = 0; k < 4; k++) {
+      const [sx, sy] = signs[k], [tx, ty] = signs[(k + 1) % 4];
+      g.add(pipeBetween(corner(t, sx, sy).toArray(), corner(t, tx, ty).toArray(), .07, mat, 6));
+      if (i < bays) {
+        const t2 = (i + 1) / bays;
+        g.add(pipeBetween(corner(t, sx, sy).toArray(), corner(t2, tx, ty).toArray(), .055, mat, 6));
+      }
+    }
+  }
+  return g;
+}
+
+pipeBetween(a,b,r,mat,seg) cria um Mesh CylinderGeometry(r,r,len,seg) centrado no ponto médio, quaternion de (0,1,0) para a direção, castShadow/receiveShadow = true.
+
+Restrições do projeto (obrigatórias):
+- Mesma assinatura e mesmo retorno (Group). Chamadores: torre de perfuração (4 lattices bays=10), booms de flare (bays=9), guindastes, centro auxiliar dual activity (4x bays=8), escada. Total ~13 lattices, hoje ~900 meshes só de membros.
+- O grupo pode ser registrado como peça clicável: o sistema percorre os meshes, guarda userData.origMaterial e troca mesh.material no modo raio-X (fluor/ghost) e de volta. Logo cada InstancedMesh precisa funcionar com troca de material.
+- Picking por raycaster.intersectObjects(pickables, false) precisa continuar acertando os membros.
+- Foco de câmera usa Box3.setFromObject por mesh (descarta meshes > 70 m). A bounding box do InstancedMesh precisa cobrir as instâncias, senão o foco quebra.
+- Sombras: castShadow/receiveShadow devem continuar.
+- Precedente no projeto: railing() já usa InstancedMesh com frustumCulled=false porque a boundingSphere da geometria unitária não cobre as instâncias; iluminação do helideck idem + computeBoundingBox/Sphere.
+- Geometria unitária compartilhada é bem-vinda; escala por instância via Matrix4 compose (posição, quaternion, escala).
+- Não inventar APIs: só Three.js r160+ real (InstancedMesh, setMatrixAt, instanceMatrix.needsUpdate, computeBoundingBox, computeBoundingSphere existem? confirme o que você usar).
+
+Perguntas que sua resposta deve responder explicitamente:
+1. Agrupar por raio (3 InstancedMesh: .14/.07/.055) ou 1 único com escala radial também? Prós/contras (normais com escala não-uniforme, segmentos 8 vs 6).
+2. frustumCulled=false ou computeBoundingSphere? Qual é correto no r160+ e por quê.
+3. Raycast em InstancedMesh com escala não-uniforme: funciona? Algum custo/pegadinha?
+4. Box3.setFromObject enxerga instâncias? O que chamar antes para garantir.
+5. Estimativa de draw calls antes/depois para bays=10.

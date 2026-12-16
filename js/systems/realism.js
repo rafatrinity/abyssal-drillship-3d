@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere } from '../builders.js?v=4.2.2';
-import { registerPart, registry } from '../catalog.js?v=4.2.2';
-import { DECK_Y } from '../ship.js?v=4.2.2';
+import { M, box, cyl, sphere } from '../builders.js?v=4.3.0';
+import { registerPart, registry } from '../catalog.js?v=4.3.0';
+import { DECK_Y } from '../ship.js?v=4.3.0';
 
 // REALISMO FASE 2 — marcações reais de convés/helideck, faixa de flutuação, espuma
 export function buildRealism(scene) {

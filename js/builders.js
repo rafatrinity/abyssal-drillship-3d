@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { registry } from './catalog.js?v=4.2.2';
+import { registry } from './catalog.js?v=4.3.0';
 
 // ---------- texturas procedurais (canvas, sem assets externos) ----------
 // HIPÓTESE visual: variação sutil de chapa/pintura. O mapa é quase-branco e
@@ -194,7 +194,20 @@ export function verticalVessel(h, r, mat = M.white) {
   return g;
 }
 
-/** Treliça (lattice) entre dois pontos — torre, boom do flare, lança de guindaste. */
+/** Treliça (lattice) entre dois pontos — torre, boom do flare, lança de
+ *  guindaste. v4.3.0: membros em UM InstancedMesh por treliça (cilindro
+ *  unitário compartilhado, escala (r, comprimento, r) por instância) —
+ *  as 15 treliças do navio somavam ~1.100 meshes/draw calls, agora são 15.
+ *  Código do Gemini 3.8 Flash arbitrado pelo Muse (docs/research/
+ *  gemini-lattice-instanced-v43.md): escala não-uniforme mantém normais
+ *  corretas (matriz normal inversa no shader) e o raycast do InstancedMesh
+ *  inverte a matriz da instância. computeBoundingBox/Sphere após preencher
+ *  as instâncias: sem isso o frustum culling e o Box3 do foco de câmera
+ *  enxergariam só a geometria unitária (raio 1 na origem). */
+const _unitCylGeo = new THREE.CylinderGeometry(1, 1, 1, 8);
+const _barPos = new THREE.Vector3(), _barDir = new THREE.Vector3();
+const _barScale = new THREE.Vector3(), _barQuat = new THREE.Quaternion();
+const _barMat4 = new THREE.Matrix4(), _yAxis = new THREE.Vector3(0, 1, 0);
 export function lattice(a, b, w0, w1, mat = M.steel, bays = 8) {
   const g = new THREE.Group();
   const va = V(a), vb = V(b);
@@ -207,19 +220,32 @@ export function lattice(a, b, w0, w1, mat = M.steel, bays = 8) {
     return va.clone().lerp(vb, t).addScaledVector(side, sx * w).addScaledVector(upv, sy * w);
   };
   const signs = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-  for (const [sx, sy] of signs)
-    g.add(pipeBetween(corner(0, sx, sy).toArray(), corner(1, sx, sy).toArray(), .14, mat, 8));
+  const im = new THREE.InstancedMesh(_unitCylGeo, mat, 4 + (bays + 1) * 4 + bays * 4);
+  im.castShadow = true; im.receiveShadow = true;
+  let idx = 0;
+  const setBar = (p1, p2, r) => {
+    _barPos.copy(p1).add(p2).multiplyScalar(.5);
+    _barDir.subVectors(p2, p1);
+    const len = _barDir.length();
+    if (len > 1e-6) _barQuat.setFromUnitVectors(_yAxis, _barDir.multiplyScalar(1 / len));
+    else _barQuat.identity();
+    _barScale.set(r, len, r);
+    im.setMatrixAt(idx++, _barMat4.compose(_barPos, _barQuat, _barScale));
+  };
+  for (const [sx, sy] of signs)                       // montantes principais
+    setBar(corner(0, sx, sy), corner(1, sx, sy), .14);
   for (let i = 0; i <= bays; i++) {
     const t = i / bays;
     for (let k = 0; k < 4; k++) {
       const [sx, sy] = signs[k], [tx, ty] = signs[(k + 1) % 4];
-      g.add(pipeBetween(corner(t, sx, sy).toArray(), corner(t, tx, ty).toArray(), .07, mat, 6));
-      if (i < bays) {
-        const t2 = (i + 1) / bays;
-        g.add(pipeBetween(corner(t, sx, sy).toArray(), corner(t2, tx, ty).toArray(), .055, mat, 6));
-      }
+      setBar(corner(t, sx, sy), corner(t, tx, ty), .07);          // travessa
+      if (i < bays)
+        setBar(corner(t, sx, sy), corner((i + 1) / bays, tx, ty), .055);  // diagonal
     }
   }
+  im.instanceMatrix.needsUpdate = true;
+  im.computeBoundingBox(); im.computeBoundingSphere();
+  g.add(im);
   return g;
 }
 

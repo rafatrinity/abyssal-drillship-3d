@@ -266,3 +266,27 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
     v4.1.1 emissivo noturno 2,0 e cores mais saturadas. Clique direto
     numa luz abre o painel "Helideck" (deck por cima no picking); o
     painel da iluminação abre pela busca/árvore.
+
+### v4.2.0–v4.2.2 interior do casco + correções (2026-12-16)
+- Interior com anteparas, conveses, fundo duplo e praça de máquinas
+  (v4.2.0); v4.2.2 corrigiu UV das janelas no prisma da acomodação
+  (fachada em branco dia/noite), badge oculto no mobile e interior do
+  corte lendo como vazio preto, após o Rafael reportar que o bug seguia.
+
+### v4.3.0 treliças em InstancedMesh (2026-12-16, ciclo automático)
+- Roadmap #1 (parcial): `lattice()` vira UM `InstancedMesh` por treliça
+  (cilindro unitário compartilhado, escala (r, comprimento, r) por
+  instância, `computeBoundingBox/Sphere` p/ culling, raycast e foco
+  Box3). As 15 treliças em runtime (torre 4×bays10, flare 2×9,
+  guindastes 4×7, centro auxiliar 4×8, escada 5) somavam 1.104 meshes;
+  agora são 15 draw calls (−98,6% nas treliças). Sem mudança visual,
+  de picking ou de raio-X (membros já compartilhavam peça/material).
+- Gemini Hydrogen 503; 3.8 Flash codificou (`docs/research/
+  gemini-lattice-instanced-v43.md`): aceitos 1 InstancedMesh único com
+  escala radial (normais corretas via matriz normal inversa), 8
+  segmentos p/ todos e bounding calculada em vez de `frustumCulled=false`.
+- Revisão do diff pelo Gemini 3.5 Flash-Lite (`docs/research/
+  gemini-review-lattice-v43.md`): 4 achados, todos **contestados com
+  evidência** — contagem simulada exata p/ bays 5–10 (48/64/72/80/88),
+  pickables são meshes-folha via traverse do `registerPart`, membros
+  nunca foram selecionáveis individualmente e o foco faz Box3 por mesh.

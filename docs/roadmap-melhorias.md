@@ -1,5 +1,5 @@
 # Roadmap de melhorias propostas (fila viva)
-1. Performance: InstancedMesh nas treliças (lattice) e tubos repetidos, LOD
+1. Performance: tubos repetidos (flange bolts, pipeBetween) em InstancedMesh, LOD
 2. Realismo: chuva/spray, reflexo molhado do convés
 3. Chamas: avaliar THREE.Fire/VolumetricFire vs shader atual (custo mobile)
 4. Sincronizar issues do GitHub com o código (moonpool, DECK_Y)
@@ -10,4 +10,6 @@ skips (v1.9) · recoil do riser no EDS (v2.0) · realismo fase 1 (v2.1) ·
 realismo fase 2 (v2.4) · menu mobile bottom sheet (v2.5) · MGS + dual
 activity (v2.6) · textura CC0 Poly Haven (v2.7) · anodos/bilge keels
 (v2.8) · TDPC + pórtico de risers (v2.9) · guarda-corpos instanciados +
-toe board (v3.0.0) · iluminação noturna do helideck CAP 437 (v4.1.0).
+toe board (v3.0.0) · iluminação noturna do helideck CAP 437 (v4.1.0) ·
+interior do casco + corte lateral (v4.2.0) · treliças em InstancedMesh
+(~1.104 membros → 15 draw calls, v4.3.0).
