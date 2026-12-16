@@ -19,3 +19,11 @@ adc.energy, nov.com (BOP).
 - Petrobras 10000: torre dual 60 m base 24,4x24,4, moonpool 25,6x12,5,
   6 peneiras VSM 300, bombas lama 4x2.700 hp, riser 21" juntas 27,4 m.
 - Ocean BlackRhino: moonpool 22,25x9,75, mesa rotativa 75-5/8" 1.375 t.
+
+## Bibliotecas (pesquisa 2026-12-16)
+- Texturas: Poly Haven CC0 (850+ PBR, API grátis) e ambientCG CC0.
+  Aplicado: rusty_metal_04 1k no casco submerso (diff+normal+rough).
+- Chamas: THREE.Fire (mattatz, MIT, ray-marching) e VolumetricFire
+  (yomotsu) — avaliar troca do shader atual; custo em telas cheias.
+- Água: já usamos Water/Sky oficiais do three.js addons.
+- Peixes/modelos: Poly Haven models CC0 / Kenney — avaliar glTF leve.

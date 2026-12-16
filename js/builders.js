@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { registry } from './catalog.js?v=2.6.0';
+import { registry } from './catalog.js?v=2.7.0';
 
 // ---------- texturas procedurais (canvas, sem assets externos) ----------
 // HIPÓTESE visual: variação sutil de chapa/pintura. O mapa é quase-branco e
@@ -58,11 +58,17 @@ const hullMap = plateTexture({ seed: 21, plates: 4, contrast: .22, seam: .55, re
 const whiteMap = plateTexture({ seed: 31, plates: 3, contrast: .07, seam: .22, speckle: 1400, streaks: 14, repeat: [5, 5] });
 const steelRough = plateTexture({ seed: 41, plates: 6, contrast: .4, seam: .12, speckle: 3600, streaks: 4, repeat: [6, 6], srgb: false });
 const paintMap = plateTexture({ seed: 51, plates: 3, contrast: .09, seam: .18, speckle: 1600, repeat: [4, 4] });
+// textura real CC0 (Poly Haven, rusty_metal_04) p/ casco submerso
+const _tl = new THREE.TextureLoader();
+const _ph = (name, srgb) => { const t = _tl.load(`assets/textures/rusty_metal_04_${name}_1k.jpg`);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(14, 3); t.anisotropy = 8;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+const rustMap = _ph('diff', true), rustNor = _ph('nor_gl'), rustRough = _ph('rough');
 
 // ---------- materiais base (PBR) ----------
 export const M = {
   hull:      new THREE.MeshStandardMaterial({ color: 0x16324f, map: hullMap, roughness: .55, metalness: .35 }),
-  hullRed:   new THREE.MeshStandardMaterial({ color: 0x7a2418, map: hullMap, roughness: .8, metalness: .1 }),
+  hullRed:   new THREE.MeshStandardMaterial({ color: 0x9a5a44, map: rustMap, normalMap: rustNor, roughnessMap: rustRough, roughness: .9, metalness: .25 }),
   deck:      new THREE.MeshStandardMaterial({ color: 0x3d5c4b, map: deckMap, roughnessMap: deckRough, roughness: .95, metalness: .15 }),
   white:     new THREE.MeshStandardMaterial({ color: 0xf2f5f7, map: whiteMap, roughness: .5, metalness: .1 }),
   steel:     new THREE.MeshStandardMaterial({ color: 0x9fb2c1, roughnessMap: steelRough, roughness: .42, metalness: .85 }),
