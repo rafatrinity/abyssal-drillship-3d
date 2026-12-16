@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=3.4.1';
-import { registerPart, registry } from './catalog.js?v=3.4.1';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=3.5.0';
+import { registerPart, registry } from './catalog.js?v=3.5.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 10000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -188,9 +188,11 @@ export function buildShip(scene) {
   const boats = new THREE.Group();
   for (const s of [-1, 1]) for (const x of [80, 94]) {
     const boat = new THREE.Group();
-    const hullB = box(8.5, 2.6, 3.2, M.orange, 0, 0, 0); boat.add(hullB);
-    boat.add(box(7.6, 1.5, 2.7, M.orange, 0, 1.9, 0));
-    boat.add(box(7.7, .8, 2.8, M.glass, 0, 2.1, 0));
+    boat.add(prism([[-4.25,-.9],[-3.4,-1.6],[3.2,-1.6],[4.25,-.7],[4.25,.7],[3.2,1.6],[-3.4,1.6],[-4.25,.9]], 2.4, M.orange, 0, -1.2, 0));
+    const keelB = box(7.4, .7, 1.7, M.orange, -.2, -1.55, 0); boat.add(keelB);
+    boat.add(prism([[-3.8,-.8],[-3,-1.35],[2.9,-1.35],[3.8,-.6],[3.8,.6],[2.9,1.35],[-3,1.35],[-3.8,.8]], 1.5, M.orange, 0, 1.2, 0));
+    boat.add(box(6.4, .75, 2.85, M.glass, -.1, 2.15, 0));
+    boat.add(box(6.8, .22, 2.5, M.white, -.1, 2.85, 0));
     boat.position.set(x, DECK_Y + 13.5, s * 20.6);
     boats.add(boat);
     boats.add(pipeBetween([x - 3.6, DECK_Y + 17.5, s * 18.6], [x - 3.6, DECK_Y + 15.4, s * 20.6], .22, M.yellow));
