@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, lattice, label, person } from '../builders.js?v=5.0.3';
-import { registerPart, registry } from '../catalog.js?v=5.0.3';
-import { DECK_Y } from '../ship.js?v=5.0.3';
+import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, lattice, label, person } from '../builders.js?v=5.3.0';
+import { registerPart, registry } from '../catalog.js?v=5.3.0';
+import { DECK_Y } from '../ship.js?v=5.3.0';
 
 // =====================================================================
 // SISTEMA DE PERFURAÇÃO — drill floor, riser, tensionadores, BOP/LMRP,
@@ -36,7 +36,7 @@ export function buildDrilling(scene) {
   const rotary = cyl(1.9, 2.2, 1.1, M.steelDark, DX, FLOOR + .55, 0, 24); floor.add(rotary);
   floor.add(cyl(.55, .55, 1.6, M.steel, DX, FLOOR + 1.2, 0, 16));                 // kelly bushing
   // iron roughneck (braço que rosqueia tubos)
-  const rough = new THREE.Group(); rough.position.set(DX + 4.6, FLOOR, 3.4);
+  const rough = new THREE.Group(); rough.userData.noBatchSubtree = true; rough.position.set(DX + 4.6, FLOOR, 3.4);
   rough.add(cyl(1.1, 1.3, 2.6, M.blue, 0, 1.3, 0, 16));
   rough.add(pipeBetween([0, 2.4, 0], [-3.4, 3.1, -2.2], .42, M.blue));
   rough.add(box(1.7, 1.5, 1.7, M.yellow, -3.9, 3.2, -2.6));
@@ -56,7 +56,7 @@ export function buildDrilling(scene) {
   // drawworks com tambor e cabo
   const dw = new THREE.Group(); dw.position.set(DX - 15, FLOOR, -6);
   dw.add(box(9, 4.6, 6.4, M.blue, 0, 2.3, 0));
-  const drum = cyl(1.5, 1.5, 4.6, M.steelDark, 0, 3.4, 0, 20); drum.rotation.x = Math.PI / 2; dw.add(drum);
+  const drum = cyl(1.5, 1.5, 4.6, M.steelDark, 0, 3.4, 0, 20); drum.userData.noBatch = true; drum.rotation.x = Math.PI / 2; dw.add(drum);
   for (let i = 0; i < 7; i++) {
     const wrap = new THREE.Mesh(new THREE.TorusGeometry(1.52, .09, 6, 24), M.rubber);
     wrap.position.set(0, 3.4, -1.8 + i * .6); dw.add(wrap);
@@ -88,6 +88,7 @@ export function buildDrilling(scene) {
     tensioners.add(sphere(.62, M.steelDark, DX + Math.cos(a) * 13.6, Y + 1.1, Math.sin(a) * 9.2));
   }
   const tensionerRing = cyl(2.9, 2.9, 2.6, M.steelDark, DX, FLOOR + 3.2, 0, 24); // anel tensionador
+  tensionerRing.userData.noBatch = true; // deslocado durante o recoil/EDS
   tensioners.add(tensionerRing);
   add(tensioners, meta('riser-tensioners', 'Tensionadores de riser',
     'Oito unidades duplas (16 cilindros) que mantêm o riser tracionado enquanto o navio balança nas ondas.',
@@ -97,7 +98,7 @@ export function buildDrilling(scene) {
   g.add(label('Tensionadores', [DX + 13, Y + 9, 8], '#00e5ff', .9));
 
   // ---------- riser marinho + linhas auxiliares ----------
-  const riser = new THREE.Group();
+  const riser = new THREE.Group(); riser.userData.noBatchSubtree = true;
   const riserTop = FLOOR + 2, riserBottom = SEABED + 17;
   const joints = 13, jointLen = (riserTop - riserBottom) / joints;
   for (let i = 0; i < joints; i++) {
@@ -121,8 +122,8 @@ export function buildDrilling(scene) {
   g.add(label('Riser 21″', [DX + 7, -70, 0], '#00e5ff'));
 
   // ---------- BOP + LMRP submarino ----------
-  const bop = new THREE.Group(); bop.position.set(DX, SEABED, 0);
-  const lmrp = new THREE.Group(); bop.add(lmrp);   // parte que desconecta no EDS e sobe com o riser
+  const bop = new THREE.Group(); bop.userData.noBatchSubtree = true; bop.position.set(DX, SEABED, 0);
+  const lmrp = new THREE.Group(); lmrp.userData.noBatchSubtree = true; bop.add(lmrp);   // parte que desconecta no EDS e sobe com o riser
   bop.add(box(11, 1.6, 11, M.steelDark, 0, .8, 0));                               // template/guia
   bop.add(cyl(2.5, 2.9, 2.4, M.steelDark, 0, 2.8, 0, 20));                        // wellhead
   const ramColors = [M.pipeRed, M.steelDark, M.pipeRed, M.steelDark];
@@ -239,7 +240,7 @@ export function buildDrilling(scene) {
     'Aço carbono com proteção catódica, concreto',
     'Manifold ~16 × 9 m (hipótese)'), system: 'estrutura' });
 
-  const rov = new THREE.Group(); rov.position.set(DX + 17, SEABED + 9, 13); rov.rotation.y = -2.2;
+  const rov = new THREE.Group(); rov.userData.noBatchSubtree = true; rov.position.set(DX + 17, SEABED + 9, 13); rov.rotation.y = -2.2;
   rov.add(box(3.4, .35, 2.4, M.yellow, 0, -1, 0));
   for (const rx of [-1.55,1.55]) for (const rz of [-1.05,1.05]) rov.add(box(.28,2.2,.28,M.yellow,rx,0,rz));
   rov.add(box(2.2,1.3,1.7,M.steelDark,0,-.15,0));

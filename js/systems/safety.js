@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label } from '../builders.js?v=5.0.3';
-import { registerPart, registry } from '../catalog.js?v=5.0.3';
-import { DECK_Y } from '../ship.js?v=5.0.3';
+import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label } from '../builders.js?v=5.3.0';
+import { registerPart, registry } from '../catalog.js?v=5.3.0';
+import { DECK_Y } from '../ship.js?v=5.3.0';
 
 // =====================================================================
 // SEGURANÇA — firewater, deluge, detecção, ESD e abandono
@@ -62,6 +62,7 @@ export function buildSafety(scene) {
     const head = box(.55, .55, .55, i % 2 ? M.yellow : M.orange, x, Y + 3.5, z);
     detection.add(head);
     const eye = sphere(.14, new THREE.MeshStandardMaterial({ color: 0xff2222, emissive: 0xdd1111, emissiveIntensity: 2 }), x, Y + 3.5, z + .34);
+    eye.userData.noBatch = true;
     detection.add(eye);
     registry.animated.push((t) => { eye.material.emissiveIntensity = 1.2 + Math.sin(t * 2.4 + i * 1.7) * 1.1; });
   });

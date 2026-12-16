@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { registry } from './catalog.js?v=5.0.3';
+import { registry } from './catalog.js?v=5.3.0';
 
 // ---------- texturas procedurais (canvas, sem assets externos) ----------
 // HIPÓTESE visual: variação sutil de chapa/pintura. O mapa é quase-branco e
@@ -102,16 +102,19 @@ function cachedGeo(key, make) {
 }
 export function box(w, h, d, mat, x = 0, y = 0, z = 0) {
   const m = new THREE.Mesh(cachedGeo(`b${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d)), mat);
+  m.userData.batchKind = 'primitive';
   m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
   return m;
 }
 export function cyl(rt, rb, h, mat, x = 0, y = 0, z = 0, seg = 20) {
   const m = new THREE.Mesh(cachedGeo(`c${rt},${rb},${h},${seg}`, () => new THREE.CylinderGeometry(rt, rb, h, seg)), mat);
+  m.userData.batchKind = 'primitive';
   m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
   return m;
 }
 export function sphere(r, mat, x = 0, y = 0, z = 0) {
   const m = new THREE.Mesh(cachedGeo(`s${r}`, () => new THREE.SphereGeometry(r, 20, 14)), mat);
+  m.userData.batchKind = 'primitive';
   m.position.set(x, y, z); m.castShadow = true;
   return m;
 }
@@ -129,6 +132,7 @@ export function pipeBetween(a, b, r, mat = M.pipe, seg = 12) {
   const dir = vb.clone().sub(va); const len = dir.length();
   const geo = cachedGeo(`u${seg}`, () => new THREE.CylinderGeometry(1, 1, 1, seg));
   const m = new THREE.Mesh(geo, mat);
+  m.userData.batchKind = 'pipe';
   m.scale.set(r, len, r);
   m.userData.len = len;
   m.position.copy(va).add(vb).multiplyScalar(.5);
@@ -175,13 +179,15 @@ export function flange(r, mat = M.steelDark) {
 /** Válvula gaveta/esfera com volante. */
 export function valve(r = .35, mat = M.pipeRed) {
   const g = new THREE.Group();
-  g.add(sphere(r * 1.25, mat));
-  g.add(cyl(r * .45, r * .45, r * 1.6, M.steelDark, 0, r * 1.2, 0));
-  const wheel = new THREE.Mesh(new THREE.TorusGeometry(r * 1.15, r * .16, 8, 24), mat);
+  const body = sphere(r * 1.25, mat); body.userData.batchKind = 'valve'; g.add(body);
+  const stem = cyl(r * .45, r * .45, r * 1.6, M.steelDark, 0, r * 1.2, 0); stem.userData.batchKind = 'valve'; g.add(stem);
+  const wheel = new THREE.Mesh(cachedGeo(`vt${r}`, () => new THREE.TorusGeometry(r * 1.15, r * .16, 8, 24)), mat);
+  wheel.userData.batchKind = 'valve';
   wheel.rotation.x = Math.PI / 2; wheel.position.y = r * 2.1; wheel.castShadow = true;
   g.add(wheel);
   for (let i = 0; i < 3; i++) {
     const spoke = box(r * 2.2, r * .14, r * .14, mat, 0, r * 2.1, 0);
+    spoke.userData.batchKind = 'valve';
     spoke.rotation.y = (i / 3) * Math.PI; g.add(spoke);
   }
   return g;
@@ -325,7 +331,7 @@ export function label(text, pos, color = '#ffffff', scale = 1) {
   ctx.fillStyle = '#fff'; ctx.font = 'bold 34px system-ui, sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(text, 256, 48);
-  const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
+  const tex = new THREE.CanvasTexture(c); tex.anisotropy = 8;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: true }));
   sp.position.set(pos[0], pos[1], pos[2]);
   sp.scale.set(16.5 * scale, 3.1 * scale, 1);
@@ -345,7 +351,7 @@ export function glowSprite(color = 0xffe9b0, scale = 9) {
     g.addColorStop(.35, 'rgba(255,255,255,.45)');
     g.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
-    glowTex = new THREE.CanvasTexture(c);
+    glowTex = new THREE.CanvasTexture(c); glowTex.anisotropy = 8;
   }
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({
     map: glowTex, color, transparent: true, opacity: 0,
@@ -382,4 +388,146 @@ export function fish(scale = 1) {
   const fin = box(.5, .34, .05, mat, -.05, .34, 0); fin.rotation.z = -.4; g.add(fin);
   g.scale.setScalar(scale);
   return g;
+}
+
+
+// ---------- batching de tubulações e válvulas (v5.1.0) ----------
+/**
+ * Consolida tubos em InstancedMesh e componentes de válvulas em BatchedMesh.
+ * Cada lote fica na raiz direta do sistema/navio, preservando suas animações.
+ * O mapa por instância mantém o picking e o catálogo por peça.
+ */
+export function finalizeRenderBatches(scene) {
+  const candidates = [];
+  scene.updateMatrixWorld(true);
+  scene.traverse((o) => {
+    if (!o.isMesh || !o.userData.batchKind || !o.parent || !o.material || Array.isArray(o.material)) return;
+    if (o.userData.noBatch || o.material.transparent || o.material.opacity < 1) return;
+    let ancestor = o.parent, protectedTree = false;
+    while (ancestor && ancestor !== scene) {
+      if (ancestor.userData?.noBatchSubtree) { protectedTree = true; break; }
+      ancestor = ancestor.parent;
+    }
+    if (!protectedTree) candidates.push(o);
+  });
+  if (!candidates.length) return { pipes: 0, primitives: 0, valveParts: 0, batches: 0 };
+
+  const groups = new Map();
+  const rootOf = (obj) => {
+    let root = obj;
+    while (root.parent && root.parent !== scene) root = root.parent;
+    return root.parent === scene ? root : scene;
+  };
+  for (const mesh of candidates) {
+    const root = rootOf(mesh), kind = mesh.userData.batchKind;
+    const system = mesh.userData.system || '';
+    const geometryKey = kind === 'valve' ? '' : mesh.geometry.uuid;
+    const key = [root.uuid, kind, system, mesh.material.uuid, geometryKey,
+      mesh.userData.partId ? 'pickable' : 'static', mesh.renderOrder,
+      mesh.castShadow ? 1 : 0, mesh.receiveShadow ? 1 : 0, mesh.layers.mask].join('|');
+    if (!groups.has(key)) groups.set(key, { root, kind, material: mesh.material, system, pickable: false, meshes: [] });
+    const group = groups.get(key);
+    group.pickable ||= !!mesh.userData.partId;
+    group.meshes.push(mesh);
+  }
+
+  const removed = new Set(), replacements = [];
+  let pipeCount = 0, primitiveCount = 0, valvePartCount = 0, batchCount = 0;
+  const relative = new THREE.Matrix4(), inverseRoot = new THREE.Matrix4();
+  for (const group of groups.values()) {
+    const { root, kind, material, system, meshes } = group;
+    if (meshes.length < 2) continue;
+    root.updateWorldMatrix(true, false);
+    inverseRoot.copy(root.matrixWorld).invert();
+
+    if (kind === 'pipe' || kind === 'primitive') {
+      const instanced = new THREE.InstancedMesh(meshes[0].geometry, material, meshes.length);
+      instanced.name = kind === 'pipe' ? 'NSAbissal:InstancedPipes' : 'NSAbissal:InstancedPrimitives';
+      instanced.userData.isRenderBatch = true;
+      instanced.userData.batchPickable = group.pickable;
+      instanced.userData.batchKind = kind;
+      instanced.userData.system = system || undefined;
+      instanced.userData.origMaterial = material;
+      instanced.userData.instancePartIds = [];
+      instanced.renderOrder = meshes[0].renderOrder;
+      instanced.layers.mask = meshes[0].layers.mask;
+      instanced.castShadow = meshes.some(m => m.castShadow);
+      instanced.receiveShadow = meshes.some(m => m.receiveShadow);
+      for (let i = 0; i < meshes.length; i++) {
+        const source = meshes[i];
+        source.updateWorldMatrix(true, false);
+        relative.multiplyMatrices(inverseRoot, source.matrixWorld);
+        instanced.setMatrixAt(i, relative);
+        const partId = source.userData.partId || null;
+        instanced.userData.instancePartIds[i] = partId;
+        if (partId) {
+          if (!registry.batchBounds) registry.batchBounds = new Map();
+          if (!registry.batchBounds.has(partId)) registry.batchBounds.set(partId, []);
+          registry.batchBounds.get(partId).push(new THREE.Box3().setFromObject(source));
+        }
+        removed.add(source);
+      }
+      instanced.instanceMatrix.needsUpdate = true;
+      instanced.computeBoundingBox();
+      instanced.computeBoundingSphere();
+      root.add(instanced);
+      if (group.pickable) replacements.push(instanced);
+      if (kind === 'pipe') pipeCount += meshes.length;
+      else primitiveCount += meshes.length;
+      batchCount++;
+      continue;
+    }
+
+    const unique = new Map();
+    let maxVertices = 0, maxIndices = 0;
+    for (const source of meshes) if (!unique.has(source.geometry.uuid)) {
+      unique.set(source.geometry.uuid, source.geometry);
+      maxVertices += source.geometry.getAttribute('position').count;
+      maxIndices += source.geometry.index ? source.geometry.index.count : source.geometry.getAttribute('position').count;
+    }
+    const batched = new THREE.BatchedMesh(meshes.length, maxVertices, maxIndices, material);
+    batched.name = 'NSAbissal:BatchedValves';
+    batched.userData.isRenderBatch = true;
+    batched.userData.batchPickable = group.pickable;
+    batched.userData.batchKind = 'valve';
+    batched.userData.system = system || undefined;
+    batched.userData.origMaterial = material;
+    batched.userData.batchPartIds = [];
+    batched.renderOrder = meshes[0].renderOrder;
+    batched.layers.mask = meshes[0].layers.mask;
+    batched.castShadow = meshes.some(m => m.castShadow);
+    batched.receiveShadow = meshes.some(m => m.receiveShadow);
+    const geometryIds = new Map();
+    for (const [uuid, geometry] of unique) geometryIds.set(uuid, batched.addGeometry(geometry));
+    for (const source of meshes) {
+      source.updateWorldMatrix(true, false);
+      relative.multiplyMatrices(inverseRoot, source.matrixWorld);
+      const batchId = batched.addInstance(geometryIds.get(source.geometry.uuid));
+      batched.setMatrixAt(batchId, relative);
+      const partId = source.userData.partId || null;
+      batched.userData.batchPartIds[batchId] = partId;
+      if (partId) {
+        if (!registry.batchBounds) registry.batchBounds = new Map();
+        if (!registry.batchBounds.has(partId)) registry.batchBounds.set(partId, []);
+        registry.batchBounds.get(partId).push(new THREE.Box3().setFromObject(source));
+      }
+      removed.add(source);
+    }
+    batched.computeBoundingBox();
+    batched.computeBoundingSphere();
+    root.add(batched);
+    if (group.pickable) replacements.push(batched);
+    valvePartCount += meshes.length;
+    batchCount++;
+  }
+  if (removed.size) {
+    registry.pickables = registry.pickables.filter(mesh => !removed.has(mesh));
+    registry.pickables.push(...replacements);
+    for (const mesh of removed) mesh.parent?.remove(mesh);
+  }
+  return { pipes: pipeCount, primitives: primitiveCount, valveParts: valvePartCount, batches: batchCount };
+}
+
+export function getGeometryCacheStats() {
+  return { geometries: _geoCache.size };
 }

@@ -1,25 +1,26 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=5.0.3';
-import { Water } from 'three/addons/objects/Water.js?v=5.0.3';
-import { Sky } from 'three/addons/objects/Sky.js?v=5.0.3';
-import { SYSTEMS, registry, partMeta } from './catalog.js?v=5.0.3';
-import { buildShip } from './ship.js?v=5.0.3';
-import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=5.0.3';
-import { buildDrilling } from './systems/drilling.js?v=5.0.3';
-import { buildPowerDp } from './systems/power-dp.js?v=5.0.3';
-import { buildSafety } from './systems/safety.js?v=5.0.3';
-import { buildMud } from './systems/mud.js?v=5.0.3';
-import { buildFlareLiquids } from './systems/flare-liquids.js?v=5.0.3';
-import { buildFgr } from './systems/fgr.js?v=5.0.3';
-import { buildMooringInstruments } from './systems/mooring-instruments.js?v=5.0.3';
-import { buildBallast } from './systems/ballast.js?v=5.0.3';
-import { buildDeckLogistics } from './systems/deck-logistics.js?v=5.0.3';
-import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=5.0.3';
-import { buildCuttings } from './systems/cuttings.js?v=5.0.3';
-import { buildRealism } from './systems/realism.js?v=5.0.3';
-import { buildMgsDual } from './systems/mgs-dual.js?v=5.0.3';
-import { buildInterior } from './systems/interior.js?v=5.0.3';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=5.3.0';
+import { Water } from 'three/addons/objects/Water.js?v=5.3.0';
+import { Sky } from 'three/addons/objects/Sky.js?v=5.3.0';
+import { SYSTEMS, registry, partMeta } from './catalog.js?v=5.3.0';
+import { buildShip } from './ship.js?v=5.3.0';
+import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=5.3.0';
+import { buildDrilling } from './systems/drilling.js?v=5.3.0';
+import { buildPowerDp } from './systems/power-dp.js?v=5.3.0';
+import { buildSafety } from './systems/safety.js?v=5.3.0';
+import { buildMud } from './systems/mud.js?v=5.3.0';
+import { buildFlareLiquids } from './systems/flare-liquids.js?v=5.3.0';
+import { buildFgr } from './systems/fgr.js?v=5.3.0';
+import { buildMooringInstruments } from './systems/mooring-instruments.js?v=5.3.0';
+import { buildBallast } from './systems/ballast.js?v=5.3.0';
+import { buildDeckLogistics } from './systems/deck-logistics.js?v=5.3.0';
+import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=5.3.0';
+import { buildCuttings } from './systems/cuttings.js?v=5.3.0';
+import { buildRealism } from './systems/realism.js?v=5.3.0';
+import { buildMgsDual } from './systems/mgs-dual.js?v=5.3.0';
+import { buildInterior } from './systems/interior.js?v=5.3.0';
+import { finalizeRenderBatches } from './builders.js?v=5.3.0';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js?v=5.3.0';
 
 const app = {
   mode: 'real',                       // 'real' | 'xray'
@@ -102,7 +103,7 @@ const water = new Water(new THREE.PlaneGeometry(16000, 16000), {
   textureWidth: 512, textureHeight: 512,
   waterNormals: new THREE.TextureLoader().load(
     'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/textures/waternormals.jpg',
-    (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; }),
+    (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }),
   sunDirection: sun.clone().normalize(),
   sunColor: 0xffe9c4, waterColor: 0x06344d,
   distortionScale: 7.5, fog: true, alpha: .93,
@@ -147,7 +148,30 @@ const cuttings = buildCuttings(scene);
 const realism = buildRealism(scene);
 const mgsDual = buildMgsDual(scene);
 const interior = buildInterior(scene);
-const swayGroups = [flare, drilling, powerDp, safety, mud, flareLiquids, fgr, mooringInst, ballast, deckLogistics, separatorOutlets, cuttings, realism, mgsDual];
+// O benchmark faz dois renders adicionais e só roda explicitamente com ?debugRenderBatching=1.
+const debugRenderBatching = new URLSearchParams(location.search).get('debugRenderBatching') === '1';
+let renderBatchStats;
+if (debugRenderBatching) {
+  const previousInfoAutoReset = renderer.info.autoReset;
+  renderer.info.autoReset = false;
+  renderer.info.reset();
+  renderer.render(scene, camera);
+  const drawCallsBeforeBatching = renderer.info.render.calls;
+  renderer.info.reset();
+  renderBatchStats = finalizeRenderBatches(scene);
+  renderer.render(scene, camera);
+  const drawCallsAfterBatching = renderer.info.render.calls;
+  renderer.info.reset();
+  renderer.info.autoReset = previousInfoAutoReset;
+  console.info('[NS Abissal] render batching benchmark (debug):', {
+    ...renderBatchStats, drawCallsBeforeBatching, drawCallsAfterBatching,
+    drawCallsDelta: drawCallsAfterBatching - drawCallsBeforeBatching,
+    drawCallsReductionPercent: drawCallsBeforeBatching > 0
+      ? Number(((drawCallsBeforeBatching - drawCallsAfterBatching) / drawCallsBeforeBatching * 100).toFixed(1)) : null,
+  });
+} else {
+  renderBatchStats = finalizeRenderBatches(scene);
+}
 
 // ---------- dia / noite ----------
 // Sem bloom (custo mobile): brilho noturno = emissivo + halos aditivos +
@@ -216,7 +240,8 @@ const ghostMat = new THREE.MeshBasicMaterial({
   color: 0x3d6a8a, transparent: true, opacity: .07, depthWrite: false, side: THREE.DoubleSide,
 });
 const fluorMats = {};
-const fluorHiMats = {};   // destaque da peça selecionada no raio-X (mais brilhante)
+const fluorHiMats = {};   // destaque da peça selecionada no raio-X (malhas individuais)
+const fluorBatchMats = {}; // shader aplica a cor da instância também à emissão
 for (const [key, sys] of Object.entries(SYSTEMS)) {
   fluorMats[key] = new THREE.MeshStandardMaterial({
     color: sys.color, emissive: sys.color, emissiveIntensity: 2.8, toneMapped: false,
@@ -226,14 +251,48 @@ for (const [key, sys] of Object.entries(SYSTEMS)) {
     color: 0xd8d8d8, emissive: sys.color, emissiveIntensity: 2.9,
     roughness: .25, metalness: .1, transparent: true, opacity: 1,
   });
+  fluorBatchMats[key] = fluorMats[key].clone();
+  fluorBatchMats[key].onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <emissive_fragment>',
+      `#include <emissive_fragment>
+#if defined( USE_BATCHING_COLOR ) || defined( USE_INSTANCING_COLOR )
+  totalEmissiveRadiance *= vColor.rgb;
+#endif`
+    );
+  };
+  fluorBatchMats[key].customProgramCacheKey = () => 'xray-batch-emissive-instance-color-v1';
+}
+function setBatchInstanceColors(mesh, selectedId, dimOthers = false) {
+  const ids = mesh.userData.instancePartIds || mesh.userData.batchPartIds;
+  if (!ids || typeof mesh.setColorAt !== 'function') return;
+  const white = new THREE.Color(0xffffff), dim = new THREE.Color(0x343434);
+  for (let i = 0; i < ids.length; i++) {
+    const selected = ids[i] === selectedId && selectedId !== null;
+    mesh.setColorAt(i, selected || !dimOthers ? white : dim);
+  }
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+}
+function resetBatchInstanceColors(mesh) {
+  const ids = mesh.userData.instancePartIds || mesh.userData.batchPartIds;
+  if (!ids || typeof mesh.setColorAt !== 'function') return;
+  const white = new THREE.Color(0xffffff);
+  for (let i = 0; i < ids.length; i++) mesh.setColorAt(i, white);
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
 }
 function applyHighlight() {
   if (app.mode !== 'xray') return;
   for (const mesh of registry.pickables) {
-    const sys = mesh.userData.system;
-    mesh.material = mesh.userData.partId === app.selectedPart && app.activeSystems.has(sys)
-      ? fluorHiMats[sys]
-      : (app.activeSystems.has(sys) ? fluorMats[sys] : ghostMat);
+    const sys = mesh.userData.system, active = app.activeSystems.has(sys);
+    if (mesh.userData.isRenderBatch) {
+      const ids = mesh.userData.instancePartIds || mesh.userData.batchPartIds || [];
+      const hasSelected = active && ids.includes(app.selectedPart);
+      mesh.material = active ? fluorBatchMats[sys] : ghostMat;
+      setBatchInstanceColors(mesh, hasSelected ? app.selectedPart : null, hasSelected);
+      continue;
+    }
+    mesh.material = mesh.userData.partId === app.selectedPart && active
+      ? fluorHiMats[sys] : (active ? fluorMats[sys] : ghostMat);
   }
 }
 
@@ -276,13 +335,17 @@ function applyMode() {
   if (registry.lifeGroup) registry.lifeGroup.visible = app.life && !xray;
 
   for (const mesh of registry.pickables) {
-    if (!xray) { mesh.material = mesh.userData.origMaterial; continue; }
+    if (!xray) {
+      mesh.material = mesh.userData.origMaterial;
+      if (mesh.userData.isRenderBatch) resetBatchInstanceColors(mesh);
+      continue;
+    }
     const sys = mesh.userData.system;
     mesh.material = app.activeSystems.has(sys) ? fluorMats[sys] : ghostMat;
   }
   // peças sem sistema (guarda-corpos etc.) somem no raio-X
   scene.traverse((o) => {
-    if (o.isMesh && !o.userData.partId && o !== water && o.parent !== scene) {
+    if (o.isMesh && !o.userData.partId && !(o.userData.isRenderBatch && o.userData.batchPickable) && o !== water && o.parent !== scene) {
       if (o.userData.origMaterial === undefined) o.userData.origMaterial = o.material;
       o.material = xray ? ghostMat : o.userData.origMaterial;
     }
@@ -412,8 +475,9 @@ function focusPart(id) {
       }
     });
   }
-  const boxes = meshBoxes.length ? meshBoxes : objects.map((o) =>
-    new THREE.Box3().setFromObject(o)).filter((b) => !b.isEmpty());
+  const storedBatchBoxes = (registry.batchBounds?.get(id) || []).filter(b => !b.isEmpty());
+  const boxes = [...meshBoxes, ...storedBatchBoxes];
+  if (!boxes.length) boxes.push(...objects.map((o) => new THREE.Box3().setFromObject(o)).filter((b) => !b.isEmpty()));
   if (boxes.length) {
     const union = boxes.reduce((acc, b) => acc.union(b), new THREE.Box3());
     const diag = (b) => b.getSize(new THREE.Vector3()).length();
@@ -597,8 +661,11 @@ function pick(ev) {
   pointer.x = (ev.clientX / innerWidth) * 2 - 1;
   pointer.y = -(ev.clientY / innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
-  const hits = raycaster.intersectObjects(registry.pickables.filter((m) => { let o=m; while(o){ if(!o.visible) return false; o=o.parent; } return true; }), false);
-  return hits[0]?.object?.userData.partId || null;
+  const hits = raycaster.intersectObjects(registry.pickables.filter((m) => m.visible), false);
+  const hit = hits[0];
+  if (!hit) return null;
+  const data = hit.object.userData;
+  return data.partId || data.instancePartIds?.[hit.instanceId] || data.batchPartIds?.[hit.batchId] || null;
 }
 canvas.addEventListener('pointerdown', (e) => { downPos = [e.clientX, e.clientY]; });
 canvas.addEventListener('pointerup', (e) => {

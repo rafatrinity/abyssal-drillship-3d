@@ -10,9 +10,9 @@ import {
   tubePath,
   valve,
   label,
-} from '../builders.js?v=5.0.3';
-import { registerPart, registry } from '../catalog.js?v=5.0.3';
-import { DECK_Y } from '../ship.js?v=5.0.3';
+} from '../builders.js?v=5.3.0';
+import { registerPart, registry } from '../catalog.js?v=5.3.0';
+import { DECK_Y } from '../ship.js?v=5.3.0';
 
 // =====================================================================
 // FLARE V2 — SISTEMA INDEPENDENTE DE QUEIMA DE LÍQUIDOS
@@ -1249,6 +1249,7 @@ export function buildFlareLiquids(scene) {
       flameMaterial
     );
 
+    flame.userData.noBatch = true;
     flame.position.set(3.1, 1.2, 0);
     flame.rotation.z = -Math.PI / 2;
     flame.scale.set(1, 1, 1);
@@ -1266,6 +1267,7 @@ export function buildFlareLiquids(scene) {
       })
     );
 
+    flameCore.userData.noBatch = true;
     flameCore.position.set(2.8, 1.2, 0);
     flameCore.rotation.z = -Math.PI / 2;
     tipAssembly.add(flameCore);

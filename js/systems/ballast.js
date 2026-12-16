@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label } from '../builders.js?v=5.0.3';
-import { registerPart, registry } from '../catalog.js?v=5.0.3';
+import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label } from '../builders.js?v=5.3.0';
+import { registerPart, registry } from '../catalog.js?v=5.3.0';
 
 // LASTRO E ESTABILIDADE — módulo proposto/codificado pelo ChatGPT,
 // avaliado pelo Gemini (aprovado com correções) e integrado pelo Muse.
@@ -21,7 +21,7 @@ export function buildBallast(scene) {
     tank.add(box(w, 7, d, M.steelDark, 0, 0, 0));
     tank.add(box(w - .5, 6.5, d - .4, M.steel, 0, 0, 0));
     for (const off of [-w / 6, w / 6]) tank.add(box(.22, 6.4, d - .3, M.steelDark, off, 0, 0)); // wash bulkheads
-    const water = new THREE.Mesh(new THREE.BoxGeometry(w - .9, 6.1, d - .7), waterMat);
+    const water = new THREE.Mesh(new THREE.BoxGeometry(w - .9, 6.1, d - .7), waterMat); water.userData.noBatch = true;
     water.renderOrder = 2; tank.add(water);
     anims.push({ water, fill: sp.fill, phase: anims.length * .85 });
     tanks.add(tank);

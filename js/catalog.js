@@ -16,7 +16,7 @@ export const SYSTEMS = {
   estrutura:  { name: 'Estrutura e entorno', sub: 'Casco, PSV de apoio, fundo do mar', color: 0x4a6b8a, css: '#6f93b5', status: 'detalhado' },
 };
 
-export const registry = {
+export const registry = globalThis[Symbol.for('ns-abissal.registry.v1')] ||= {
   parts: new Map(),      // id -> { meta, objects:[Object3D] }
   pickables: [],         // meshes clicáveis
   labels: [],            // sprites de rótulo
@@ -27,6 +27,7 @@ export const registry = {
   navLampMats: [],       // materiais das luzes de navegação (brilho noturno)
   heliLampMats: [],      // materiais emissivos da iluminação do helideck (CAP 437)
   glowSprites: [],       // halos aditivos visíveis à noite (bloom barato)
+  batchBounds: new Map(), // bounds capturados antes de consolidar meshes
 };
 
 export function registerPart(object, meta) {

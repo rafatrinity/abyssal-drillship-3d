@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label } from '../builders.js?v=5.0.3';
-import { registerPart, registry } from '../catalog.js?v=5.0.3';
-import { DECK_Y } from '../ship.js?v=5.0.3';
+import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label } from '../builders.js?v=5.3.0';
+import { registerPart, registry } from '../catalog.js?v=5.3.0';
+import { DECK_Y } from '../ship.js?v=5.3.0';
 
 // FGR — recuperação de gás de flare (referência Zeeco): derivação paralela
 // do header, compressor de anel líquido, separador de descarga, resfriador.
@@ -16,8 +16,8 @@ export function buildFgr(scene) {
   skid.add(box(15, .7, 8, M.steelDark, 0, .35, 0));
   skid.add(cyl(1.15, 1.15, 5.6, M.steel, -5.6, 3.4, -1.8, 18));                    // scrubber de sucção
   skid.add(sphere(1.15, M.steel, -5.6, 6.2, -1.8));
-  const comp = cyl(1.35, 1.35, 3.6, M.blue, -1.2, 2.1, -1.6, 20); comp.rotation.z = Math.PI / 2; skid.add(comp);
-  const motor = cyl(1.05, 1.05, 3.2, M.steelDark, 3.4, 1.9, -1.6, 18); motor.rotation.z = Math.PI / 2; skid.add(motor);
+  const comp = cyl(1.35, 1.35, 3.6, M.blue, -1.2, 2.1, -1.6, 20); comp.userData.noBatch = true; comp.rotation.z = Math.PI / 2; skid.add(comp);
+  const motor = cyl(1.05, 1.05, 3.2, M.steelDark, 3.4, 1.9, -1.6, 18); motor.userData.noBatch = true; motor.rotation.z = Math.PI / 2; skid.add(motor);
   const sep = cyl(1.4, 1.4, 6.4, M.steel, .6, 3.1, 2.2, 20); sep.rotation.z = Math.PI / 2; skid.add(sep);
   skid.add(box(3.6, 2.6, 1.6, M.pipeYellow, 5.8, 1.9, 2.2));                       // resfriador
   skid.add(cyl(.8, .8, 3.4, M.yellow, -5.8, 2.2, 2.4, 14));                        // tanque líquido de serviço

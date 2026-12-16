@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, actuator, horizontalVessel, verticalVessel, lattice, railing, label } from '../builders.js?v=5.0.3';
-import { registerPart, registry } from '../catalog.js?v=5.0.3';
-import { DECK_Y } from '../ship.js?v=5.0.3';
+import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, actuator, horizontalVessel, verticalVessel, lattice, railing, label } from '../builders.js?v=5.3.0';
+import { registerPart, registry } from '../catalog.js?v=5.3.0';
+import { DECK_Y } from '../ship.js?v=5.3.0';
 
 // =====================================================================
 // SISTEMA DE FLARE / QUEIMA — teste de poço (well test) em drillship
@@ -187,6 +187,7 @@ export function buildFlare(scene) {
       const px = Math.cos(a) * 1.15, pz = Math.sin(a) * 1.15;
       burner.add(pipeBetween([px, -.6, pz], [px, 2.9, pz + s * .7], .09, M.copper));
       const pilotFlame = sphere(.3, new THREE.MeshBasicMaterial({ color: 0x66ccff, transparent: true, opacity: .9 }), px, 3.25, pz + s * .78);
+      pilotFlame.userData.noBatch = true;
       pilotFlame.scale.set(.7, 1.7, .7);
       burner.add(pilotFlame); state.pilots.push(pilotFlame);
       burner.add(cyl(.07, .07, 1.1, M.steelDark, px * 1.25, 2.6, pz * 1.25 + s * .6, 8)); // sensor UV/IR
@@ -299,6 +300,7 @@ export function buildFlare(scene) {
   });
   for (const t of boomTips) {
     const flame = new THREE.Mesh(new THREE.ConeGeometry(2.5, 24, 24, 24, true), flameMat);
+    flame.userData.noBatch = true;
     flame.position.copy(t.pos).add(new THREE.Vector3(0, 10.5, t.side * 4.5));
     flame.rotation.z = -.32; flame.rotation.x = t.side * .42;
     flame.visible = t.side > 0;                       // queima a boreste por padrão
