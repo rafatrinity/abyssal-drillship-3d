@@ -305,9 +305,18 @@ export function buildDrilling(scene) {
       const gland = new THREE.Mesh(glandGeo, M.steelDark);
       gland.rotation.x = Math.PI / 2; gland.position.set(cx, cylTop + .2, 0);
       gland.castShadow = true; gland.receiveShadow = true; cmc.add(gland);
+      // face lateral da caixa da coroa (box 9×4,5×9 em DX, y 97,95..102,45)
+      const crownFaceX = cx < DX ? DX - 4.35 : DX + 4.35; // penetra 0,15 na caixa
       for (const sz of [-1, 1]) {
         // trilho estrutural — não conduz fluido (não entra no circuito)
         cmc.add(pipeBetween([cx, 100.1, sz * 1.52], [cx, 105.6, sz * 1.52], .075, M.steel));
+        // travessas horizontais trilho → caixa da coroa (sem elas o trilho
+        // flutuava ~0,42 m em z do barril). Em z=±1,52 ficam fora da placa
+        // (z ±1,25; folga 0,21 já descontado o raio) em todo o curso ±0,9,
+        // e abaixo do fundo mínimo da placa (y 102,78).
+        for (const ty of [100.1, 102.3]) {
+          cmc.add(pipeBetween([cx, ty, sz * 1.52], [crownFaceX, ty, sz * 1.52], .06, M.steel));
+        }
       }
       const pad = box(.62, .5, .42, M.steelDark, cx, HYD_Y, -1.46);
       cmc.add(pad);
@@ -420,9 +429,9 @@ export function buildDrilling(scene) {
       '<p>Quando o navio sobe na onda, as hastes recolhem e o óleo sai do cilindro para o acumulador; na descida o gás devolve o óleo. A ideia é manter o gancho quase parado em relação ao fundo enquanto a torre sobe e desce.</p>'
       + '<p><b>DOCUMENTADO</b> — catálogo NOV de Crown Mounted Compensation, escopo de entrega: dois cilindros compensadores, acumulador de fluido/gás, unidade de fluido com bombas no nível do convés e gabinete de controle em zona segura. O gabinete não está modelado.</p>'
       + '<p><b>REFERÊNCIA TÍPICA</b> — folheto Shaffer de CMC: dois cilindros verticais de compressão e curso de 25 ft na faixa de 600 mil libras de compensação. Não é a capacidade do NS Abissal. Nenhum rating em kips foi escolhido para este navio.</p>'
-      + '<p><b>HIPÓTESE DE PROJETO</b> — os barris amarelos já na torre (centros em x = 8±5,6 m, y = 95 m, Ø 2,2 × 9 m) continuam sendo os cilindros; esta peça acrescenta haste, gaxeta, placa de topo, trilhos, seis garrafas e o skid. O curso animado é ±0,9 m, o mesmo seno do heave do casco e do termo de compensação do bloco viajante: mar calmo do modelo, não o curso de catálogo. Contagem, diâmetro e a faixa amarela das garrafas não vêm de folheto. Os dois trilhos por cilindro são leitura visual da coluna guia; o eixo da torre já está ocupado pela coroa e pela coluna de perfuração.</p>'
+      + '<p><b>HIPÓTESE DE PROJETO</b> — os barris amarelos já na torre (centros em x = 8±5,6 m, y = 95 m, Ø 2,2 × 9 m) continuam sendo os cilindros; esta peça acrescenta haste, gaxeta, placa de topo, trilhos, seis garrafas e o skid. O curso animado é ±0,9 m, o mesmo seno do heave do casco e do termo de compensação do bloco viajante: mar calmo do modelo, não o curso de catálogo. Contagem, diâmetro e a faixa amarela das garrafas não vêm de folheto. Os dois trilhos por cilindro, travados à caixa da coroa, são leitura visual da coluna guia; o eixo da torre já está ocupado pela coroa e pela coluna de perfuração.</p>'
       + '<p><b>PENDENTE DE VALIDAÇÃO</b> — modelo e carga dinâmica; pré-carga de nitrogênio; se o bloco de coroa (caixa vermelha, fixa na torre) deveria deslocar com as hastes; rota real da tubulação.</p>'
-      + '<p>As esferas âmbar do circuito fechado vão ao acumulador quando a haste recolhe e voltam quando ela estende. Na linha do skid sobem sempre, no sentido da bomba de carga.</p>',
+      + '<p>As esferas do circuito fechado (ciano no raio-X, como o restante do sistema) vão ao acumulador quando a haste recolhe e voltam quando ela estende. Na linha do skid sobem sempre, no sentido da bomba de carga.</p>',
       'Cilindros hidráulicos, hastes de aço cromado, garrafas de aço, tubulação de alta pressão',
       '2 cilindros já na torre · curso animado ±0,9 m · 6 garrafas Ø 0,68 × 3,05 m (hipótese visual)',
       'API Spec 4F (torre) — norma de produto do CMC pendente de validação'));
