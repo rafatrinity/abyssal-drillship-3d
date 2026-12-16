@@ -1,0 +1,341 @@
+import * as THREE from 'three';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish } from './builders.js';
+import { registerPart, registry } from './catalog.js';
+
+// NS Abissal — dimensões de referência (classe Samsung 10000 / 7ª geração):
+// LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
+// Torre 78 m · moonpool 14,0 × 7,9 m · BOP 18¾" 15.000 psi · DP3, 6 azimutais
+export const DECK_Y = 20;          // convés principal acima da linha d'água
+export const BOW_X = 114, STERN_X = -114, HALF_BEAM = 21;
+
+function hullGeometry() {
+  // Loft de seções: [x, meia-boca no convés, meia-boca no fundo, y do fundo]
+  const sections = [
+    [-114, 17.5, 13, -6], [-108, 20.4, 17, -11], [-92, 21, 19.5, -12],
+    [-50, 21, 20.2, -12], [0, 21, 20.2, -12], [50, 21, 20.2, -12],
+    [82, 20.6, 18.5, -11.6], [98, 18.5, 13.5, -9.5], [108, 13.5, 6.5, -5],
+    [114, 4.5, 1.2, 2], [115.5, .4, .2, 9],
+  ];
+  const ring = (s) => {
+    const [x, hb, hbb, yb] = s;
+    return [
+      [x, DECK_Y, -hb], [x, 8, -hb], [x, -2, -hb * .99], [x, yb + 2.5, -hbb],
+      [x, yb, -hbb * .55], [x, yb, hbb * .55], [x, yb + 2.5, hbb],
+      [x, -2, hb * .99], [x, 8, hb], [x, DECK_Y, hb],
+    ];
+  };
+  const rings = sections.map(ring);
+  const pos = [], col = [], idx = [];
+  const cTop = new THREE.Color(0x1b3a5c), cMid = new THREE.Color(0x10263e), cBot = new THREE.Color(0x7a2418);
+  rings.forEach((r) => r.forEach(([x, y, z]) => {
+    pos.push(x, y, z);
+    const c = y > 1.5 ? cTop : (y > -1 ? cMid : cBot);
+    col.push(c.r, c.g, c.b);
+  }));
+  const n = rings[0].length;
+  for (let i = 0; i < rings.length - 1; i++)
+    for (let j = 0; j < n - 1; j++) {
+      const a = i * n + j, b = a + n;
+      idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  // tampa do convés (leque simples entre as bordas)
+  const deckStart = pos.length / 3;
+  sections.forEach(([x, hb]) => { pos.push(x, DECK_Y, -hb, x, DECK_Y, hb); col.push(.24, .29, .32, .24, .29, .32); });
+  for (let i = 0; i < sections.length - 1; i++) {
+    const a = deckStart + i * 2;
+    idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx); geo.computeVertexNormals();
+  return geo;
+}
+
+function windowTexture(cols, rows, lit = .55) {
+  const c = document.createElement('canvas'); c.width = cols * 26; c.height = rows * 26;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#eef2f5'; ctx.fillRect(0, 0, c.width, c.height);
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+    ctx.fillStyle = Math.random() < lit ? '#ffe9b0' : '#16324a';
+    ctx.fillRect(i * 26 + 6, j * 26 + 6, 14, 13);
+  }
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export function buildShip(scene) {
+  const ship = new THREE.Group(); scene.add(ship);
+  const add = (obj, meta) => { ship.add(obj); if (meta) registerPart(obj, meta); return obj; };
+
+  // ---------- casco ----------
+  const hullMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .52, metalness: .35 });
+  const hull = new THREE.Mesh(hullGeometry(), hullMat);
+  hull.castShadow = true; hull.receiveShadow = true;
+  add(hull, {
+    id: 'hull', system: 'drilling', name: 'Casco — navio sonda DP3',
+    brief: 'Casco de navio sonda de 7ª geração, 228 × 42 m, com moonpool central e posicionamento dinâmico DP3 para lâmina d’água ultraprofunda.',
+    detail: '<p>Referência de classe: Samsung 10000 (ex.: Petrobras 10000) e Deepwater Aquila. O casco em forma de navio permite navegar entre locações a ~12 nós e manter posição só com propulsores, sem âncoras, em águas de até ~3.600 m.</p><p>Abaixo da linha d’água, tinta anti-incrustante vermelha; faixa de calado e marcas de proa/popa serão detalhadas numa próxima iteração.</p>',
+    material: 'Aço naval AH36/DH36 soldado, tinta epóxi + anti-incrustante',
+    dimensions: 'LOA 228 m · boca 42 m · pontal 19 m · calado ~12 m',
+    standard: 'ABS / DNV MODU · IMO MODU Code',
+  });
+
+  // bulbo de proa + nome no casco (placas)
+  add(sphere(2.6, M.hullRed, 113, -6, 0)).scale.set(2.2, 1, .8);
+  for (const s of [-1, 1]) {
+    const plate = box(34, 3.4, .3, M.white, 84, 15.5, s * 20.9);
+    add(plate);
+  }
+
+  // ---------- superestrutura / acomodações (proa) ----------
+  const accom = new THREE.Group();
+  const winMat = new THREE.MeshStandardMaterial({ map: windowTexture(22, 6), roughness: .55, metalness: .1 });
+  const block = box(34, 21, 36, winMat, 88, DECK_Y + 10.5, 0); accom.add(block);
+  accom.add(box(36, 1.2, 38, M.steelDark, 88, DECK_Y + 21.6, 0));
+  // ponte de comando com vidros inclinados
+  const bridge = box(12, 4.6, 40, M.white, 100, DECK_Y + 24.4, 0); accom.add(bridge);
+  const bridgeGlass = box(1.2, 3.2, 38, M.glass, 106.2, DECK_Y + 25, 0); accom.add(bridgeGlass);
+  for (const s of [-1, 1]) accom.add(box(11, 3.2, 1.2, M.glass, 100, DECK_Y + 25, s * 20.1));
+  // mastro, radares, antenas
+  accom.add(pipeBetween([94, DECK_Y + 22, 0], [94, DECK_Y + 40, 0], .28, M.steel));
+  accom.add(box(7, .35, 1.1, M.white, 94, DECK_Y + 36, 0));
+  const radar = box(5.4, .3, .8, M.white, 94, DECK_Y + 33.4, 0); accom.add(radar);
+  registry.animated.push((t) => { radar.rotation.y = t * 1.4; });
+  accom.add(sphere(2.1, M.white, 84, DECK_Y + 24.5, -12));   // radome VSAT
+  accom.add(sphere(1.6, M.white, 84, DECK_Y + 24, 12));
+  // chaminés / exaustão dos geradores
+  for (const z of [-9, -3, 3, 9]) {
+    accom.add(cyl(1.15, 1.3, 9, M.steelDark, 73, DECK_Y + 25, z));
+    accom.add(cyl(1.2, 1.2, 1.4, M.rubber, 73, DECK_Y + 29.6, z));
+  }
+  add(accom, {
+    id: 'accommodation', system: 'safety', name: 'Acomodações e ponte de comando',
+    brief: 'Bloco de acomodações para ~180 pessoas, ponte DP com visão de 360° e helideck na proa.',
+    detail: '<p>Seis conveses de cabines, refeitório, hospital, sala de controle DP e ponte de navegação. Fica na proa, o mais longe possível da área de perfuração e dos queimadores do flare, conforme zoneamento de áreas classificadas.</p>',
+    material: 'Aço com isolamento A-60, janelas de vidro temperado',
+    dimensions: '34 × 36 m, 6 conveses (~21 m de altura)',
+    standard: 'IMO MODU Code · SOLAS',
+  });
+
+  // helideck
+  const heli = new THREE.Group();
+  const heliDeck = cyl(13, 13, .8, M.steelDark, 104, DECK_Y + 15.5, 0, 8); heli.add(heliDeck);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(8.6, .28, 8, 48), M.yellow);
+  ring.rotation.x = Math.PI / 2; ring.position.set(104, DECK_Y + 16, 0); heli.add(ring);
+  heli.add(box(6.5, .25, 1.1, M.yellow, 104, DECK_Y + 16, 0));
+  heli.add(box(1.1, .25, 6.5, M.yellow, 104, DECK_Y + 16, 0));
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    heli.add(pipeBetween([104 + Math.cos(a) * 12.4, DECK_Y + 15.2, Math.sin(a) * 12.4],
+      [96 + Math.cos(a) * 6, DECK_Y + 6, Math.sin(a) * 9], .22, M.steelDark));
+  }
+  add(heli, {
+    id: 'helideck', system: 'safety', name: 'Helideck',
+    brief: 'Heliponto octogonal para helicópteros pesados (S-92/AW139), com rede de segurança e combate a incêndio por espuma.',
+    detail: '<p>Diâmetro útil ~26 m, capacidade ~12 t. Sistemas DIFFS de espuma, luzes de perímetro e círculo de toque pintados em amarelo.</p>',
+    material: 'Aço/alumínio antiderrapante, rede de aço inoxidável',
+    dimensions: 'Ø 26 m · 12 t',
+    standard: 'CAP 437 · IMO MODU Code',
+  });
+
+  // baleeiras (2 por bordo)
+  const boats = new THREE.Group();
+  for (const s of [-1, 1]) for (const x of [80, 94]) {
+    const boat = new THREE.Group();
+    const hullB = box(8.5, 2.6, 3.2, M.orange, 0, 0, 0); boat.add(hullB);
+    boat.add(box(7.6, 1.5, 2.7, M.orange, 0, 1.9, 0));
+    boat.add(box(7.7, .8, 2.8, M.glass, 0, 2.1, 0));
+    boat.position.set(x, DECK_Y + 13.5, s * 20.6);
+    boats.add(boat);
+    boats.add(pipeBetween([x - 3.6, DECK_Y + 17.5, s * 18.6], [x - 3.6, DECK_Y + 15.4, s * 20.6], .16, M.steelDark));
+    boats.add(pipeBetween([x + 3.6, DECK_Y + 17.5, s * 18.6], [x + 3.6, DECK_Y + 15.4, s * 20.6], .16, M.steelDark));
+  }
+  add(boats, {
+    id: 'lifeboats', system: 'safety', name: 'Baleeiras de queda livre / pescantes',
+    brief: 'Quatro baleeiras fechadas para evacuação total da tripulação, duas por bordo.',
+    detail: '<p>Capacidade típica de 70–90 pessoas cada, casco de fibra reforçada, motor diesel próprio e sistema de borrifo contra fogo.</p>',
+    material: 'Fibra de vidro reforçada (GRP), cor laranja internacional',
+    dimensions: '8,5 × 3,2 m cada',
+    standard: 'SOLAS LSA Code',
+  });
+
+  // ---------- torre de perfuração (derrick) ----------
+  const derrick = new THREE.Group();
+  const dx = 8, baseY = DECK_Y + 9, topY = DECK_Y + 78;
+  derrick.add(box(26, 9, 30, M.steelDark, dx, DECK_Y + 4.5, 0));            // subestrutura
+  derrick.add(box(20, 1.4, 22, M.deck, dx, baseY + .7, 0));                 // drill floor
+  derrick.add(lattice([dx - 7.5, baseY, -7.5], [dx - 3, topY, -3], 1.6, 1.2, M.steel, 10));
+  derrick.add(lattice([dx + 7.5, baseY, -7.5], [dx + 3, topY, -3], 1.6, 1.2, M.steel, 10));
+  derrick.add(lattice([dx - 7.5, baseY, 7.5], [dx - 3, topY, 3], 1.6, 1.2, M.steel, 10));
+  derrick.add(lattice([dx + 7.5, baseY, 7.5], [dx + 3, topY, 3], 1.6, 1.2, M.steel, 10));
+  for (let i = 0; i <= 6; i++) {
+    const t = i / 6, y = baseY + (topY - baseY) * t, w = 7.5 - 4.5 * t;
+    derrick.add(pipeBetween([dx - w, y, -w], [dx + w, y, -w], .12, M.steel));
+    derrick.add(pipeBetween([dx - w, y, w], [dx + w, y, w], .12, M.steel));
+    derrick.add(pipeBetween([dx - w, y, -w], [dx - w, y, w], .12, M.steel));
+    derrick.add(pipeBetween([dx + w, y, -w], [dx + w, y, w], .12, M.steel));
+    if (i < 6) {
+      const y2 = baseY + (topY - baseY) * ((i + 1) / 6), w2 = 7.5 - 4.5 * ((i + 1) / 6);
+      derrick.add(pipeBetween([dx - w, y, -w], [dx + w2, y2, -w2], .08, M.steel));
+      derrick.add(pipeBetween([dx + w, y, w], [dx - w2, y2, w2], .08, M.steel));
+      derrick.add(pipeBetween([dx - w, y, w], [dx - w2, y2, -w2], .08, M.steel));
+      derrick.add(pipeBetween([dx + w, y, -w], [dx + w2, y2, w2], .08, M.steel));
+    }
+  }
+  derrick.add(box(9, 4.5, 9, M.blue, dx, topY + 2.2, 0));                   // crown block / topo
+  const topDrive = box(3.4, 6.5, 3.4, M.yellow, dx, baseY + 34, 0); derrick.add(topDrive);
+  registry.animated.push((t) => { topDrive.position.y = baseY + 34 + Math.sin(t * .22) * 7; });
+  derrick.add(pipeBetween([dx, topY, 0], [dx, baseY + 2, 0], .32, M.steelDark)); // coluna de perfuração
+  // cabine do sondador + drawworks
+  derrick.add(box(7, 4, 6, M.white, dx + 13.5, baseY + 2, 9));
+  derrick.add(box(7.2, 1.8, 6.2, M.glass, dx + 13.5, baseY + 3.2, 9));
+  derrick.add(box(10, 5, 7, M.blue, dx - 15, baseY + 2.5, -6));
+  add(derrick, {
+    id: 'derrick', system: 'drilling', name: 'Torre de perfuração (derrick)',
+    brief: 'Torre treliçada de 78 m sobre o moonpool, com top drive e capacidade para stands triplos de tubo.',
+    detail: '<p>Altura de referência: 78,4 m (Deepwater Aquila). Sustenta o top drive, o bloco viajante e a coluna de perfuração/riser com compensação de movimentos (heave compensation).</p><p>Detalhamento completo (drawworks, iron roughneck, pipe handler, fingerboard) vem na iteração do sistema de perfuração.</p>',
+    material: 'Aço estrutural de alta resistência, galvanizado/pintado',
+    dimensions: '78 m de altura · base 15 × 15 m · gancho ~1.250 t',
+    standard: 'API Spec 4F · ABS Drilling Systems',
+  });
+  ship.add(label('Torre de perfuração · 78 m', [dx, topY + 9, 0], '#00e5ff'));
+
+  // moonpool (abertura escura no convés sob a torre)
+  const moon = box(15, 1.2, 9, M.rubber, dx, DECK_Y + .4, 0);
+  add(moon, {
+    id: 'moonpool', system: 'drilling', name: 'Moonpool',
+    brief: 'Abertura de 14,0 × 7,9 m no casco por onde descem riser, BOP e equipamentos submarinos.',
+    detail: '<p>É o “poço” do navio: conecta o drill floor ao mar. Por ele passam o riser marinho, o conjunto do BOP de 18¾″/15.000 psi e ferramentas, com tensionadores que compensam o balanço.</p>',
+    material: 'Aço naval com revestimento e guias de riser',
+    dimensions: '14,0 × 7,9 m',
+    standard: 'ABS / DNV MODU',
+  });
+
+  // ---------- convés de popa: risers, tubos, contêineres ----------
+  const aft = new THREE.Group();
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) {
+    const riser = cyl(.62, .62, 26, i % 2 ? M.pipeYellow : M.pipe, -58, DECK_Y + 1.1 + j * 1.28, -13 + i * 1.45, 14);
+    riser.rotation.z = Math.PI / 2; aft.add(riser);
+  }
+  aft.add(box(28, .7, 9, M.steelDark, -58, DECK_Y + .35, -10));
+  for (let i = 0; i < 14; i++) {
+    const pipe = cyl(.17, .17, 15, M.steelDark, -88, DECK_Y + .8 + Math.floor(i / 7) * .38, 6 + (i % 7) * .42, 10);
+    pipe.rotation.z = Math.PI / 2; aft.add(pipe);
+  }
+  const contColors = [0x1565c0, 0x2e7d32, 0xb3271e, 0xef6c00, 0x455a64];
+  [[-92, -12], [-92, -5], [-80, -13], [-104, 8], [-92, 13], [-40, 15], [-40, -16]].forEach(([x, z], i) => {
+    const mat = new THREE.MeshStandardMaterial({ color: contColors[i % contColors.length], roughness: .6, metalness: .3 });
+    aft.add(box(12.2, 2.9, 2.9, mat, x, DECK_Y + 1.45 + (i === 2 ? 2.9 : 0), z));
+  });
+  // tanques de lama / silos a ré da torre
+  for (const z of [-13, -7, 13]) {
+    aft.add(cyl(3.1, 3.1, 11, M.white, -24, DECK_Y + 5.5, z, 24));
+    aft.add(sphere(3.1, M.white, -24, DECK_Y + 11, z)).children;
+  }
+  add(aft, {
+    id: 'pipe-deck', system: 'drilling', name: 'Convés de tubos e risers',
+    brief: 'Área de estocagem de risers marinhos, tubos de perfuração, revestimentos e contêineres de carga.',
+    detail: '<p>Risers de 21″ empilhados em berços, tubos em racks e guindastes de convés movimentando cargas entre o navio e embarcações de apoio (PSV).</p>',
+    material: 'Aço carbono / risers com flutuadores de espuma sintática',
+    dimensions: 'Riser Ø 21″ (533 mm), juntas de ~27 m',
+    standard: 'API RP 16Q · DNV-OS-F201',
+  });
+
+  // guindastes de pedestal (2)
+  const cranes = new THREE.Group();
+  for (const [x, s, ang] of [[-38, 1, .5], [38, -1, -.7]]) {
+    cranes.add(cyl(2.6, 3.2, 16, M.yellow, x, DECK_Y + 8, s * 17, 18));
+    cranes.add(box(6, 4.5, 5, M.yellow, x, DECK_Y + 18, s * 17));
+    const tip = [x + Math.cos(ang) * 34, DECK_Y + 40, s * 17 + Math.sin(ang) * 20 * s];
+    cranes.add(lattice([x, DECK_Y + 20, s * 17], tip, 2.6, 1.1, M.yellow, 7));
+    cranes.add(pipeBetween(tip, [tip[0], DECK_Y + 14, tip[2]], .06, M.steelDark));
+    cranes.add(box(1.4, 1.8, 1.4, M.steelDark, tip[0], DECK_Y + 13, tip[2]));
+  }
+  add(cranes, {
+    id: 'cranes', system: 'drilling', name: 'Guindastes de pedestal',
+    brief: 'Dois guindastes offshore para movimentação de cargas, risers e equipamentos submarinos.',
+    detail: '<p>Capacidade típica de 85–100 t com compensação de heave para içamentos submarinos.</p>',
+    material: 'Aço estrutural, cabos de aço galvanizado',
+    dimensions: 'Lança ~45 m · 85–100 t',
+    standard: 'API Spec 2C · EN 13852',
+  });
+
+  // ---------- propulsores azimutais DP (sob o casco) ----------
+  const thrusters = new THREE.Group();
+  const props = [];
+  for (const x of [-88, -30, 34, 88]) for (const s of [-1, 1]) {
+    if (Math.abs(x) === 30 || x === 34) { if (s < 0) continue; } // 6 no total
+    const t = new THREE.Group();
+    t.add(cyl(1.5, 1.9, 6, M.steelDark, 0, -3, 0, 16));
+    const pod = sphere(2.5, M.blue, 0, -7.5, 0); pod.scale.set(1.7, .95, .95); t.add(pod);
+    const prop = new THREE.Group();
+    for (let i = 0; i < 4; i++) {
+      const blade = box(.16, 4.6, 1.15, M.copper, 0, 0, 0);
+      blade.rotation.x = (i / 4) * Math.PI; blade.rotation.y = .5;
+      prop.add(blade);
+    }
+    prop.position.set(-4.4, -7.5, 0); t.add(prop); props.push(prop);
+    t.position.set(x, -10, s * 13);
+    thrusters.add(t);
+  }
+  registry.animated.push((time, dt) => props.forEach((p, i) => { p.rotation.x += dt * (2.2 + (i % 3) * .7); }));
+  add(thrusters, {
+    id: 'thrusters', system: 'dp', name: 'Propulsores azimutais DP3',
+    brief: 'Seis propulsores azimutais retráteis/fixos que mantêm o navio sobre o poço sem âncoras, com redundância tripla.',
+    detail: '<p>O sistema DP3 compara GPS/DGPS, sensores acústicos e giroscópios e comanda os propulsores para manter posição dentro de poucos metros, mesmo com uma falha completa de uma praça de máquinas.</p><p>Detalhamento (referências, sensores, lógica de controle) na iteração do sistema DP.</p>',
+    material: 'Aço, hélices de bronze-níquel-alumínio',
+    dimensions: '6 × ~4.500 kW · hélice Ø ~4,6 m',
+    standard: 'IMO MSC/Circ.645 · DNV DP3 (DYNPOS-AUTRO)',
+  });
+  ship.add(label('Propulsores DP3', [-88, -24, 13], '#ff2fd6'));
+
+  // ---------- ancoragem auxiliar (proa/popa) ----------
+  const mooring = new THREE.Group();
+  for (const [x, s] of [[104, -1], [104, 1], [-106, -1], [-106, 1]]) {
+    mooring.add(cyl(1.7, 1.7, 2.6, M.steelDark, x, DECK_Y + 1.3, s * 14, 18));
+    mooring.add(box(4.6, 2.2, 3.4, M.blue, x - Math.sign(x) * 5, DECK_Y + 1.1, s * 14));
+    const anchor = box(.7, 3.6, 2.6, M.rubber, x + Math.sign(x) * 4, DECK_Y - 5, s * 19.5);
+    mooring.add(anchor);
+  }
+  add(mooring, {
+    id: 'mooring', system: 'mooring', name: 'Ancoragem e amarração auxiliar',
+    brief: 'Guinchos, cabeços e âncoras de emergência/porto. Em operação ultraprofunda quem segura o navio é o DP, não a âncora.',
+    detail: '<p>Navios sonda modernos quase não ancoram em lâmina d’água profunda: usam DP3. O sistema de ancoragem serve para porto, emergência e águas rasas, além de amarração a cais e a embarcações de apoio.</p>',
+    material: 'Aço fundido, amarras de aço grau R3/R4',
+    dimensions: 'Âncoras ~12–15 t · guinchos de amarração',
+    standard: 'ABS / DNV Mooring · OCIMF MEG',
+  });
+
+  // guarda-corpos do convés principal
+  const rails = new THREE.Group();
+  for (const s of [-1, 1]) {
+    rails.add(railing([-108, DECK_Y, s * 20.4], [66, DECK_Y, s * 20.4]));
+    rails.add(railing([66, DECK_Y, s * 20.4], [104, DECK_Y, s * 14]));
+  }
+  ship.add(rails);
+
+  // ---------- tripulação e vida marinha ----------
+  const life = new THREE.Group(); life.name = 'life';
+  const crewSpots = [
+    [30, DECK_Y, 12, 1], [26, DECK_Y, -14, -1], [-46, DECK_Y, 8, 2.4], [-70, DECK_Y, -6, .4],
+    [58, DECK_Y, 16, 3], [8, DECK_Y + 10.4, 8, -.6], [14, DECK_Y + 10.4, -7, 1.8], [-20, DECK_Y, 16, 2.9],
+    [96, DECK_Y + 22.2, 6, 0], [-100, DECK_Y, 0, 1.2],
+  ];
+  crewSpots.forEach(([x, y, z, r], i) => life.add(person(x, y, z, r, [0xff6a00, 0x1565c0, 0xd8ff3d][i % 3])));
+  const fishes = [];
+  for (let i = 0; i < 26; i++) {
+    const f = fish(.7 + Math.random() * 1.1);
+    f.userData = { r: 55 + Math.random() * 90, h: -6 - Math.random() * 26, sp: .02 + Math.random() * .035, ph: Math.random() * 9 };
+    fishes.push(f); life.add(f);
+  }
+  registry.animated.push((t) => fishes.forEach((f) => {
+    const u = f.userData, a = t * u.sp + u.ph;
+    f.position.set(Math.cos(a) * u.r, u.h + Math.sin(t * .7 + u.ph) * 1.6, Math.sin(a) * u.r);
+    f.rotation.y = -a; f.rotation.z = Math.sin(t * 3 + u.ph) * .12;
+  }));
+  ship.add(life);
+  registry.lifeGroup = life;
+
+  return ship;
+}

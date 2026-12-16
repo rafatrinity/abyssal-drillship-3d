@@ -1,0 +1,345 @@
+import * as THREE from 'three';
+import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, actuator, horizontalVessel, verticalVessel, lattice, railing, label } from '../builders.js';
+import { registerPart, registry } from '../catalog.js';
+import { DECK_Y } from '../ship.js';
+
+// =====================================================================
+// SISTEMA DE FLARE / QUEIMA — teste de poço (well test) em drillship
+// Fluxo: poço/riser → choke manifold → ESD → separador de teste →
+//        scrubber/KO drum → selo líquido → header → boom → queimador
+//        (pilotos 24h + ignição) com cortina d'água/deluge de proteção.
+// Referências: API 521/537, BP GIS 22-201, práticas Expro/SLB de well
+// testing, datasheets de drillships de 7ª geração. Valores típicos,
+// marcados como tal na interface — navio fictício, engenharia plausível.
+// =====================================================================
+
+const Y = DECK_Y;                 // convés principal
+const TEST_X = -14;               // área de teste a ré da torre, boreste
+const state = { flames: [], pilots: [], curtains: [], lights: [], smoke: null };
+
+function meta(id, name, brief, detail, material, dimensions, standard = 'API 521 / API 537 · ABS Drilling Systems') {
+  return { id, system: 'flare', name, brief, detail, material, dimensions, standard };
+}
+
+export function buildFlare(scene) {
+  const g = new THREE.Group(); scene.add(g);
+  const add = (obj, m) => { g.add(obj); if (m) registerPart(obj, m); return obj; };
+
+  // ---------- 1. Linha de fluxo do poço (flowline) ----------
+  const flowline = new THREE.Group();
+  flowline.add(tubePath([[8, Y + 10.5, 4], [2, Y + 10.5, 9], [-4, Y + 9, 13], [-9, Y + 6.5, 15.5], [TEST_X + 2, Y + 5.2, 16]], .30, M.pipe));
+  flowline.add(tubePath([[8, Y + 10.5, -4], [2, Y + 10, -10], [-6, Y + 8, -14.5], [TEST_X + 2, Y + 5.2, -16]], .30, M.pipe));
+  for (const s of [-1, 1]) {
+    const f = flange(.48); f.position.set(-4, Y + 9, s * 13.2); f.rotation.x = Math.PI / 2.6 * s; flowline.add(f);
+    flowline.add(box(1.4, 5.4, 1.4, M.steelDark, -4, Y + 2.7, s * 13.6));   // suporte
+  }
+  add(flowline, meta('flowline', 'Linha de fluxo do poço (flowline)',
+    'Tubulação de alta pressão que traz o fluido do poço (óleo, gás e água) do riser/BOP até a área de teste.',
+    '<p>Durante um teste de formação (DST/well test), o poço produz de forma controlada para a superfície. A flowline é a primeira tubulação de processo: pressão de trabalho de até 15.000 psi, com flanges API e suportes que absorvem vibração e expansão térmica.</p><p>Há linhas para os dois bordos, permitindo testar e queimar a favor do vento, longe das acomodações.</p>',
+    'Aço carbono forjado / liga de alta resistência, flanges API 6A',
+    'Ø 4″–6″ (114–168 mm) · 10.000–15.000 psi'));
+
+  // ---------- 2. Choke manifold + ESD ----------
+  const choke = new THREE.Group();
+  choke.position.set(TEST_X, Y, 16);
+  choke.add(box(7.5, .5, 4.6, M.steelDark, 0, .25, 0));                    // skid
+  for (const dx of [-2.4, 0, 2.4]) {
+    choke.add(pipeBetween([dx, .5, -1.4], [dx, 3.4, -1.4], .24, M.pipe));
+    choke.add(pipeBetween([dx, 3.4, -1.4], [dx, 3.4, 1.2], .24, M.pipe));
+    const v = valve(.34); v.position.set(dx, 2.1, -1.4); choke.add(v);
+    choke.add(cyl(.5, .5, 1.5, M.blue, dx, 4.4, .4));                      // choke ajustável
+    choke.add(box(.9, .9, .5, M.steelDark, dx, 5.5, .4));                  // atuador do choke
+  }
+  choke.add(pipeBetween([-3.4, 3.4, 1.2], [3.4, 3.4, 1.2], .3, M.pipe));    // header comum
+  const esdValve = valve(.5, M.pipeYellow); esdValve.position.set(3.4, 3.4, 1.2); choke.add(esdValve);
+  const esdAct = actuator(.62); esdAct.position.set(3.4, 4.1, 1.2); choke.add(esdAct);
+  choke.add(box(1.6, 2.2, .7, M.yellow, -3.9, 1.6, 1.6));                  // painel ESD local
+  choke.add(sphere(.14, new THREE.MeshStandardMaterial({ color: 0xff2222, emissive: 0xaa0000 }), -3.9, 2.5, 1.98));
+  add(choke, meta('choke-esd', 'Choke manifold e válvula ESD',
+    'Conjunto de válvulas e chokes ajustáveis que controla a vazão/pressão do teste; a ESD fecha tudo em emergência em segundos.',
+    '<p>O choke é uma restrição ajustável: abrindo e fechando, o engenheiro de teste controla a vazão do poço e mede pressão × vazão para estimar a produtividade do reservatório.</p><p>A válvula ESD (Emergency Shutdown), com atuador pneumático e acumuladores, isola o poço automaticamente em caso de fogo, gás detectado ou comando da sala de controle — fechamento típico em menos de 30 s.</p>',
+    'Corpo forjado API 6A, internos de carboneto de tungstênio (erosão)',
+    'Ø 4″ · 15.000 psi · skid 7,5 × 4,6 m'));
+  g.add(label('Choke + ESD', [TEST_X, Y + 8.6, 16], '#ff7a1a'));
+
+  // ---------- 3. Separador de teste (trifásico) ----------
+  const sep = new THREE.Group(); sep.position.set(TEST_X - 13, Y + 3.4, 15);
+  sep.add(horizontalVessel(11, 1.9, M.white));
+  sep.add(tubePath([[5.5, 1.6, 0], [8.5, 2.4, .8], [11, 1.8, 1]], .3, M.pipe));   // entrada
+  sep.add(cyl(.34, .34, 2.6, M.pipe, 3.2, 3.1, 0));                               // saída de gás
+  const pcv = valve(.42, M.blue); pcv.position.set(3.2, 4.6, 0); sep.add(pcv);
+  sep.add(cyl(.2, .2, 2.2, M.pipe, -3.4, -2.6, .8));                              // saída de óleo
+  sep.add(cyl(.18, .18, 2.2, M.pipe, -4.6, -2.6, -.8));                           // saída de água
+  for (const dx of [-4.4, 0, 4.4]) {                                              // visores de nível
+    sep.add(cyl(.09, .09, 2.6, M.glass, dx, 0, 2.05, 10));
+    sep.add(box(.3, .3, .3, M.steelDark, dx, 1.35, 2.05));
+    sep.add(box(.3, .3, .3, M.steelDark, dx, -1.35, 2.05));
+  }
+  sep.add(box(2.2, 1.6, .6, M.steelDark, 0, .4, 2.3));                            // painel de instrumentos
+  add(sep, meta('test-separator', 'Separador de teste trifásico',
+    'Vaso de pressão que separa o fluido do poço em gás, óleo e água para medição durante o teste.',
+    '<p>Por gravidade e tempo de residência, o gás sai pelo topo (e segue para o flare), o óleo pelo meio e a água pelo fundo. Medidores em cada saída quantificam a produção do poço — é o coração da medição do teste.</p><p>Internos: defletor de entrada, chicanas, extrator de névoa (demister) e vertedouro de óleo.</p>',
+    'Aço carbono SA-516 Gr.70, internos em inox 316L',
+    'Ø 3,8 m × 11 m · ~1.440 psi (99 bar) típico',
+    'ASME VIII Div.1 · API 12J'));
+  g.add(label('Separador de teste', [TEST_X - 13, Y + 10.6, 15], '#ff7a1a'));
+
+  // tubulação separador -> scrubber (gás) e óleo -> tanque/queimador
+  const gasLine = new THREE.Group();
+  gasLine.add(tubePath([[TEST_X - 9.8, Y + 8, 15], [TEST_X - 16, Y + 9.4, 15.6], [TEST_X - 22, Y + 9.4, 15.8], [TEST_X - 25.5, Y + 8.2, 15.8]], .34, M.pipeYellow));
+  gasLine.add(tubePath([[TEST_X - 16.4, Y + 1.2, 15.8], [TEST_X - 20, Y + 1, 17.6], [TEST_X - 27, Y + 1, 18.2]], .22, M.pipeRed));
+  add(gasLine, meta('gas-line', 'Linha de gás do separador',
+    'Leva o gás separado (amarelo) ao scrubber/KO drum e o óleo (vermelho) ao tanque de teste ou ao queimador de óleo.',
+    '<p>Código de cores de tubulação offshore: amarelo para gás combustível/flare, vermelho para hidrocarboneto líquido. A linha de gás é dimensionada para a vazão máxima do teste sem arrastar líquido.</p>',
+    'Aço carbono ASTM A106 Gr.B, pintura epóxi',
+    'Ø 8″–12″ (gás) · Ø 4″–6″ (óleo)'));
+
+  // ---------- 4. Scrubber / KO drum ----------
+  const ko = new THREE.Group(); ko.position.set(TEST_X - 27, Y, 15.8);
+  ko.add(verticalVessel(10.5, 1.85, M.white));
+  ko.add(tubePath([[0, 12.2, 0], [2.5, 13.4, 1.5], [6, 13.2, 3.2]], .4, M.pipeYellow));
+  const koValve = valve(.45); koValve.position.set(1.8, .9, 2.1); ko.add(koValve);
+  ko.add(cyl(.16, .16, 3.4, M.pipe, 0, .4, 2.4));                                 // dreno
+  add(ko, meta('ko-drum', 'Scrubber / KO drum (vaso knockout)',
+    'Vaso vertical que retira as últimas gotas de líquido do gás antes do queimador, protegendo a chama e o convés.',
+    '<p>Líquido arrastado para o flare apaga a chama, gera fumaça e pode “chover” óleo queimando sobre o navio. O KO drum desacelera o gás, condensa e coleta esse líquido no fundo, com demister no topo e dreno automático por nível.</p><p>É item obrigatório do sistema de flare em qualquer instalação offshore.</p>',
+    'Aço carbono SA-516, demister em malha de inox 316L',
+    'Ø 3,7 m × 10,5 m de altura'));
+  g.add(label('KO drum / scrubber', [TEST_X - 27, Y + 15.4, 15.8], '#ff7a1a'));
+
+  // ---------- 5. Selo líquido + header do flare ----------
+  const seal = new THREE.Group(); seal.position.set(TEST_X - 33, Y, 16.5);
+  seal.add(verticalVessel(6.5, 1.35, M.blue));
+  seal.add(tubePath([[2.6, 7.6, 0], [6, 9.8, .5], [9.5, 10.6, 1]], .42, M.pipeYellow));
+  add(seal, meta('liquid-seal', 'Selo líquido (liquid seal drum)',
+    'Barreira de líquido que impede o retorno de chama (flashback) e a entrada de ar no header do flare.',
+    '<p>Um nível controlado de líquido forma um “sifão” industrial: o gás borbulha e passa, mas a chama não consegue voltar pela tubulação nem o ar entrar e formar mistura explosiva dentro do header. Junto com a purga contínua de gás inerte/combustível, mantém o sistema seguro 24h.</p>',
+    'Aço carbono, nível com controle automático',
+    'Ø 2,7 m × 6,5 m'));
+
+  const header = new THREE.Group();
+  // header principal ao longo do bordo, do selo até a base dos booms
+  header.add(tubePath([
+    [TEST_X - 33, Y + 8.6, 17.5], [TEST_X - 24, Y + 10.8, 18.6], [TEST_X - 8, Y + 11.2, 19],
+    [2, Y + 11.2, 19.2], [16, Y + 11.6, 19.4], [24, Y + 12.4, 19.6],
+  ], .46, M.pipeYellow, 96));
+  for (const x of [-38, -26, -14, -2, 10, 20]) {
+    header.add(box(1.1, 11.2, 1.1, M.steelDark, x, Y + 5.6, 19.1));               // suportes
+    header.add(box(2.2, .5, 2.2, M.steelDark, x, Y + .25, 19.1));
+  }
+  // ramal para o boom de bombordo (cruza sob o drill floor)
+  header.add(tubePath([[16, Y + 11.6, 19.4], [20, Y + 10.4, 8], [22, Y + 10.4, -8], [24, Y + 12.4, -19.6]], .4, M.pipeYellow, 64));
+  add(header, meta('flare-header', 'Header do flare',
+    'Tubulação principal (amarela) que coleta o gás e o leva aos queimadores dos dois bordos.',
+    '<p>Dimensionado para a maior vazão de alívio/teste sem contrapressão excessiva, com inclinação para drenar líquidos de volta ao KO drum e sem “bolsões” onde líquido possa acumular. Suportes deslizantes absorvem a expansão térmica.</p>',
+    'Aço carbono A106 Gr.B, pintura amarela de identificação',
+    'Ø 18″–24″ (457–610 mm) típico · ~70 m de rota'));
+  g.add(label('Header do flare', [-8, Y + 14.6, 19.2], '#ff7a1a'));
+
+  // ---------- 6. Booms + queimadores (boreste e bombordo) ----------
+  const boomTips = [];
+  for (const s of [1, -1]) {
+    const sideName = s > 0 ? 'boreste' : 'bombordo';
+    const boom = new THREE.Group();
+    const base = [24, Y + 12.4, s * 19.6];
+    const tip = [30, Y + 24, s * 58];
+    boom.add(box(6, 12.4, 6, M.steelDark, 24, Y + 6.2, s * 19.6));                // pedestal
+    boom.add(lattice(base, tip, 3.6, 1.5, M.steel, 9));                            // treliça
+    boom.add(pipeBetween([24, Y + 19, s * 19.6], [28.5, Y + 22.6, s * 47], .09, M.steelDark)); // tirantes
+    boom.add(pipeBetween([20, Y + 12.4, s * 19.6], [28.5, Y + 22.6, s * 47], .09, M.steelDark));
+    // tubo de gás sobre a treliça
+    boom.add(tubePath([[24, Y + 13.4, s * 19.6], [26.5, Y + 18.6, s * 38], [29.4, Y + 23.2, s * 55], tip], .42, M.pipeYellow, 48));
+    // linha de óleo do queimador + linha de água de atomização
+    boom.add(tubePath([[23, Y + 12.8, s * 19], [26, Y + 17.8, s * 38], [29, Y + 22.4, s * 54.5]], .17, M.pipeRed, 40));
+    boom.add(tubePath([[25, Y + 12.8, s * 20.2], [27, Y + 18, s * 38], [29.8, Y + 22.6, s * 54.5]], .15, M.blue, 40));
+    // passarela de manutenção + guarda-corpo
+    boom.add(pipeBetween([25.8, Y + 14.6, s * 20], [30.8, Y + 25, s * 56], .07, M.yellow));
+    add(boom, meta(`flare-boom-${sideName}`, `Boom do queimador — ${sideName}`,
+      `Lança treliçada de ~40 m que projeta o queimador para fora do casco, afastando chama e radiação do navio.`,
+      `<p>O comprimento do boom é definido pelo cálculo de radiação térmica (API 521): na vazão máxima, o fluxo de calor no convés e nas acomodações deve ficar abaixo dos limites para pessoas e equipamentos. Por isso há um boom em cada bordo — queima-se sempre a sotavento.</p><p>Sobre a treliça correm três linhas: gás (amarela), óleo do queimador (vermelha) e água de atomização/cortina (azul).</p>`,
+      'Treliça de aço estrutural, tubulações de aço carbono/inox',
+      'Comprimento ~40 m · ponta a ~44 m sobre o mar'));
+    g.add(label(`Boom ${sideName}`, [28, Y + 28.5, s * 46], '#ff7a1a'));
+
+    // queimador (tip) + pilotos
+    const burner = new THREE.Group(); burner.position.set(tip[0], tip[1], tip[2]);
+    const tipBody = cyl(.62, .85, 3.6, M.inconel, 0, 1.2, 0, 20);
+    tipBody.rotation.x = s * .5; burner.add(tipBody);
+    const coanda = cyl(1.05, .62, 1.5, M.inconel, 0, 3.1, s * .9, 20);            // bocal Coanda
+    coanda.rotation.x = s * .5; burner.add(coanda);
+    for (let i = 0; i < 3; i++) {                                                  // 3 pilotos 24h
+      const a = (i / 3) * Math.PI * 2;
+      const px = Math.cos(a) * 1.15, pz = Math.sin(a) * 1.15;
+      burner.add(pipeBetween([px, -.6, pz], [px, 2.9, pz + s * .7], .09, M.copper));
+      const pilotFlame = sphere(.3, new THREE.MeshBasicMaterial({ color: 0x66ccff, transparent: true, opacity: .9 }), px, 3.25, pz + s * .78);
+      pilotFlame.scale.set(.7, 1.7, .7);
+      burner.add(pilotFlame); state.pilots.push(pilotFlame);
+      burner.add(cyl(.07, .07, 1.1, M.steelDark, px * 1.25, 2.6, pz * 1.25 + s * .6, 8)); // sensor UV/IR
+    }
+    burner.add(box(1.5, 2.1, .8, M.yellow, -1.8, -.4, 0));                         // painel de ignição
+    add(burner, meta(`flare-tip-${sideName}`, `Queimador (flare tip) — ${sideName}`,
+      'Ponta do queimador em Inconel com 3 pilotos acesos 24h, sensores UV/IR e ignição automática.',
+      '<p>Os pilotos queimam gás combustível continuamente — são o “fósforo permanente” que acende o gás do teste instantaneamente. Sensores ultravioleta/infravermelho confirmam a chama e reacendem automaticamente se um piloto apagar.</p><p>O bocal tipo Coanda usa o efeito de arraste de ar para queima sem fumaça; água atomizada ajuda a queimar o óleo do teste com mínima emissão.</p>',
+      'Inconel 625/800H (resiste a >1.000 °C e corrosão), pilotos em inox 316',
+      'Ø ~1,2 m · 3 pilotos · chama de até ~25 m na vazão máxima',
+      'API 537 · BP GIS 22-201'));
+    boomTips.push({ pos: new THREE.Vector3(tip[0], tip[1] + 3.6, tip[2] + s * 1.2), side: s });
+
+    // cortina d'água / deluge na base do boom e no bordo
+    const curtain = new THREE.Group();
+    const nozzles = [];
+    for (let i = 0; i <= 10; i++) {
+      const x = 12 + i * 2.6;
+      curtain.add(pipeBetween([x, Y + 15.5, s * 20.6], [x, Y + 15.5, s * 21.4], .07, M.blue));
+      nozzles.push(new THREE.Vector3(x, Y + 15.4, s * 21.5));
+    }
+    curtain.add(pipeBetween([11, Y + 15.5, s * 20.6], [39, Y + 15.5, s * 20.6], .16, M.blue));
+    curtain.add(tubePath([[11, Y + 15.5, s * 20.6], [8, Y + 8, s * 19.8], [8, Y + 1.2, s * 18.6]], .2, M.blue));
+    const delugeValve = valve(.4, M.pipeRed); delugeValve.position.set(8, Y + 1.6, s * 18.6); curtain.add(delugeValve);
+    // jatos de água (cone translúcido animado)
+    const sprayMat = new THREE.MeshBasicMaterial({ color: 0x9fdcff, transparent: true, opacity: .16, depthWrite: false });
+    nozzles.forEach((p) => {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(1.7, 13, 10, 1, true), sprayMat);
+      cone.position.set(p.x, p.y - 5.4, p.z + s * 3.4);
+      cone.rotation.x = s * 2.75;
+      curtain.add(cone); state.curtains.push(cone);
+    });
+    add(curtain, meta(`water-curtain-${sideName}`, `Cortina d’água / deluge — ${sideName}`,
+      'Anel de bicos que cria uma cortina de água do mar entre a chama e o navio, absorvendo radiação térmica.',
+      '<p>Durante a queima, bombas de incêndio alimentam os bicos e a “parede” de água protege o costado, equipamentos e a tripulação do calor radiante. O mesmo sistema faz o resfriamento (deluge) da área de teste em caso de incêndio.</p>',
+      'Tubulação em Cu-Ni/inox, bicos de bronze',
+      '11 bicos por bordo · vazão típica 300–600 m³/h',
+      'NFPA 15 · IMO MODU Code'));
+  }
+
+  // ---------- painel de ignição/controle + cabos ----------
+  const panel = new THREE.Group(); panel.position.set(19, Y, 15.5);
+  panel.add(box(3.4, 2.6, 1, M.steelDark, 0, 1.7, 0));
+  panel.add(box(3, 1.7, .12, M.glass, 0, 1.95, .55));
+  for (let i = 0; i < 5; i++)
+    panel.add(sphere(.09, new THREE.MeshStandardMaterial({ color: i ? 0x22ff88 : 0xffaa00, emissive: i ? 0x0a6622 : 0x664400 }), -1.2 + i * .6, 1.05, .56));
+  panel.add(tubePath([[0, .5, 0], [3, .3, 2.5], [5, 2.5, 4.2], [5, 11, 4.2]], .09, M.rubber));   // cabo de comando
+  panel.add(tubePath([[.8, .5, 0], [-8, .3, 1.5], [-24, .3, 1.8], [-40, 1.2, 1.2]], .07, M.rubber)); // cabo p/ área de teste
+  add(panel, meta('ignition-panel', 'Painel de ignição e controle do flare',
+    'Comanda pilotos, ignição, válvulas do queimador e monitora chama, pressão e radiação.',
+    '<p>Daqui (e da sala de controle) o operador acende/apaga pilotos, abre o gás do teste, acompanha sensores UV/IR e alarmes de radiação térmica. Cabos de comando e instrumentação correm em bandejas até a área de teste e os booms.</p>',
+    'Gabinete inox 316L IP66, cabos armados offshore',
+    '3,4 × 2,6 m'));
+  g.add(label('Painel de ignição', [19, Y + 5.6, 15.5], '#ff7a1a'));
+
+  // ---------- tanque de drenos / óleo de teste ----------
+  const drain = new THREE.Group(); drain.position.set(TEST_X - 30, Y, 8);
+  drain.add(horizontalVessel(8, 1.6, M.blue));
+  drain.position.y = Y + 2.9;
+  add(drain, meta('drain-tank', 'Tanque de drenos e óleo de teste',
+    'Recebe líquidos drenados do KO drum, do selo e do separador para transferência ou queima controlada.',
+    '<p>Fecha o balanço de líquidos do teste: nada é descartado ao mar. O óleo coletado pode ser transferido para um navio aliviador ou queimado no queimador de óleo do boom com atomização por água.</p>',
+    'Aço carbono com revestimento interno',
+    'Ø 3,2 m × 8 m'));
+
+  // guarda-corpo da área de teste
+  const rails = new THREE.Group();
+  rails.add(railing([-52, Y, 19.8], [4, Y, 19.8], M.yellow));
+  rails.add(railing([-52, Y, 10.5], [-52, Y, 19.8], M.yellow));
+  g.add(rails);
+
+  // ---------- chama principal (shader simples + partículas) ----------
+  const flameGroup = new THREE.Group(); g.add(flameGroup);
+  const flameMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: { uTime: { value: 0 }, uFlow: { value: .65 } },
+    vertexShader: `
+      uniform float uTime; uniform float uFlow; varying vec2 vUv; varying float vY;
+      void main(){ vUv=uv; vec3 p=position;
+        float h = uv.y;
+        p.x += sin(uTime*7.0 + h*9.0) * 0.55 * h * h;
+        p.z += cos(uTime*5.3 + h*7.0) * 0.45 * h * h;
+        p.x += h*h*7.0*uFlow;               // vento empurra a chama p/ fora
+        vY=h;
+        gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.0); }`,
+    fragmentShader: `
+      uniform float uTime; uniform float uFlow; varying vec2 vUv; varying float vY;
+      void main(){
+        float flicker = 0.82 + 0.18*sin(uTime*23.0 + vY*28.0) * sin(uTime*17.0);
+        vec3 core = vec3(1.0,0.92,0.62); vec3 mid = vec3(1.0,0.52,0.10); vec3 edge = vec3(0.85,0.18,0.02);
+        vec3 col = mix(core, mid, smoothstep(0.05,0.45,vY));
+        col = mix(col, edge, smoothstep(0.45,1.0,vY));
+        float a = (1.0-vY)*(0.55+0.45*uFlow)*flicker;
+        gl_FragColor = vec4(col*1.9, a*0.85); }`,
+  });
+  for (const t of boomTips) {
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(2.5, 24, 24, 24, true), flameMat);
+    flame.position.copy(t.pos).add(new THREE.Vector3(0, 10.5, t.side * 4.5));
+    flame.rotation.z = -.32; flame.rotation.x = t.side * .42;
+    flame.visible = t.side > 0;                       // queima a boreste por padrão
+    flameGroup.add(flame); state.flames.push({ mesh: flame, side: t.side });
+    const light = new THREE.PointLight(0xff8c3a, 0, 190, 1.6);
+    light.position.copy(t.pos).add(new THREE.Vector3(2, 8, t.side * 6));
+    flameGroup.add(light); state.lights.push({ light, side: t.side });
+  }
+
+  // fumaça/partículas subindo da chama
+  const smokeCount = 240;
+  const smokeGeo = new THREE.BufferGeometry();
+  const smokePos = new Float32Array(smokeCount * 3);
+  const smokeSeed = new Float32Array(smokeCount);
+  for (let i = 0; i < smokeCount; i++) smokeSeed[i] = Math.random();
+  smokeGeo.setAttribute('position', new THREE.BufferAttribute(smokePos, 3));
+  const smoke = new THREE.Points(smokeGeo, new THREE.PointsMaterial({
+    color: 0x2b2f33, size: 3.4, transparent: true, opacity: .32, depthWrite: false,
+  }));
+  flameGroup.add(smoke); state.smoke = { points: smoke, seed: smokeSeed, tip: boomTips[0].pos };
+
+  // ---------- caminhos de fluxo animado ----------
+  const flow = (points, speed = 1) => {
+    const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', .08);
+    registry.flowPaths.push({ curve, system: 'flare', speed });
+  };
+  flow([[8, Y + 10.5, 4], [-4, Y + 9, 13], [TEST_X, Y + 5.6, 16], [TEST_X - 7, Y + 5, 16], [TEST_X - 10, Y + 5, 15]]);           // poço→separador
+  flow([[TEST_X - 9.8, Y + 8, 15], [TEST_X - 20, Y + 9.4, 15.8], [TEST_X - 27, Y + 8.4, 15.8]]);                                     // gás→KO
+  flow([[TEST_X - 27, Y + 12.2, 15.8], [TEST_X - 33, Y + 9.5, 16.8], [TEST_X - 20, Y + 11, 18.8], [2, Y + 11.2, 19.2], [24, Y + 12.4, 19.6]]); // KO→header
+  flow([[24, Y + 13.4, 19.6], [26.5, Y + 18.6, 38], [29.4, Y + 23.2, 55], [30, Y + 27.6, 59.2]], 1.25);                              // boom→chama
+
+  // animação do sistema
+  registry.animated.push((t, dt, app) => {
+    const on = app.flareOn, f = app.flowRate;
+    flameMat.uniforms.uTime.value = t;
+    flameMat.uniforms.uFlow.value = f;
+    for (const { mesh, side } of state.flames) {
+      mesh.visible = on && side > 0;
+      const s = .35 + f * 1.05;
+      mesh.scale.set(s, .4 + f * 1.15, s);
+    }
+    for (const { light, side } of state.lights)
+      light.intensity = on && side > 0 ? (2600 + Math.sin(t * 19) * 500 + Math.sin(t * 31) * 300) * (.3 + f) : 0;
+    state.pilots.forEach((p, i) => { const s = .9 + Math.sin(t * 13 + i * 2.1) * .18; p.scale.set(.7 * s, 1.7 * s, .7 * s); });
+    state.curtains.forEach((c) => { c.visible = on; c.material.opacity = .1 + f * .1; });
+    // fumaça
+    const { points, seed, tip } = state.smoke;
+    points.visible = on;
+    if (on) {
+      const arr = points.geometry.attributes.position.array;
+      for (let i = 0; i < seed.length; i++) {
+        const life = (t * .055 * (0.6 + f) + seed[i]) % 1;
+        arr[i * 3] = tip.x + life * 46 + Math.sin(seed[i] * 40 + t) * life * 4;
+        arr[i * 3 + 1] = tip.y + 14 + life * 42;
+        arr[i * 3 + 2] = tip.z + 6 + life * 20 + Math.cos(seed[i] * 31) * life * 5;
+      }
+      points.geometry.attributes.position.needsUpdate = true;
+      points.material.opacity = .1 + f * .22;
+    }
+  });
+
+  return g;
+}
+
+// Etapas do fluxo para a barra inferior (clique foca a câmera)
+export const FLARE_FLOW_STEPS = [
+  { part: 'flowline', label: '1 · Poço', cam: [26, 42, 52], target: [-2, 30, 12] },
+  { part: 'choke-esd', label: '2 · Choke/ESD', cam: [4, 34, 44], target: [-14, 25, 16] },
+  { part: 'test-separator', label: '3 · Separador', cam: [-8, 36, 48], target: [-27, 25, 15] },
+  { part: 'ko-drum', label: '4 · KO drum', cam: [-24, 40, 50], target: [-41, 27, 16] },
+  { part: 'flare-header', label: '5 · Header', cam: [2, 44, 66], target: [-6, 30, 19] },
+  { part: 'flare-boom-boreste', label: '6 · Boom', cam: [58, 52, 96], target: [27, 38, 40] },
+  { part: 'flare-tip-boreste', label: '7 · Queimador 🔥', cam: [56, 58, 104], target: [30, 46, 59] },
+];

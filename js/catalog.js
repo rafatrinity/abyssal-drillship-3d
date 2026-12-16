@@ -1,0 +1,39 @@
+// Catálogo de sistemas e peças do NS Abissal.
+// Cada peça registrada aqui ganha: clique para inspecionar, descrição
+// breve/detalhada, material, dimensões e destaque no modo raio-X.
+
+export const SYSTEMS = {
+  flare:      { name: 'Flare — queima de gases', sub: 'Teste de poço · queimadores laterais', color: 0xff7a1a, css: '#ff7a1a', status: 'detalhado' },
+  drilling:   { name: 'Perfuração', sub: 'Torre, top drive, moonpool, riser, BOP', color: 0x00e5ff, css: '#00e5ff', status: 'casca' },
+  dp:         { name: 'Posicionamento DP', sub: 'Propulsores azimutais + referências', color: 0xff2fd6, css: '#ff2fd6', status: 'casca' },
+  mooring:    { name: 'Ancoragem auxiliar', sub: 'Guinchos, âncoras e amarras', color: 0xffe600, css: '#ffe600', status: 'casca' },
+  power:      { name: 'Energia', sub: 'Geradores, quadros e distribuição', color: 0x7CFC00, css: '#7cfc00', status: 'planejado' },
+  mud:        { name: 'Lama e processo', sub: 'Tanques, bombas, MGS e tratamento', color: 0xb26bff, css: '#b26bff', status: 'planejado' },
+  safety:     { name: 'Segurança / ESD', sub: 'Deluge, cortina d’água, baleeiras', color: 0xff3355, css: '#ff3355', status: 'parcial' },
+};
+
+export const registry = {
+  parts: new Map(),      // id -> { meta, objects:[Object3D] }
+  pickables: [],         // meshes clicáveis
+  labels: [],            // sprites de rótulo
+  flowPaths: [],         // { curve, system, speed }
+  animated: [],          // fn(t, dt, state)
+};
+
+export function registerPart(object, meta) {
+  if (!registry.parts.has(meta.id)) registry.parts.set(meta.id, { meta, objects: [] });
+  registry.parts.get(meta.id).objects.push(object);
+  object.traverse((o) => {
+    if (o.isMesh) {
+      o.userData.partId = meta.id;
+      o.userData.system = meta.system;
+      if (!o.userData.origMaterial) o.userData.origMaterial = o.material;
+      registry.pickables.push(o);
+    }
+  });
+  return object;
+}
+
+export function partMeta(id) {
+  return registry.parts.get(id)?.meta;
+}

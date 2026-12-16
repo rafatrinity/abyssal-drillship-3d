@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>NS Abissal — Navio Sonda Ultraprofundo 3D</title>
+<meta name="description" content="Reconstrução 3D interativa e hiperdetalhada de um navio sonda de perfuração ultraprofunda: modo realista e modo raio-X por sistema (flare, perfuração, DP e mais), com materiais, dimensões e fluxo de operação de cada peça.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚢</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<header id="topbar">
+  <div class="brand">
+    <div class="brand-mark">⚓</div>
+    <div>
+      <h1>NS ABISSAL</h1>
+      <p>Navio sonda de perfuração ultraprofunda · gêmeo visual interativo</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <div class="segmented" role="tablist" aria-label="Modo de visualização">
+      <button id="mode-real" class="active">🌊 Realista</button>
+      <button id="mode-xray">☢ Raio-X de sistemas</button>
+    </div>
+    <button id="btn-flare" class="flare-btn on" title="Ligar/desligar a queima do flare">🔥 Flare: queimando</button>
+  </div>
+</header>
+
+<aside id="systems-panel">
+  <h2>Sistemas</h2>
+  <p class="hint">Ative um ou vários. No raio-X, o navio fica transparente e cada sistema acende na sua cor.</p>
+  <div id="systems-list"></div>
+  <div class="panel-foot">
+    <label class="flow-label">Vazão do teste de poço
+      <input id="flow-rate" type="range" min="0" max="100" value="65">
+      <span id="flow-value">65%</span>
+    </label>
+    <label class="check"><input type="checkbox" id="chk-labels" checked> Rótulos das peças</label>
+    <label class="check"><input type="checkbox" id="chk-flow" checked> Fluxo animado</label>
+    <label class="check"><input type="checkbox" id="chk-people" checked> Tripulação e vida marinha</label>
+  </div>
+</aside>
+
+<aside id="info-panel" class="hidden">
+  <button id="info-close" aria-label="Fechar">✕</button>
+  <div id="info-system"></div>
+  <h2 id="info-title">Peça</h2>
+  <div class="segmented small">
+    <button id="desc-brief" class="active">Descrição breve</button>
+    <button id="desc-detail">Detalhada</button>
+  </div>
+  <p id="info-brief"></p>
+  <div id="info-detail" class="hidden"></div>
+  <dl id="info-specs"></dl>
+</aside>
+
+<nav id="flow-bar">
+  <span class="flow-title">Fluxo do flare:</span>
+  <div id="flow-steps"></div>
+</nav>
+
+<div id="tooltip" class="hidden"></div>
+<div id="loading"><div class="spinner"></div><p>Montando o NS Abissal…</p></div>
+<div id="hud-hint">Arraste para orbitar · role/pinçe para zoom · clique numa peça para inspecionar</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
