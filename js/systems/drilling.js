@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, lattice, label, person } from '../builders.js?v=3.2.0';
-import { registerPart, registry } from '../catalog.js?v=3.2.0';
-import { DECK_Y } from '../ship.js?v=3.2.0';
+import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, lattice, label, person } from '../builders.js?v=3.3.0';
+import { registerPart, registry } from '../catalog.js?v=3.3.0';
+import { DECK_Y } from '../ship.js?v=3.3.0';
 
 // =====================================================================
 // SISTEMA DE PERFURAÇÃO — drill floor, riser, tensionadores, BOP/LMRP,
@@ -221,7 +221,16 @@ export function buildDrilling(scene) {
     const rock = sphere(.8 + Math.random() * 2.6, M.steelDark, DX + Math.cos(a) * r, SEABED + .2, Math.sin(a) * r);
     rock.scale.y = .55; seabed.add(rock);
   }
-  seabed.add(box(16, 3.4, 9, M.steelDark, DX + 34, SEABED + 1.7, -18));            // manifold
+  // manifold: skid aberto + headers + válvulas (não bloco)
+  seabed.add(box(16, .6, 9, M.steelDark, DX + 34, SEABED + .3, -18));
+  for (const mx of [27,31,35,39]) for (const mz of [-21.5,-14.5])
+    seabed.add(box(.7, 3.2, .7, M.steel, DX+mx, SEABED+2.2, mz));
+  seabed.add(box(16, .7, 9, M.steelDark, DX + 34, SEABED + 4, -18));
+  for (const mz of [-20,-18,-16]) {
+    const hdr=cyl(.45,.45,14,M.pipeYellow,DX+34,SEABED+2.2,mz,12); hdr.rotation.z=Math.PI/2; seabed.add(hdr);
+  }
+  for (let i=0;i<6;i++){ seabed.add(cyl(.28,.28,1.6,M.pipeRed,DX+28.5+i*2.2,SEABED+3.1,-18,10));
+    seabed.add(cyl(.55,.55,.18,M.pipeRed,DX+28.5+i*2.2,SEABED+3.95,-18,14)); }
   for (let i = 0; i < 4; i++) seabed.add(cyl(.8, .8, 3.4, M.pipeYellow, DX + 28 + i * 4, SEABED + 5, -18, 12));
   seabed.add(tubePath([[DX + 8, SEABED + 1.4, -6], [DX + 20, SEABED + 1.2, -13], [DX + 27, SEABED + 2.4, -18]], .42, M.pipe));
   add(seabed, meta('seabed', 'Fundo do mar e manifold submarino',
@@ -231,7 +240,9 @@ export function buildDrilling(scene) {
     'Manifold ~16 × 9 m (hipótese)'));
 
   const rov = new THREE.Group(); rov.position.set(DX + 17, SEABED + 9, 13); rov.rotation.y = -2.2;
-  rov.add(box(3.4, 2.2, 2.4, M.yellow, 0, 0, 0));
+  rov.add(box(3.4, .35, 2.4, M.yellow, 0, -1, 0));
+  for (const rx of [-1.55,1.55]) for (const rz of [-1.05,1.05]) rov.add(box(.28,2.2,.28,M.yellow,rx,0,rz));
+  rov.add(box(2.2,1.3,1.7,M.steelDark,0,-.15,0));
   rov.add(box(3.8, .5, 2.8, M.steelDark, 0, 1.35, 0));
   for (const s of [-1, 1]) {
     rov.add(cyl(.55, .55, .8, M.steelDark, -1.2, .4, s * 1.45, 12)).children;
