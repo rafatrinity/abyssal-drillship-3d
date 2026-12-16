@@ -11,7 +11,7 @@ export const NAV_ZONES = Object.freeze([
   // Faixas laterais de circulação; terminam antes da superestrutura.
   { id: 'port-side', name: 'Convés Principal', y: DECK_Y, minX: -108, maxX: 60, minZ: -18.0, maxZ: -15.2 },
   { id: 'starboard-side', name: 'Convés Principal', y: DECK_Y, minX: -108, maxX: 60, minZ: 15.2, maxZ: 18.0 },
-]);
+].map((zone) => Object.freeze(zone)));
 
 // Obstáculos AABB/círculo: projeção conservadora no plano XZ.
 // As margens incluem volume de equipamento e folga operacional, não só a malha.
@@ -46,14 +46,14 @@ export const NAV_OBSTACLES = Object.freeze([
   // Acomodações: grupo deslocado -10; bloco principal x=61..95, parede z=±18.
   // Não se cria corredor fictício entre x=80..90 e o costado.
   { id: 'accommodation', minX: 59.5, maxX: 96.5, minZ: -19.5, maxZ: 19.5 },
-]);
+].map((obstacle) => Object.freeze(obstacle)));
 
 export const NAV_CONNECTORS = Object.freeze([]);
 export const NAV_SPAWNS = Object.freeze([
   { id: 'spawn-mid-port', name: 'Convés Principal', x: 30, y: DECK_Y, z: -10, yaw: 0, zoneId: 'forward-deck' },
   { id: 'spawn-mid-starboard', name: 'Convés Principal', x: 30, y: DECK_Y, z: 10, yaw: 0, zoneId: 'forward-deck' },
   { id: 'spawn-aft-port', name: 'Convés Principal', x: -78, y: DECK_Y, z: -2, yaw: 0, zoneId: 'aft-deck' },
-]);
+].map((spawn) => Object.freeze(spawn)));
 
 // Seções do convés extraídas de hullGeometry() em js/ship.js.
 // Interpolação linear conservadora da meia-boca no nível do convés.
