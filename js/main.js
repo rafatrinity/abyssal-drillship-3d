@@ -1,24 +1,24 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=4.4.0';
-import { Water } from 'three/addons/objects/Water.js?v=4.4.0';
-import { Sky } from 'three/addons/objects/Sky.js?v=4.4.0';
-import { SYSTEMS, registry, partMeta } from './catalog.js?v=4.4.0';
-import { buildShip } from './ship.js?v=4.4.0';
-import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=4.4.0';
-import { buildDrilling } from './systems/drilling.js?v=4.4.0';
-import { buildPowerDp } from './systems/power-dp.js?v=4.4.0';
-import { buildSafety } from './systems/safety.js?v=4.4.0';
-import { buildMud } from './systems/mud.js?v=4.4.0';
-import { buildFlareLiquids } from './systems/flare-liquids.js?v=4.4.0';
-import { buildFgr } from './systems/fgr.js?v=4.4.0';
-import { buildMooringInstruments } from './systems/mooring-instruments.js?v=4.4.0';
-import { buildBallast } from './systems/ballast.js?v=4.4.0';
-import { buildDeckLogistics } from './systems/deck-logistics.js?v=4.4.0';
-import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=4.4.0';
-import { buildCuttings } from './systems/cuttings.js?v=4.4.0';
-import { buildRealism } from './systems/realism.js?v=4.4.0';
-import { buildMgsDual } from './systems/mgs-dual.js?v=4.4.0';
-import { buildInterior } from './systems/interior.js?v=4.4.0';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=4.5.0';
+import { Water } from 'three/addons/objects/Water.js?v=4.5.0';
+import { Sky } from 'three/addons/objects/Sky.js?v=4.5.0';
+import { SYSTEMS, registry, partMeta } from './catalog.js?v=4.5.0';
+import { buildShip } from './ship.js?v=4.5.0';
+import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=4.5.0';
+import { buildDrilling } from './systems/drilling.js?v=4.5.0';
+import { buildPowerDp } from './systems/power-dp.js?v=4.5.0';
+import { buildSafety } from './systems/safety.js?v=4.5.0';
+import { buildMud } from './systems/mud.js?v=4.5.0';
+import { buildFlareLiquids } from './systems/flare-liquids.js?v=4.5.0';
+import { buildFgr } from './systems/fgr.js?v=4.5.0';
+import { buildMooringInstruments } from './systems/mooring-instruments.js?v=4.5.0';
+import { buildBallast } from './systems/ballast.js?v=4.5.0';
+import { buildDeckLogistics } from './systems/deck-logistics.js?v=4.5.0';
+import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=4.5.0';
+import { buildCuttings } from './systems/cuttings.js?v=4.5.0';
+import { buildRealism } from './systems/realism.js?v=4.5.0';
+import { buildMgsDual } from './systems/mgs-dual.js?v=4.5.0';
+import { buildInterior } from './systems/interior.js?v=4.5.0';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const app = {
@@ -97,14 +97,14 @@ const stars = (() => {
   return pts;
 })();
 
-const water = new Water(new THREE.PlaneGeometry(7000, 7000), {
+const water = new Water(new THREE.PlaneGeometry(16000, 16000), {
   textureWidth: 512, textureHeight: 512,
   waterNormals: new THREE.TextureLoader().load(
     'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/textures/waternormals.jpg',
     (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; }),
   sunDirection: sun.clone().normalize(),
   sunColor: 0xffe9c4, waterColor: 0x06344d,
-  distortionScale: 4.6, fog: true, alpha: .96,
+  distortionScale: 7.5, fog: true, alpha: .93,
 });
 water.rotation.x = -Math.PI / 2;
 scene.add(water);
@@ -112,7 +112,7 @@ scene.add(water);
 // mar noturno: o shader do Water segue claro mesmo com sol/agua escuros;
 // a noite entra um plano escuro simples que recebe o brilho dos floodlights
 const nightSea = new THREE.Mesh(
-  new THREE.PlaneGeometry(7000, 7000),
+  new THREE.PlaneGeometry(16000, 16000),
   new THREE.MeshStandardMaterial({ color: 0x04121e, roughness: .32, metalness: .55 }));
 nightSea.rotation.x = -Math.PI / 2;
 nightSea.position.y = -.15;
@@ -176,7 +176,7 @@ function applyDayNight() {
   water.material.uniforms.sunDirection.value.copy(app.night ? moon : v).normalize();
   water.material.uniforms.sunColor.value.setHex(c.waterSun);
   water.material.uniforms.waterColor.value.setHex(c.water);
-  water.material.uniforms.distortionScale.value = app.night ? 1.4 : 4.6;
+  water.material.uniforms.distortionScale.value = app.night ? 3.2 : 7.5;
   water.material.uniforms.alpha.value = app.night ? .985 : .96;
   for (const pl of deckPointLights) pl.intensity = app.night ? 550 : 0;
   for (const m of registry.deckLampMats) m.emissiveIntensity = app.night ? 3.4 : .55;
@@ -542,6 +542,7 @@ const SYSTEM_FLOWS = {
 };
 let flowSystem = 'flare';
 function renderFlowBar(system) {
+  document.getElementById('flow-bar').style.display = app.mode === 'xray' ? 'flex' : 'none';
   flowSystem = SYSTEM_FLOWS[system] ? system : 'flare';
   const flow = SYSTEM_FLOWS[flowSystem];
   document.getElementById('flow-title').textContent = flow.title;
@@ -705,6 +706,7 @@ function applyCut() {
   });
 }
 document.getElementById('chk-cut').onchange = applyCut;
+canvas.addEventListener('pointerdown', () => document.getElementById('tooltip').classList.add('hidden'));
 document.getElementById('btn-reset').onclick = () => {
   const d = innerWidth < innerHeight ? 560 : 340;
   camera.position.set(d * .62, d * .30, d * .74); controls.target.set(0, 26, 0);
