@@ -34,7 +34,7 @@ const app = {
 // ---------- cena / render ----------
 const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(1.5);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -143,8 +143,24 @@ const cuttings = buildCuttings(scene);
 const realism = buildRealism(scene);
 const mgsDual = buildMgsDual(scene);
 const interior = buildInterior(scene);
+// Mede o custo de draw calls na mesma cena/câmera, agregando também os passes internos do Water.
+const previousInfoAutoReset = renderer.info.autoReset;
+renderer.info.autoReset = false;
+renderer.info.reset();
+renderer.render(scene, camera);
+const drawCallsBeforeBatching = renderer.info.render.calls;
+renderer.info.reset();
 const renderBatchStats = finalizeRenderBatches(scene);
-console.info('[NS Abissal] render batches:', renderBatchStats);
+renderer.render(scene, camera);
+const drawCallsAfterBatching = renderer.info.render.calls;
+renderer.info.reset();
+renderer.info.autoReset = previousInfoAutoReset;
+console.info('[NS Abissal] render optimization:', {
+  ...renderBatchStats, drawCallsBeforeBatching, drawCallsAfterBatching,
+  drawCallsDelta: drawCallsAfterBatching - drawCallsBeforeBatching,
+  drawCallsReductionPercent: drawCallsBeforeBatching > 0
+    ? Number(((drawCallsBeforeBatching - drawCallsAfterBatching) / drawCallsBeforeBatching * 100).toFixed(1)) : null,
+});
 
 // ---------- dia / noite ----------
 // Sem bloom (custo mobile): brilho noturno = emissivo + halos aditivos +
@@ -224,13 +240,36 @@ for (const [key, sys] of Object.entries(SYSTEMS)) {
     roughness: .25, metalness: .1, transparent: true, opacity: 1,
   });
 }
+function setBatchInstanceColors(mesh, selectedId, dimOthers = false) {
+  const ids = mesh.userData.instancePartIds || mesh.userData.batchPartIds;
+  if (!ids || typeof mesh.setColorAt !== 'function') return;
+  const white = new THREE.Color(0xffffff), dim = new THREE.Color(0x343434);
+  for (let i = 0; i < ids.length; i++) {
+    const selected = ids[i] === selectedId && selectedId !== null;
+    mesh.setColorAt(i, selected || !dimOthers ? white : dim);
+  }
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+}
+function resetBatchInstanceColors(mesh) {
+  const ids = mesh.userData.instancePartIds || mesh.userData.batchPartIds;
+  if (!ids || typeof mesh.setColorAt !== 'function') return;
+  const white = new THREE.Color(0xffffff);
+  for (let i = 0; i < ids.length; i++) mesh.setColorAt(i, white);
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+}
 function applyHighlight() {
   if (app.mode !== 'xray') return;
   for (const mesh of registry.pickables) {
-    const sys = mesh.userData.system;
-    mesh.material = mesh.userData.partId === app.selectedPart && app.activeSystems.has(sys)
-      ? fluorHiMats[sys]
-      : (app.activeSystems.has(sys) ? fluorMats[sys] : ghostMat);
+    const sys = mesh.userData.system, active = app.activeSystems.has(sys);
+    if (mesh.userData.isRenderBatch) {
+      const ids = mesh.userData.instancePartIds || mesh.userData.batchPartIds || [];
+      const hasSelected = active && ids.includes(app.selectedPart);
+      mesh.material = active ? (hasSelected ? fluorHiMats[sys] : fluorMats[sys]) : ghostMat;
+      setBatchInstanceColors(mesh, hasSelected ? app.selectedPart : null, hasSelected);
+      continue;
+    }
+    mesh.material = mesh.userData.partId === app.selectedPart && active
+      ? fluorHiMats[sys] : (active ? fluorMats[sys] : ghostMat);
   }
 }
 
@@ -274,13 +313,17 @@ function applyMode() {
   if (registry.lifeGroup) registry.lifeGroup.visible = app.life && !xray;
 
   for (const mesh of registry.pickables) {
-    if (!xray) { mesh.material = mesh.userData.origMaterial; continue; }
+    if (!xray) {
+      mesh.material = mesh.userData.origMaterial;
+      if (mesh.userData.isRenderBatch) resetBatchInstanceColors(mesh);
+      continue;
+    }
     const sys = mesh.userData.system;
     mesh.material = app.activeSystems.has(sys) ? fluorMats[sys] : ghostMat;
   }
   // peças sem sistema (guarda-corpos etc.) somem no raio-X
   scene.traverse((o) => {
-    if (o.isMesh && !o.userData.partId && o !== water && o.parent !== scene) {
+    if (o.isMesh && !o.userData.partId && !(o.userData.isRenderBatch && o.userData.batchPickable) && o !== water && o.parent !== scene) {
       if (o.userData.origMaterial === undefined) o.userData.origMaterial = o.material;
       o.material = xray ? ghostMat : o.userData.origMaterial;
     }
@@ -410,8 +453,9 @@ function focusPart(id) {
       }
     });
   }
-  const boxes = meshBoxes.length ? meshBoxes : objects.map((o) =>
-    new THREE.Box3().setFromObject(o)).filter((b) => !b.isEmpty());
+  const storedBatchBoxes = (registry.batchBounds?.get(id) || []).filter(b => !b.isEmpty());
+  const boxes = [...meshBoxes, ...storedBatchBoxes];
+  if (!boxes.length) boxes.push(...objects.map((o) => new THREE.Box3().setFromObject(o)).filter((b) => !b.isEmpty()));
   if (boxes.length) {
     const union = boxes.reduce((acc, b) => acc.union(b), new THREE.Box3());
     const diag = (b) => b.getSize(new THREE.Vector3()).length();
