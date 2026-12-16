@@ -9,7 +9,7 @@ import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js';
 const app = {
   mode: 'real',                       // 'real' | 'xray'
   activeSystems: new Set(['flare']),
-  flareOn: true, flowRate: .65,
+  flareOn: true, flowRate: .65, burnSide: 1,
   labels: true, flow: true, life: true,
   selectedPart: null, descMode: 'brief',
 };
@@ -246,6 +246,11 @@ flareBtn.onclick = () => {
   app.flareOn = !app.flareOn;
   flareBtn.classList.toggle('on', app.flareOn);
   flareBtn.textContent = app.flareOn ? '🔥 Flare: queimando' : '🔥 Flare: pilotos 24h';
+};
+const sideBtn = document.getElementById('btn-side');
+sideBtn.onclick = () => {
+  app.burnSide *= -1;
+  sideBtn.textContent = app.burnSide > 0 ? '🧭 Queima: boreste' : '🧭 Queima: bombordo';
 };
 const flowRange = document.getElementById('flow-rate');
 flowRange.oninput = () => {

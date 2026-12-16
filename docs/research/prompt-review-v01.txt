@@ -1,0 +1,11 @@
+Você é revisor técnico independente (engenheiro naval/offshore + especialista em visualização 3D web) avaliando a v0.1 de um projeto open-source: gêmeo visual 3D de um navio sonda ultraprofundo fictício "NS Abissal" (228x42 m, torre 78 m, moonpool 14,0x7,9 m, DP3), Three.js no GitHub Pages: https://rafatrinity.github.io/abyssal-drillship-3d/ e código em https://github.com/rafatrinity/abyssal-drillship-3d
+
+O que a v0.1 tem: casco loft procedural, acomodações/ponte/helideck/baleeiras, torre treliçada com top drive animado, moonpool, convés de risers/tubos/contêineres, 2 guindastes, 6 propulsores azimutais sob o casco, ancoragem auxiliar, tripulação low-poly, peixes, oceano/céu Three.js. Sistema de flare detalhado: flowline, choke manifold+ESD 15.000 psi, separador trifásico, KO drum/scrubber, selo líquido, header amarelo, booms treliçados nos dois bordos (~40 m), queimadores Inconel com 3 pilotos 24h + sensores UV/IR, cortina d'água, painel de ignição, chama com shader, fumaça, fluxo animado. Modos: realista e raio-X (navio transparente escuro, sistemas selecionados fluorescentes, múltiplos ao mesmo tempo). Clique em peças com descrição breve/detalhada, material, dimensões, normas.
+
+Sua tarefa — seja crítico e específico, sem elogio genérico:
+1. Erros ou implausibilidades técnicas que um engenheiro offshore notaria (arranjo, proporções, posições, fluxo de processo do flare, segurança).
+2. Detalhes visuais que mais denunciam "modelo procedural" e como corrigir barato em Three.js.
+3. Os 12 próximos detalhes de maior impacto (ordenados), cada um com: o que modelar, onde fica, dimensões/materiais típicos e por que importa.
+4. Crítica da UX raio-X/fluxo/descrições e sugestões concretas.
+5. O que você faria diferente na arquitetura para escalar a milhares de peças.
+Responda em português, denso e acionável. Marque incertezas; não invente normas.

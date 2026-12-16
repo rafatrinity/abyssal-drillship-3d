@@ -315,6 +315,113 @@ export function buildShip(scene) {
   }
   ship.add(rails);
 
+
+  // ---------- detalhes de realismo: nome, calado, luzes, biruta, helicóptero, PSV ----------
+  const nameTex = (text, sub = '') => {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 160;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#f4f7fa'; ctx.fillRect(0, 0, 1024, 160);
+    ctx.fillStyle = '#10263e'; ctx.font = '800 92px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, 512, sub ? 62 : 82);
+    if (sub) { ctx.font = '600 44px system-ui, sans-serif'; ctx.fillText(sub, 512, 128); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return new THREE.MeshStandardMaterial({ map: t, roughness: .55, metalness: .15 });
+  };
+  for (const s of [-1, 1]) {
+    const plate = box(36, 4.2, .35, nameTex('NS ABISSAL'), 80, 15.2, s * 20.85);
+    if (s < 0) plate.rotation.y = Math.PI;
+    ship.add(plate);
+    // marcas de calado na proa
+    for (let i = 0; i < 5; i++)
+      ship.add(box(3.2 - (i % 2), .32, .18, M.white, 104 - i * .8, -8 + i * 3.4, s * (15.5 - i * .9)));
+  }
+  const sternPlate = box(.35, 5, 30, nameTex('NS ABISSAL', 'RIO DE JANEIRO'), -114.4, 14, 0);
+  ship.add(sternPlate);
+
+  // luzes de navegação e de mastro
+  const navLights = new THREE.Group();
+  const lamp = (color, x, y, z) => {
+    const m = sphere(.42, new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 2.4 }), x, y, z);
+    navLights.add(m);
+  };
+  lamp(0x00ff66, 100, DECK_Y + 26.5, 20.6);    // boreste verde
+  lamp(0xff2233, 100, DECK_Y + 26.5, -20.6);   // bombordo vermelho
+  lamp(0xffffff, 94, DECK_Y + 40.6, 0);        // mastro
+  lamp(0xffaa00, 8, DECK_Y + 84.5, 0);         // topo da torre (obstrução aérea)
+  lamp(0xffaa00, -110, DECK_Y + 9, 0);         // popa
+  add(navLights, {
+    id: 'nav-lights', system: 'safety', name: 'Luzes de navegação e sinalização',
+    brief: 'Verde a boreste, vermelha a bombordo, brancas de mastro/popa e âmbar de obstrução aérea no topo da torre.',
+    detail: '<p>Indicam rumo e presença do navio à noite e em baixa visibilidade. A luz âmbar no topo da torre (98 m sobre o mar) alerta helicópteros; o helideck tem iluminação própria de perímetro.</p>',
+    material: 'LED marinho em caixa de alumínio IP67',
+    dimensions: 'Alcance 3–6 milhas náuticas',
+    standard: 'COLREGs · IMO MODU Code',
+  });
+
+  // biruta (indicador de vento) — decide o bordo de queima do flare
+  const sock = new THREE.Group(); sock.position.set(70, DECK_Y + 23, 14);
+  sock.add(pipeBetween([0, 0, 0], [0, 6, 0], .09, M.steel));
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(.55, 3.4, 12, 1, true),
+    new THREE.MeshStandardMaterial({ color: 0xff6a00, roughness: .8, side: THREE.DoubleSide }));
+  cone.rotation.z = Math.PI / 2.25; cone.position.set(1.7, 5.8, 0); sock.add(cone);
+  registry.animated.push((t) => { sock.rotation.y = Math.sin(t * .18) * .5 - .4; cone.rotation.x = Math.sin(t * 2.2) * .14; });
+  add(sock, {
+    id: 'windsock', system: 'flare', name: 'Biruta — indicador de vento',
+    brief: 'Mostra direção e intensidade do vento: o queimador do flare usado é sempre o de sotavento.',
+    detail: '<p>Queimar a sotavento afasta chama, fumaça e radiação das acomodações e da área de trabalho. Use o botão “Queima: boreste/bombordo” na interface para trocar o bordo ativo, como a tripulação faria ao mudar o vento.</p>',
+    material: 'Tecido sintético laranja/branco, aro de inox',
+    dimensions: 'Cone de 3,4 m',
+    standard: 'CAP 437 · práticas de well testing',
+  });
+
+  // helicóptero no helideck
+  const heli2 = new THREE.Group(); heli2.position.set(104, DECK_Y + 17.6, 0); heli2.rotation.y = -.5;
+  const heliBody = sphere(2.6, M.white, 0, 1.6, 0); heliBody.scale.set(2.1, 1, 1); heli2.add(heliBody);
+  heli2.add(box(3.4, 1.7, 4.4, M.glass, 3.4, 1.9, 0));
+  heli2.add(pipeBetween([-4.6, 2.2, 0], [-11.5, 3.1, 0], .55, M.white));
+  heli2.add(box(.35, 2.6, 1.4, M.orange, -11.6, 3.8, 0));
+  const rotor = new THREE.Group(); rotor.position.set(0, 4.6, 0);
+  for (let i = 0; i < 4; i++) { const b = box(17, .09, .55, M.rubber); b.rotation.y = (i / 4) * Math.PI; rotor.add(b); }
+  heli2.add(rotor);
+  heli2.add(cyl(.5, .7, 1.1, M.steelDark, 0, 4, 0));
+  for (const s of [-1, 1]) {
+    heli2.add(pipeBetween([3.4, .2, s * 1.7], [-3.4, .2, s * 1.7], .14, M.steelDark));
+    heli2.add(pipeBetween([2.6, .2, s * 1.7], [2.2, 1.2, s * 1.1], .12, M.steelDark));
+    heli2.add(pipeBetween([-2.6, .2, s * 1.7], [-2.2, 1.2, s * 1.1], .12, M.steelDark));
+  }
+  registry.animated.push((t, dt) => { rotor.rotation.y += dt * 1.1; });
+  add(heli2, {
+    id: 'helicopter', system: 'safety', name: 'Helicóptero de troca de turma',
+    brief: 'Helicóptero pesado (classe S-92/AW139) para troca de tripulação e evacuação médica.',
+    detail: '<p>Opera com limites de vento/visibilidade e equipe de helideck treinada (HLO/HDA), com sistema de espuma DIFFS pronto durante pouso e decolagem.</p>',
+    material: 'Estrutura de alumínio/compósitos',
+    dimensions: 'Rotor Ø ~17 m · até 19 passageiros',
+    standard: 'CAP 437',
+  });
+
+  // PSV de apoio ao lado (logística)
+  const psv = new THREE.Group(); psv.position.set(-52, 0, 78); psv.rotation.y = .04;
+  const psvHull = box(84, 9, 19, new THREE.MeshStandardMaterial({ color: 0x8c1d18, roughness: .6, metalness: .3 }), 0, 1.5, 0);
+  psv.add(psvHull);
+  psv.add(box(84, .8, 19.4, M.deck, 0, 6.4, 0));
+  psv.add(box(14, 13, 17, M.white, 32, 13, 0));
+  psv.add(box(14.4, 2.6, 17.4, M.glass, 32, 18.4, 0));
+  psv.add(cyl(1.4, 1.7, 8, M.steelDark, 24, 20, -5));
+  [[-24, -5, 0x1565c0], [-24, 4, 0x2e7d32], [-8, -5, 0xef6c00], [-8, 4, 0x455a64], [8, -4, 0xb3271e]].forEach(([x, z, c]) =>
+    psv.add(box(12.2, 2.9, 2.9, new THREE.MeshStandardMaterial({ color: c, roughness: .6 }), x, 8.3, z)));
+  for (const x of [-34, -18, -2, 14]) psv.add(cyl(2.2, 2.2, 5, M.white, x, 9.2, 7.6, 16));
+  registry.animated.push((t) => { psv.position.y = Math.sin(t * .62 + 2) * .5; psv.rotation.z = Math.sin(t * .45) * .012; });
+  add(psv, {
+    id: 'psv', system: 'drilling', name: 'PSV — embarcação de apoio',
+    brief: 'Platform Supply Vessel que traz tubos, lama, cimento, diesel e comida, e leva resíduos de volta.',
+    detail: '<p>Opera em DP ao lado do navio sonda, com guindastes transferindo cargas pelo ar entre conveses. Sem PSV, a perfuração para em dias: é a linha de suprimento da operação.</p>',
+    material: 'Aço naval, DP2',
+    dimensions: 'LOA ~85 m · boca 19 m',
+    standard: 'IMO DP2 · NORMAM',
+  });
+  ship.add(label('PSV de apoio', [-52, 30, 78], '#00e5ff', .9));
+
   // ---------- tripulação e vida marinha ----------
   const life = new THREE.Group(); life.name = 'life';
   const crewSpots = [

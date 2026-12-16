@@ -288,7 +288,7 @@ export function buildFlare(scene) {
   const smoke = new THREE.Points(smokeGeo, new THREE.PointsMaterial({
     color: 0x565d63, size: 2.1, transparent: true, opacity: .2, depthWrite: false,
   }));
-  flameGroup.add(smoke); state.smoke = { points: smoke, seed: smokeSeed, tip: boomTips[0].pos };
+  flameGroup.add(smoke); state.smoke = { points: smoke, seed: smokeSeed, tips: boomTips };
 
   // ---------- caminhos de fluxo animado ----------
   const flow = (points, speed = 1) => {
@@ -306,16 +306,17 @@ export function buildFlare(scene) {
     flameMat.uniforms.uTime.value = t;
     flameMat.uniforms.uFlow.value = f;
     for (const { mesh, side } of state.flames) {
-      mesh.visible = on && side > 0;
+      mesh.visible = on && side === app.burnSide;
       const s = .35 + f * 1.05;
       mesh.scale.set(s, .4 + f * 1.15, s);
     }
     for (const { light, side } of state.lights)
-      light.intensity = on && side > 0 ? (2600 + Math.sin(t * 19) * 500 + Math.sin(t * 31) * 300) * (.3 + f) : 0;
+      light.intensity = on && side === app.burnSide ? (2600 + Math.sin(t * 19) * 500 + Math.sin(t * 31) * 300) * (.3 + f) : 0;
     state.pilots.forEach((p, i) => { const s = .9 + Math.sin(t * 13 + i * 2.1) * .18; p.scale.set(.7 * s, 1.7 * s, .7 * s); });
     state.curtains.forEach((c) => { c.visible = on; c.material.opacity = .1 + f * .1; });
     // fumaça
-    const { points, seed, tip } = state.smoke;
+    const { points, seed, tips } = state.smoke;
+    const tip = tips.find((x) => x.side === app.burnSide).pos;
     points.visible = on;
     if (on) {
       const arr = points.geometry.attributes.position.array;
@@ -323,7 +324,7 @@ export function buildFlare(scene) {
         const life = (t * .055 * (0.6 + f) + seed[i]) % 1;
         arr[i * 3] = tip.x + life * 40 + Math.sin(seed[i] * 40 + t) * (1 + life * 7);
         arr[i * 3 + 1] = tip.y + 14 + life * 42;
-        arr[i * 3 + 2] = tip.z + 6 + life * 16 + Math.cos(seed[i] * 31 + t * .6) * (1 + life * 8);
+        arr[i * 3 + 2] = tip.z + app.burnSide * 6 + life * 16 * app.burnSide + Math.cos(seed[i] * 31 + t * .6) * (1 + life * 8);
       }
       points.geometry.attributes.position.needsUpdate = true;
       points.material.opacity = .05 + f * .13;
