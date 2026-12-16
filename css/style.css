@@ -158,3 +158,8 @@ input[type=range]{width:100%;accent-color:var(--flare)}
   #search-results .part-row{flex-wrap:wrap}
   .sys-expand,#part-search-clear{width:44px}
 }
+
+.activation-group{margin-bottom:10px}
+.activation-title{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;color:#ffb26b;margin-bottom:6px}
+.activation-btns{display:flex;flex-wrap:wrap;gap:6px}
+.activation-btns .flare-btn{flex:1 1 auto}
