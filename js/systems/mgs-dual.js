@@ -10,9 +10,9 @@ export function buildMgsDual(scene) {
   const add = (o, m) => { g.add(o); if (m) registerPart(o, m); return o; };
 
   const mgs = new THREE.Group();
-  const vessel = cyl(1.5, 1.5, 9, M.pipeYellow, -8, Y + 5.5, -17, 20); mgs.add(vessel);
-  mgs.add(sphere(1.5, M.pipeYellow, -8, Y + 10, -17, 18));
-  mgs.add(cyl(.5, .5, 3.4, M.pipe, -8, Y + 12.4, -17, 12));
+  const vessel = cyl(.6, .6, 7.5, M.pipeYellow, -8, Y + 4.75, -17, 20); mgs.add(vessel);
+  mgs.add(sphere(.6, M.pipeYellow, -8, Y + 8.5, -17, 18));
+  mgs.add(cyl(.28, .28, 3.4, M.pipe, -8, Y + 10.6, -17, 12));
   for (const dx of [-1.2, 1.2]) mgs.add(box(.35, 2.4, .35, M.steelDark, -8 + dx, Y + 1.2, -17));
   mgs.add(tubePath([[-4, Y + 6, -14], [-6, Y + 6.8, -16], [-7.2, Y + 7.4, -17]], .34, M.pipe, 20));
   mgs.add(tubePath([[-8, Y + 14, -17], [-14, Y + 15, -10], [-24, Y + 13, 8], [-34, Y + 9, 15]], .3, M.pipeYellow, 36));
@@ -20,8 +20,8 @@ export function buildMgsDual(scene) {
   add(mgs, { id: 'mgs', system: 'mud', name: 'MGS — separador de gás da lama',
     brief: 'Poor boy degasser: separa gás livre da lama de retorno e manda o gás para o flare, devolvendo lama aos tanques.',
     detail: '<p>Usado quando há influxo de gás (kick) circulado pelo choke: o gás sai pelo topo para a linha do flare/vent e a lama desgaseificada volta aos tanques por selo líquido em U. Diferente do desgaseificador a vácuo, que trata gás entranhado em operação normal.</p>',
-    material: 'Aço carbono, internos de placas defletoras', dimensions: 'Vaso Ø ~3 m × 9 m (típico)', standard: 'API 53 · API 92U' });
-  g.add(label('MGS', [-8, Y + 16.5, -17], '#b388ff', .8));
+    material: 'Aço carbono, internos de placas defletoras', dimensions: 'Vaso Ø 1,2 m (48") × 7,5 m, selo em U ~3 m (documentado/típico)', standard: 'API 53 · API 92U' });
+  g.add(label('MGS', [-8, Y + 13.5, -17], '#b388ff', .8));
 
   const aux = new THREE.Group();
   aux.add(box(10, 3.2, 10, M.steelDark, 8, Y + 9.5, 11));
