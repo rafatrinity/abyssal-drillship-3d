@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=2.7.2';
-import { registerPart, registry } from './catalog.js?v=2.7.2';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=2.8.0';
+import { registerPart, registry } from './catalog.js?v=2.8.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 10000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -133,8 +133,8 @@ export function buildShip(scene) {
   const heliDeck = cyl(13, 13, .8, new THREE.MeshStandardMaterial({ color: 0x1e6b3c, roughness: .9, metalness: .1 }), 104, DECK_Y + 15.5, 0, 8); heli.add(heliDeck);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(8.6, .28, 8, 48), M.yellow);
   ring.rotation.x = Math.PI / 2; ring.position.set(104, DECK_Y + 16, 0); heli.add(ring);
-  heli.add(box(6.5, .25, 1.1, M.yellow, 104, DECK_Y + 16, 0));
-  heli.add(box(1.1, .25, 6.5, M.yellow, 104, DECK_Y + 16, 0));
+  heli.add(box(6.5, .25, 1.1, M.white, 104, DECK_Y + 16, 0));
+  heli.add(box(1.1, .25, 6.5, M.white, 104, DECK_Y + 16, 0));
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
     heli.add(pipeBetween([104 + Math.cos(a) * 12.4, DECK_Y + 15.2, Math.sin(a) * 12.4],

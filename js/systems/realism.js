@@ -54,5 +54,12 @@ export function buildRealism(scene) {
     foamMat.opacity = .24 + Math.sin(t * 1.3) * .09;
     foams.forEach((f, i) => { f.position.y = .18 + Math.sin(t * .9 + i * 1.7) * .07; });
   });
+  // anodos de proteção catódica + bilge keels (detalhe naval)
+  const zinc = new THREE.MeshStandardMaterial({ color: 0xb8c4cc, roughness: .6, metalness: .7 });
+  for (const sd of [-1, 1]) {
+    for (let i = 0; i < 14; i++) g.add(box(2.2, .5, .35, zinc, -88 + i * 13.5, -3.4, sd * 20.9));
+    const keel = box(120, 1.1, .22, M.hullRed, -8, -8.6, sd * 18.4);
+    keel.rotation.x = sd * .7; g.add(keel);
+  }
   return g;
 }

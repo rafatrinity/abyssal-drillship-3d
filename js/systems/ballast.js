@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label } from '../builders.js?v=2.7.2';
-import { registerPart, registry } from '../catalog.js?v=2.7.2';
+import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label } from '../builders.js?v=2.8.0';
+import { registerPart, registry } from '../catalog.js?v=2.8.0';
 
 // LASTRO E ESTABILIDADE — módulo proposto/codificado pelo ChatGPT,
 // avaliado pelo Gemini (aprovado com correções) e integrado pelo Muse.
