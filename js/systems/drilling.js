@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, lattice, label, person } from '../builders.js?v=5.0.2';
-import { registerPart, registry } from '../catalog.js?v=5.0.2';
-import { DECK_Y } from '../ship.js?v=5.0.2';
+import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, lattice, label, person } from '../builders.js?v=5.0.3';
+import { registerPart, registry } from '../catalog.js?v=5.0.3';
+import { DECK_Y } from '../ship.js?v=5.0.3';
 
 // =====================================================================
 // SISTEMA DE PERFURAÇÃO — drill floor, riser, tensionadores, BOP/LMRP,
@@ -104,7 +104,7 @@ export function buildDrilling(scene) {
     const y = riserBottom + jointLen * (i + .5);
     riser.add(cyl(.62, .62, jointLen - .5, M.pipe, DX, y, 0, 18));
     if (i > 1 && i < joints - 4) riser.add(cyl(1.02, 1.02, jointLen - 2.4, M.pipeYellow, DX, y, 0, 18)); // flutuador
-    const f = flange(1.35, M.steelDark)   // disco além do flutuador (r=1,02): junta legível (HIPÓTESE visual); f.position.set(DX, riserBottom + jointLen * i, 0); riser.add(f);
+    const f = flange(1.5, M.steelDark)   // disco além do flutuador (r=1,02): junta legível (HIPÓTESE visual); f.position.set(DX, riserBottom + jointLen * i, 0); riser.add(f);
   }
   for (const [ox, oz, mat] of [[1.15, 0, M.pipeRed], [-1.15, 0, M.blue], [0, 1.15, M.steel]]) {
     riser.add(pipeBetween([DX + ox, riserTop, oz], [DX + ox, riserBottom, oz], .17, mat)); // choke/kill/boost

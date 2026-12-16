@@ -334,3 +334,8 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   só 6 cm além do flutuador seguia invisível e a Estrutura acendia quase
   branca. v5.0.2: flange do riser r=1,35 (parafusos fora do flutuador,
   linhas auxiliares pelos furos da flange) e cor da Estrutura mais escura.
+- Reverificação v5.0.2: realista íntegro (inclusive com o PR #12 de
+  alocações/culling que entrou na master em paralelo) e cor da Estrutura
+  corrigida. Flange r=1,35 ainda não lia como anel: ficava dentro da
+  silhueta das linhas auxiliares (1,15+0,17=1,32) e atrás do flutuador
+  fluorescente transparente. v5.0.3: flange do riser r=1,5.
