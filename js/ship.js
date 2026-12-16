@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=2.1.0';
-import { registerPart, registry } from './catalog.js?v=2.1.0';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=2.1.1';
+import { registerPart, registry } from './catalog.js?v=2.1.1';
 
 // NS Abissal — dimensões de referência (classe Samsung 10000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -77,7 +77,7 @@ export function buildShip(scene) {
   // ---------- casco ----------
   const hullMat = new THREE.MeshStandardMaterial({
     vertexColors: true, roughness: .52, metalness: .35,
-    map: plateTexture({ seed: 61, plates: 4, contrast: .13, seam: .42, streaks: 34 }),
+    map: plateTexture({ seed: 61, plates: 4, contrast: .24, seam: .58, streaks: 34 }),
     roughnessMap: plateTexture({ seed: 62, plates: 4, contrast: .3, seam: .15, streaks: 6, srgb: false }),
   });
   const hull = new THREE.Mesh(hullGeometry(), hullMat);

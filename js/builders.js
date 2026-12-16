@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { registry } from './catalog.js?v=2.1.0';
+import { registry } from './catalog.js?v=2.1.1';
 
 // ---------- texturas procedurais (canvas, sem assets externos) ----------
 // HIPÓTESE visual: variação sutil de chapa/pintura. O mapa é quase-branco e
@@ -54,7 +54,7 @@ export function plateTexture({ seed = 7, plates = 4, contrast = .10, seam = .35,
 }
 const deckMap = plateTexture({ seed: 11, plates: 4, contrast: .16, seam: .45, speckle: 5200, repeat: [16, 16] });
 const deckRough = plateTexture({ seed: 12, plates: 4, contrast: .35, seam: .2, speckle: 5200, streaks: 8, repeat: [16, 16], srgb: false });
-const hullMap = plateTexture({ seed: 21, plates: 4, contrast: .12, seam: .4, repeat: [10, 3] });
+const hullMap = plateTexture({ seed: 21, plates: 4, contrast: .22, seam: .55, repeat: [10, 3] });
 const whiteMap = plateTexture({ seed: 31, plates: 3, contrast: .07, seam: .22, speckle: 1400, streaks: 14, repeat: [5, 5] });
 const steelRough = plateTexture({ seed: 41, plates: 6, contrast: .4, seam: .12, speckle: 3600, streaks: 4, repeat: [6, 6], srgb: false });
 const paintMap = plateTexture({ seed: 51, plates: 3, contrast: .09, seam: .18, speckle: 1600, repeat: [4, 4] });

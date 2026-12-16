@@ -148,3 +148,8 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   evidência** (é `export function`, builders.js:13); alertou hotspot dos
   PointLights 950 — **parcialmente aceito**, reduzido para 550 antes do
   visual.
+  - Verificação visual (URL pública): dia/noite/raio-X à noite/retorno OK,
+    sem hotspot saturado; achados corrigidos na v2.1.1 — mar noturno claro
+    demais e céu marrom-acinzentado (sol mais abaixo do horizonte,
+    rayleigh/turbidez menores, água mais escura) e chapa do casco sutil
+    demais à distância (contraste/costura maiores).
