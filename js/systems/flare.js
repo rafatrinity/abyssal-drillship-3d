@@ -162,11 +162,31 @@ export function buildFlare(scene) {
     boom.add(lattice(base, tip, 3.6, 1.5, M.steel, 9));                            // treliça
     boom.add(pipeBetween([24, Y + 19, s * 19.6], [28.5, Y + 22.6, s * 47], .09, M.steelDark)); // tirantes
     boom.add(pipeBetween([20, Y + 12.4, s * 19.6], [28.5, Y + 22.6, s * 47], .09, M.steelDark));
-    // tubo de gás sobre a treliça
-    boom.add(tubePath([[24, Y + 13.4, s * 19.6], [26.5, Y + 18.6, s * 38], [29.4, Y + 23.2, s * 55], tip], .42, M.pipeYellow, 48));
-    // linha de óleo do queimador + linha de água de atomização
-    boom.add(tubePath([[23, Y + 12.8, s * 19], [26, Y + 17.8, s * 38], [29, Y + 22.4, s * 54.5]], .17, M.pipeRed, 40));
-    boom.add(tubePath([[25, Y + 12.8, s * 20.2], [27, Y + 18, s * 38], [29.8, Y + 22.6, s * 54.5]], .15, M.blue, 40));
+    // Linhas de processo registradas separadamente para picking/metadados.
+    const gasRun = new THREE.Group();
+    gasRun.add(tubePath([[24, Y + 13.4, s * 19.6], [26.5, Y + 18.6, s * 38], [29.4, Y + 23.2, s * 55], tip], .42, M.pipeYellow, 48));
+    boom.add(gasRun);
+    registerPart(gasRun, meta(`flare-boom-gas-${sideName}`, `Linha de gás do boom — ${sideName}`,
+      'Conduz gás combustível do header até o queimador.',
+      '<p>Linha de gás do queimador, acompanhando a treliça do boom. A vazão exibida no FT correspondente é demonstrativa.</p><p><b>REFERÊNCIA TÍPICA:</b> geometria e material são conceituais; diâmetro e pressão de projeto dependem de cálculo hidráulico e de radiação.</p>',
+      'Aço carbono com revestimento de identificação amarelo', 'Rota aproximada de 40 m · diâmetro visual 0,84 m (não dimensionamento)',
+      'API 521 / API 537 · REFERÊNCIA TÍPICA'));
+    const oilRun = new THREE.Group();
+    oilRun.add(tubePath([[23, Y + 12.8, s * 19], [26, Y + 17.8, s * 38], [29, Y + 22.4, s * 54.5]], .17, M.pipeRed, 40));
+    boom.add(oilRun);
+    registerPart(oilRun, meta(`flare-boom-oil-${sideName}`, `Linha de óleo do queimador — ${sideName}`,
+      'Alimenta o queimador de líquidos/óleo com combustível líquido.',
+      '<p>Rota visual de alimentação do queimador de óleo. Não representa vazão, pressão ou capacidade de atomização especificadas.</p><p><b>HIPÓTESE DE PROJETO:</b> dimensões e arranjo cenográficos.</p>',
+      'Aço carbono / liga compatível com hidrocarboneto líquido', 'Rota aproximada de 40 m · diâmetro visual 0,34 m',
+      'API 521 / API 537 · HIPÓTESE DE PROJETO'));
+    const atomRun = new THREE.Group();
+    atomRun.add(tubePath([[25, Y + 12.8, s * 20.2], [27, Y + 18, s * 38], [29.8, Y + 22.6, s * 54.5]], .15, M.blue, 40));
+    boom.add(atomRun);
+    registerPart(atomRun, meta(`flare-boom-atomization-${sideName}`, `Linha de água de atomização — ${sideName}`,
+      'Conduz água para atomização/resfriamento do queimador.',
+      '<p>Rota conceitual de água associada ao queimador. Não é a tubulação da cortina d’água, que possui conjunto próprio.</p><p><b>HIPÓTESE DE PROJETO:</b> vazão e pressão não especificadas.</p>',
+      'Cu-Ni/inox, referência típica para serviço com água do mar', 'Rota aproximada de 40 m · diâmetro visual 0,30 m',
+      'NFPA 15 / API 537 · HIPÓTESE DE PROJETO'));
     // passarela de manutenção + guarda-corpo
     boom.add(pipeBetween([25.8, Y + 14.6, s * 20], [30.8, Y + 25, s * 56], .07, M.yellow));
     add(boom, meta(`flare-boom-${sideName}`, `Boom do queimador — ${sideName}`,
@@ -382,7 +402,14 @@ export function buildFlare(scene) {
   flow([[8, Y + 10.5, 4], [-4, Y + 9, 13], [TEST_X, Y + 5.6, 16], [TEST_X - 7, Y + 5, 16], [TEST_X - 10, Y + 5, 15]]);           // poço→separador
   flow([[TEST_X - 9.8, Y + 8, 15], [TEST_X - 20, Y + 9.4, 15.8], [TEST_X - 27, Y + 8.4, 15.8]]);                                     // gás→KO
   flow([[TEST_X - 27, Y + 12.2, 15.8], [TEST_X - 33, Y + 9.5, 16.8], [TEST_X - 20, Y + 11, 18.8], [2, Y + 11.2, 19.2], [24, Y + 12.4, 19.6]]); // KO→header
-  flow([[24, Y + 13.4, 19.6], [26.5, Y + 18.6, 38], [29.4, Y + 23.2, 55], [30, Y + 27.6, 59.2]], 1.25);                              // boom→chama
+  flow([[24, Y + 13.4, 19.6], [26.5, Y + 18.6, 38], [29.4, Y + 23.2, 55], [30, Y + 27.6, 59.2]], 1.25);
+  // Fluxos demonstrativos para as linhas de óleo/atomização e o ramal do bordo oposto.
+  flow([[16, Y + 11.6, 19.4], [20, Y + 10.4, 8], [22, Y + 10.4, -8], [24, Y + 12.4, -19.6]]);
+  for (const side of [1, -1]) {
+    flow([[24, Y + 13.4, side * 19.6], [26.5, Y + 18.6, side * 38], [29.4, Y + 23.2, side * 55], [30, Y + 27.6, side * 59.2]], 1.25);
+    flow([[23, Y + 12.8, side * 19], [26, Y + 17.8, side * 38], [29, Y + 22.4, side * 54.5]], .85);
+    flow([[25, Y + 12.8, side * 20.2], [27, Y + 18, side * 38], [29.8, Y + 22.6, side * 54.5]], .7);
+  }                              // boom→chama
 
   // animação do sistema
   registry.animated.push((t, dt, app) => {
