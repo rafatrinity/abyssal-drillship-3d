@@ -61,7 +61,11 @@ export const NAV_OBSTACLES = Object.freeze([
   // Skid de bombas de líquidos do flare e tanque de dreno real.
   { id: 'liquid-pump-skid', minX: -52.5, maxX: -45.5, minZ: 6.9, maxZ: 11.1 },
   { id: 'flare-drain-tank', minX: -48.5, maxX: -39.5, minZ: 6.2, maxZ: 9.8 },
-  { id: 'separator-water-tanks', minX: -44.2, maxX: -34.7, minZ: 1.2, maxZ: 5.8 },
+  // Tanques de água produzida (separator-outlets.js): cilindros reais, não
+  // AABB envolvente — a caixa fechava a passagem entre o skid FGR (maxX
+  // -44,5) e o cone, fragmentando popa × centro.
+  { id: 'water-tank', x: -37, z: 3.5, r: 2.3 },
+  { id: 'water-cone', x: -42.5, z: 3.5, r: 1.7 },
 
   // Secador/skip em enchimento e pátio de skips: limites das lajes e skids.
   { id: 'cuttings-dryer-skip', minX: -29.4, maxX: -23.0, minZ: -20.6, maxZ: -16.2 },
@@ -90,16 +94,35 @@ export const NAV_OBSTACLES = Object.freeze([
   { id: 'life-rafts-port', minX: -93, maxX: -83, minZ: -19.65, maxZ: -17.55 },
   { id: 'life-rafts-starboard', minX: -93, maxX: -83, minZ: 17.55, maxZ: 19.65 },
   { id: 'flare-choke', minX: -20, maxX: -10, minZ: 12.5, maxZ: 19.2 },
+  // Painel de ignição/controle do flare (flare.js): caixa 3,4 × 1 m em (19, 15,5).
+  { id: 'flare-control-panel', minX: 17.3, maxX: 20.7, minZ: 15.0, maxZ: 16.0 },
+  // Guarda-corpo interno da área de teste (flare.js): trilho longitudinal
+  // z=19,8 (x=-52..4) e transversal x=-52 (z=10,5..19,8). Sem ele a faixa
+  // lateral z≤20 cruzava o trilho para fora da área cercada.
+  { id: 'flare-test-rail-long', minX: -52, maxX: 4, minZ: 19.65, maxZ: 20.2 },
+  { id: 'flare-test-rail-cross', minX: -52.15, maxX: -51.85, minZ: 10.5, maxZ: 19.8 },
+  // Amarração de popa (ship.js): tambores Ø3,4 m em (-106, ±14) e caixas
+  // 4,6 × 3,4 m centradas em (-101, ±14) — removidos na correção anterior.
+  { id: 'mooring-stern-drum-port', x: -106, z: -14, r: 1.7 },
+  { id: 'mooring-stern-drum-starboard', x: -106, z: 14, r: 1.7 },
+  { id: 'mooring-stern-box-port', minX: -103.3, maxX: -98.7, minZ: -15.7, maxZ: -12.3 },
+  { id: 'mooring-stern-box-starboard', minX: -103.3, maxX: -98.7, minZ: 12.3, maxZ: 15.7 },
   { id: 'accommodation', minX: 59.5, maxX: 96.5, minZ: -19.5, maxZ: 19.5 },
 ].map((obstacle) => Object.freeze(obstacle)));
 
 export const NAV_CONNECTORS = Object.freeze([]);
 export const NAV_SPAWNS = Object.freeze([
-  // Spawns em piso livre. O ponto de popa fica no setor aft, após o gargalo
-  // físico formado pelos racks, skids e tanques; não é colocado sobre cargas.
-  { id: 'spawn-mid-port', name: 'Convés Principal', x: 25, y: DECK_Y, z: -10, yaw: 0, zoneId: 'forward-deck' },
-  { id: 'spawn-mid-starboard', name: 'Convés Principal', x: 30, y: DECK_Y, z: 10, yaw: 0, zoneId: 'forward-deck' },
-  { id: 'spawn-aft-port', name: 'Convés Principal', x: -43, y: DECK_Y, z: 0.5, yaw: 0, zoneId: 'aft-deck' },
+  // Spawns em piso livre, todos no mesmo componente caminhável central
+  // (BFS grade 0,5 m, raio 0,35). O arranjo atual do convés fragmenta o
+  // restante: popa extrema (x<-50) só liga ao centro por frestas de
+  // ~0,1–0,2 m de folga de centro entre skid FGR/cone do tanque de água e
+  // entre pátio de skips/contêiner de bombordo — inviáveis p/ diâmetro
+  // 0,70 m — e o convés de vante só liga pela faixa de bombordo z≈-16,
+  // separada do centro por secador/shakers e painel/pedestal do flare.
+  // Abrir rotas reais exige mexer no layout 3D, fora desta issue.
+  { id: 'spawn-mid-port', name: 'Convés Principal', x: -15, y: DECK_Y, z: -10, yaw: 0, zoneId: 'aft-deck' },
+  { id: 'spawn-mid-starboard', name: 'Convés Principal', x: -15, y: DECK_Y, z: 10, yaw: 0, zoneId: 'aft-deck' },
+  { id: 'spawn-aft-mid', name: 'Convés Principal', x: -43, y: DECK_Y, z: 0.5, yaw: 0, zoneId: 'aft-deck' },
 ].map((spawn) => Object.freeze(spawn)));
 
 // Seções do convés extraídas de hullGeometry() em js/ship.js.
