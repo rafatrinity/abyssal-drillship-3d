@@ -223,7 +223,7 @@ export function lattice(a, b, w0, w1, mat = M.steel, bays = 8) {
   return g;
 }
 
-/** Guarda-corpo ao longo de um segmento reto (v2.10: montantes em
+/** Guarda-corpo ao longo de um segmento reto (v3.0: montantes em
  *  InstancedMesh — o convés principal tinha ~170 meshes só de montantes;
  *  agora é 1 draw call por segmento. Toe plate de 150 mm, montantes a ≤1,5 m e três trilhos:
  *  DOCUMENTADO (regras IMO/LR de guarda-corpos, imorules.com).) */

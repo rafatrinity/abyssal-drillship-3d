@@ -212,7 +212,7 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   v2.8.0 H branco CAP 437, anodos e bilge keels (revisão ChatGPT);
   v2.9.0 TDPC amarelo CAP 437 + pórtico de risers (avaliação Gemini).
 
-### v2.10 performance dos guarda-corpos + toe board (2026-12-16, ciclo automático)
+### v3.0.0 performance dos guarda-corpos + toe board (2026-12-16, ciclo automático)
 - Roadmap #5 (parcial): montantes de `railing()` viram `InstancedMesh`
   (1 draw call por segmento; convés principal tinha ~170 meshes só de
   montantes). `frustumCulled=false` porque a boundingSphere da geometria

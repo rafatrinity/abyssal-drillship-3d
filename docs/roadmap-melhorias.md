@@ -11,4 +11,4 @@ skips (v1.9) · recoil do riser no EDS (v2.0) · realismo fase 1 (v2.1) ·
 realismo fase 2 (v2.4) · menu mobile bottom sheet (v2.5) · MGS + dual
 activity (v2.6) · textura CC0 Poly Haven (v2.7) · anodos/bilge keels
 (v2.8) · TDPC + pórtico de risers (v2.9) · guarda-corpos instanciados +
-toe board (v2.10).
+toe board (v3.0.0).
