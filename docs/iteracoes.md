@@ -290,3 +290,6 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   evidência** — contagem simulada exata p/ bays 5–10 (48/64/72/80/88),
   pickables são meshes-folha via traverse do `registerPart`, membros
   nunca foram selecionáveis individualmente e o foco faz Box3 por mesh.
+  - Verificação visual na URL pública: badge v4.3.0 após reload, torre/
+    booms/lanças completos no realista e no raio-X, busca "torre" voou e
+    enquadrou o derrick, centro auxiliar íntegro; sem erro visual.
