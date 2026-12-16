@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=3.5.0';
-import { registerPart, registry } from './catalog.js?v=3.5.0';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=3.5.1';
+import { registerPart, registry } from './catalog.js?v=3.5.1';
 
 // NS Abissal — dimensões de referência (classe Samsung 10000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -44,7 +44,7 @@ function hullGeometry() {
   sections.forEach(([x, hb]) => {
     pos.push(x, DECK_Y, -hb, x, DECK_Y, hb);
     uv.push(x / 14, -hb / 14, x / 14, hb / 14);
-    col.push(.24, .29, .32, .24, .29, .32);
+    col.push(.13, .27, .19, .13, .27, .19);
   });
   for (let i = 0; i < sections.length - 1; i++) {
     const a = deckStart + i * 2;
