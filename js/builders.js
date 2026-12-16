@@ -87,6 +87,49 @@ export const M = {
   skin:      new THREE.MeshStandardMaterial({ color: 0xc98d64, roughness: .8 }),
 };
 
+/** KTX2 UASTC opt-in (issue #14, desenho do Copilot): só tenta carregar os
+ *  .ktx2 com ?textures=ktx2 na URL; sem a flag é no-op e o site segue nos
+ *  JPG atuais. Fallback por mapa: se um .ktx2 não existir, o transcoder
+ *  falhar ou o navegador não suportar, aquele mapa continua no JPG — nunca
+ *  quebra a tela. ORM honesto: os assets são diff/normal/rough; não há AO
+ *  nem metalness, então rough sozinho NÃO é ORM completo. Conversão em
+ *  scripts/convert-textures.mjs + docs/texture-pipeline.md. */
+export async function initRustTextures(renderer) {
+  if (typeof location === 'undefined') return false;
+  if (new URLSearchParams(location.search).get('textures') !== 'ktx2') return false;
+  let loader = null, loaded = 0;
+  try {
+    const { KTX2Loader } = await import('three/addons/loaders/KTX2Loader.js?v=5.3.1');
+    loader = new KTX2Loader()
+      .setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/basis/')
+      .detectSupport(renderer);
+    const maps = [
+      ['diff', 'map', true],            // sRGB
+      ['nor_gl', 'normalMap', false],   // linear
+      ['rough', 'roughnessMap', false], // linear
+    ];
+    for (const [name, prop, srgb] of maps) {
+      try {
+        const t = await loader.loadAsync(`assets/textures/rusty_metal_04_${name}_1k.ktx2`);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(14, 3);
+        t.anisotropy = 8;
+        if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+        M.hullRed[prop] = t;
+        M.hullRed.needsUpdate = true;
+        loaded++;
+      } catch (e) {
+        console.warn(`[ktx2] ${name}: fallback para JPG`, e);
+      }
+    }
+  } catch (e) {
+    console.warn('[ktx2] loader indisponível; seguindo nos JPG', e);
+  } finally {
+    loader?.dispose();
+  }
+  return loaded > 0;
+}
+
 // Cache de geometrias por dimensões exatas (v5.0.3, roadmap #1): box/cyl/
 // sphere em loops (degraus, juntas do riser, contêineres...) criavam uma
 // BufferGeometry nova por mesh — centenas de uploads de GPU idênticos.
