@@ -113,3 +113,6 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
     LMRP filho do BOP (lift relativo é o comportamento pretendido) e
     colisão dos blocos cisalhantes (fecham na linha de centro, na face
     da gaveta, esquemáticos).
+  - Verificação visual na URL pública (localhost bloqueado no navegador):
+    badge v2.0, vão LMRP×BOP e anel de desconexão confirmados, reset OK;
+    rótulo do EDS fora do enquadramento → reposicionado na v2.0.1.
