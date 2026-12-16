@@ -257,6 +257,14 @@ flowRange.oninput = () => {
   app.flowRate = flowRange.value / 100;
   document.getElementById('flow-value').textContent = flowRange.value + '%';
 };
+const systemsPanel = document.getElementById('systems-panel');
+const systemsToggle = document.getElementById('systems-toggle');
+function setSystemsCollapsed(collapsed) {
+  systemsPanel.classList.toggle('collapsed', collapsed);
+  systemsToggle.setAttribute('aria-expanded', String(!collapsed));
+}
+systemsToggle.onclick = () => setSystemsCollapsed(!systemsPanel.classList.contains('collapsed'));
+if (innerWidth <= 820) setSystemsCollapsed(true);   // no celular começa recolhido
 document.getElementById('chk-labels').onchange = (e) => { app.labels = e.target.checked; updateLabels(); };
 document.getElementById('chk-flow').onchange = (e) => { app.flow = e.target.checked; };
 document.getElementById('chk-people').onchange = (e) => { app.life = e.target.checked; applyMode(); };

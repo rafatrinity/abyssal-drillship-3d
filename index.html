@@ -38,7 +38,10 @@
 </header>
 
 <aside id="systems-panel">
-  <h2>Sistemas</h2>
+  <button id="systems-toggle" aria-expanded="true" title="Recolher/expandir o menu de sistemas">
+    <span>☰ Sistemas</span><span id="systems-chevron">▾</span>
+  </button>
+  <div id="systems-body">
   <p class="hint">Ative um ou vários. No raio-X, o navio fica transparente e cada sistema acende na sua cor.</p>
   <div id="systems-list"></div>
   <div class="panel-foot">
@@ -49,6 +52,7 @@
     <label class="check"><input type="checkbox" id="chk-labels" checked> Rótulos das peças</label>
     <label class="check"><input type="checkbox" id="chk-flow" checked> Fluxo animado</label>
     <label class="check"><input type="checkbox" id="chk-people" checked> Tripulação e vida marinha</label>
+  </div>
   </div>
 </aside>
 
