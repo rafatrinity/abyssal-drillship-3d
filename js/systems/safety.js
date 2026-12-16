@@ -115,7 +115,8 @@ export function buildSafety(scene) {
   const setMeshesVisible = (root, visible) => root.traverse((o) => {
     if (o.isMesh) o.visible = visible;
   });
-  const makeDelugeZone = ({ id, name, area, header, feed, nozzles, valvePosition, dimensions }) => {
+  const makeDelugeZone = ({ id, name, area, header, feed, nozzles, valvePosition, dimensions,
+    supportBaseY = Y }) => {
     const zone = new THREE.Group();
     zone.userData.noBatchSubtree = true;
     zone.visible = false;
@@ -123,7 +124,8 @@ export function buildSafety(scene) {
     flowRun(zone, header, .13, M.blue);
     // suportes esquemáticos do coletor até o convés (zona só aparece no raio-X)
     const supportPts = header.filter((_, i) => i < header.length - 1 && (header.length <= 5 || i % 2 === 0));
-    for (const [x, y, z] of supportPts) zone.add(pipeBetween([x, Y, z], [x, y, z], .07, M.steelDark));
+    for (const [x, y, z] of supportPts)
+      zone.add(pipeBetween([x, supportBaseY, z], [x, y, z], .07, M.steelDark));
     const v = valve(.34, M.pipeRed);
     v.position.set(...valvePosition);
     zone.add(v);
@@ -178,14 +180,15 @@ export function buildSafety(scene) {
   // Deluge fora do flare: cada linha física tem partículas no mesmo trecho.
   makeDelugeZone({
     id: 'deluge-moonpool', name: 'Dilúvio — moonpool', area: 'moonpool',
-    header: [[-6, Y + 11.5, -9], [22, Y + 11.5, -9], [22, Y + 11.5, 9],
-      [-6, Y + 11.5, 9], [-6, Y + 11.5, -9]],
+    header: [[-1, Y + 11.5, -9], [17, Y + 11.5, -9], [17, Y + 11.5, 9],
+      [-1, Y + 11.5, 9], [-1, Y + 11.5, -9]],
     feed: [[8, Y + 2.2, 19.6], [8, Y + 2.2, 17], [8, Y + 11.5, 17], [8, Y + 11.5, 9]],
     nozzles: [
-      [-2, Y + 11.5, -9, 0, 1], [8, Y + 11.5, -9, 0, 1], [18, Y + 11.5, -9, 0, 1],
-      [-2, Y + 11.5, 9, 0, -1], [8, Y + 11.5, 9, 0, -1], [18, Y + 11.5, 9, 0, -1],
+      [1, Y + 11.5, -9, 0, 1], [8, Y + 11.5, -9, 0, 1], [15, Y + 11.5, -9, 0, 1],
+      [1, Y + 11.5, 9, 0, -1], [8, Y + 11.5, 9, 0, -1], [15, Y + 11.5, 9, 0, -1],
     ],
-    valvePosition: [8, Y + 11.5, 17], dimensions: 'Coletor perimetral esquemático ~28 × 18 m',
+    valvePosition: [8, Y + 11.5, 17], dimensions: 'Coletor perimetral esquemático ~18 × 18 m',
+    supportBaseY: Y + 10.4,
   });
   makeDelugeZone({
     id: 'deluge-drill-floor', name: 'Dilúvio — convés de perfuração', area: 'convés de perfuração',
@@ -218,14 +221,15 @@ export function buildSafety(scene) {
   makeDelugeZone({
     id: 'deluge-helideck', name: 'Dilúvio — helideck', area: 'helideck',
     header: heliDelugeRing,
-    feed: [[66, Y + 2.2, 19.6], [66, Y + 2.2, 20.8], [110, Y + 2.2, 20.8],
-      [110, Y + 18.5, 20.8], [110, Y + 18.5, 14.5]],
+    feed: [[66, Y + 2.2, 19.6], [66, Y + 2.2, 19], [104, Y + 2.2, 19],
+      [110, Y + 18.5, 14.5]],
     nozzles: heliDelugeRing.slice(0, 8).map(([x, y, z]) => {
       const dx = 110 - x, dz = -z;
       const len = Math.hypot(dx, dz) || 1;
       return [x, y, z, dx / len, dz / len];
     }),
     valvePosition: [110, Y + 18.5, 14.5], dimensions: 'Anel esquemático Ø ~29 m',
+    supportBaseY: Y + 16.3,
   });
 
   // Concentrado/proporcionador alimenta monitores já modelados; não duplica DIFFS.
@@ -240,10 +244,10 @@ export function buildSafety(scene) {
   foamSkid.add(box(.8, .8, .7, M.steelDark, 54.2, Y + 2.35, 4.5));
   const foamLines = new THREE.Group();
   foamLines.userData.noBatchSubtree = true;
-  flowRun(foamLines, [[59.5, Y + 2.2, 19.6], [59.5, Y + 2.2, 4.5],
-    [53.5, Y + 2.2, 4.5]], .11, M.blue);
-  flowRun(foamLines, [[53.5, Y + 2.3, 4.5], [59.5, Y + 3.5, 4.5], [59.5, Y + 3.5, 20.8],
-    [110, Y + 3.5, 20.8], [110, Y + 17.2, 20.8], [110, Y + 17.2, 14.8]],
+  flowRun(foamLines, [[59.5, Y + 2.2, 19.6], [59.5, Y + 1.9, 19.6],
+    [59.5, Y + 1.9, 4.5], [53.5, Y + 1.9, 4.5]], .11, M.blue);
+  flowRun(foamLines, [[53.5, Y + 2.3, 4.5], [59.5, Y + 3.5, 4.5], [59.5, Y + 3.5, 19],
+    [102, Y + 3.5, 19], [110, Y + 17.2, 14.8]],
   .1, M.yellow, 1.05);
   flowRun(foamLines, [[50, Y + 2.8, 4.5], [52, Y + 2.8, 4.5],
     [52, Y + 2.3, 4.5], [53.5, Y + 2.3, 4.5]], .08, M.orange, 1.05);
@@ -293,13 +297,28 @@ export function buildSafety(scene) {
       escape.add(pipeBetween(points[i], points[i + 1], .085, routeMat));
   };
   const deckPoint = (x, z) => [x, Y + .14, z];
+  const railInner = (x) => 20.4 - (6.4 / 38) * (x - 66) - 1.2;
   for (const s of [-1, 1]) {
-    addRoute([deckPoint(-80, s * 17.6), deckPoint(59, s * 17.6)]);
+    addRoute([
+      deckPoint(-80, s * 17.6), deckPoint(-46, s * 17.6),
+      deckPoint(-46, s * 15.2), deckPoint(-30, s * 15.2), deckPoint(-30, s * 17.6),
+      deckPoint(32, s * 17.6), deckPoint(32, s * 15.2), deckPoint(44, s * 15.2),
+      deckPoint(44, s * 17.6), deckPoint(59, s * 17.6),
+    ]);
     addRoute([deckPoint(8, s * 15.3), deckPoint(8, s * 17.6)]);
-    addRoute([deckPoint(59, s * 17.6), deckPoint(59, s * 18.8), deckPoint(94, s * 18.8)]);
-    for (const x of [80, 94]) addRoute([deckPoint(x, s * 18.8), deckPoint(x, s * 19.25)]);
-    addRoute([deckPoint(-80, s * 17.6), deckPoint(-80, s * 15.3),
-      deckPoint(-96, s * 15.3), deckPoint(-100, s * 11.5)]);
+    addRoute([deckPoint(59, s * 17.6), deckPoint(59, s * 18.8)]);
+    addRoute([deckPoint(-96, s * 17.6), deckPoint(-96, s * 15.2)]);
+    addRoute([
+      deckPoint(59, s * 17.6), deckPoint(66, s * 17.6),
+      deckPoint(72, s * Math.min(17.6, railInner(72))), deckPoint(80, s * railInner(80)),
+      deckPoint(88, s * railInner(88)), deckPoint(94, s * railInner(94)),
+      deckPoint(96, s * railInner(96)),
+    ]);
+    addRoute([
+      deckPoint(-80, s * 17.6), deckPoint(-98.3, s * 17.6),
+      deckPoint(-99, s * 15.3), deckPoint(-101, s * 15.3),
+      deckPoint(-101, s * 11.5),
+    ]);
   }
   addRoute([deckPoint(-48, 16), deckPoint(-48, 17.6)]);
   const signTexture = (text) => {
@@ -320,9 +339,9 @@ export function buildSafety(scene) {
     escape.add(post, board);
   };
   for (const s of [-1, 1]) {
-    addSign(59, s * 17.6, 'MUSTER');
-    addSign(80, s * 19.25, 'EMBARQUE');
-    addSign(94, s * 19.25, 'EMBARQUE');
+    addSign(59, s * 19, 'MUSTER');
+    addSign(80, s * (railInner(80) + .8), 'EMBARQUE');
+    addSign(96, s * (railInner(96) + .8), 'EMBARQUE');
     addSign(-96, s * 15, 'MUSTER');
     addSign(-100, s * 11.5, 'Baleeira');
   }
