@@ -96,41 +96,50 @@ export function buildMud(scene) {
     '3 filtros de topo · dimensões conceituais',
     'HIPÓTESE DE PROJETO · validar com fornecedor / API aplicável'));
 
-  // Coletor pneumático elevado em z=5, Y+8,2: passa acima do tanque de
-  // água produzida (topo Y+6,4), fora do skid FGR (z=-6..2), do estoque
-  // de risers (z=8..18,2) e do guindaste de convés (x=-38, z=18,5).
+  // Coletor pneumático elevado em z=2,8, Y+8,2: fora da viga do pórtico
+  // de risers (x=-66, z=3,8..22,2, y=Y+8,15..9,45; folga de 0,82 m) e da
+  // perna dele em z=4,5 (folga de 1,17 m), acima do skid FGR (z=-6..2,
+  // equipamentos até ~Y+4,6) e fora do estoque de risers (z=8..18,2).
+  // Ramais deslocados: z=-13 sobe em x=-27,5 (longe da linha de fluido
+  // recuperado do secador de cascalho) e z=13 sobe em z=12,6 (fora do
+  // vaso do separador de teste, centro z=15, r=1,9).
   const bulkHeader = new THREE.Group();
   const branchPaths = [];
-  for (const z of siloZ) {
+  const branchDefs = [
+    { z: -13, x: -27.5, zz: -13 },
+    { z: -7, x: -28.2, zz: -7 },
+    { z: 13, x: -28.2, zz: 12.6 },
+  ];
+  for (const { z, x, zz } of branchDefs) {
     const branch = [
-      [-28.2, Y + 1.1, z],
-      [-28.2, Y + 8.2, z],
-      [-28.2, Y + 8.2, 5],
+      [x, Y + 1.1, zz],
+      [x, Y + 8.2, zz],
+      [x, Y + 8.2, 2.8],
     ];
     branchPaths.push(branch);
-    bulkHeader.add(pipeBetween([siloX - 3.05, Y + 1.1, z], [-28.2, Y + 1.1, z], .13, M.steel));
+    bulkHeader.add(pipeBetween([siloX - 3.05, Y + 1.1, z], [x, Y + 1.1, zz], .13, M.steel));
     bulkHeader.add(tubePath(branch, .13, M.steel, 28));
     const branchValve = valve(.42, M.yellow);
-    branchValve.position.set(-28.2, Y + 8.2, z + (z < 5 ? 1.2 : -1.2));
+    branchValve.position.set(x, Y + 8.2, zz + (zz < 2.8 ? 1.2 : -1.2));
     bulkHeader.add(branchValve);
   }
-  const headerPath = [[-28.2, Y + 8.2, 5], [-44, Y + 8.2, 5], [-60, Y + 8.2, 5], [-70.8, Y + 8.2, 5]];
+  const headerPath = [[-28.2, Y + 8.2, 2.8], [-44, Y + 8.2, 2.8], [-60, Y + 8.2, 2.8], [-70.8, Y + 8.2, 2.8]];
   bulkHeader.add(tubePath(headerPath, .18, M.pipe, 36));
   const headerValve = valve(.48, M.yellow);
-  headerValve.position.set(-44, Y + 8.2, 5);
+  headerValve.position.set(-44, Y + 8.2, 2.8);
   bulkHeader.add(headerValve);
-  // Queda do coletor até a moega/misturador do skid de cimento.
-  const cementFeedPath = [[-70.8, Y + 8.2, 5], [-70.8, Y + 5.6, 2.4], [-70.8, Y + 5.1, 0]];
+  // Queda do coletor até a moega do skid de cimento (topo em Y+3,95).
+  const cementFeedPath = [[-70.8, Y + 8.2, 2.8], [-72.6, Y + 6.2, 1.4], [-74.6, Y + 4.1, 0]];
   bulkHeader.add(tubePath(cementFeedPath, .16, M.pipe, 20));
   const feedValve = valve(.42, M.yellow);
-  feedValve.position.set(-70.8, Y + 5.6, 2.4);
+  feedValve.position.set(-72.6, Y + 6.2, 1.4);
   bulkHeader.add(feedValve);
   add(bulkHeader, meta('bulk-pneumatic-header', 'Coletor pneumático dos silos de granel',
     'Ramais de descarga dos três silos reunidos num coletor elevado que alimenta a unidade de cimento.',
-    '<p>Transferência pneumática de barita/cimento seco. O coletor elevado em z=5 evita o estoque de risers, o guindaste de convés e o skid FGR. Roteamento e diâmetros são <b>HIPÓTESE DE PROJETO</b>; o envelope de movimentação do pórtico de risers ainda precisa ser validado.</p>',
+    '<p>Transferência pneumática de barita/cimento seco. O coletor elevado em z=2,8 evita a viga e a perna do pórtico de risers, o estoque de risers e o skid FGR. Roteamento e diâmetros são <b>HIPÓTESE DE PROJETO</b>; suportação e segregação ainda precisam ser validadas.</p>',
     'Tubulação de aço carbono, válvulas de isolamento',
     '3 ramais + coletor elevado · dimensões conceituais',
-    'HIPÓTESE DE PROJETO · validar segregação e envelope do pórtico'));
+    'HIPÓTESE DE PROJETO · validar segregação e suportação'));
 
   // Skid de cimento em x=-72, z=0 (12×7 m => x=-78..-66, z=-3,5..3,5):
   // livre do estoque de risers (z≥8), do FGR (x=-59,5..-44,5, z=-6..2),
@@ -167,8 +176,19 @@ export function buildMud(scene) {
   const waterValve = valve(.34, M.yellow);
   waterValve.position.set(-77, Y + 1.25, -2.5);
   cementLines.add(waterValve);
+  // Continuidade interna do skid: moega -> misturador -> sucção da bomba.
+  // O trecho moega->[-73,2,Y+5,1,0] já é desenhado no grupo do skid;
+  // aqui entra o trecho que faltava até o misturador e a sucção da bomba.
+  const cementHopperMixerPath = [
+    [-74.6, Y + 4.1, 0], [-74.6, Y + 5.1, 0], [-73.2, Y + 5.1, 0], [-70.8, Y + 3.35, 0],
+  ];
+  cementLines.add(tubePath(cementHopperMixerPath.slice(2), .18, M.pipe, 16));
+  const cementMixerPumpPath = [
+    [-70.8, Y + 2.0, 0], [-70.2, Y + 1.7, -1.0], [-69.1, Y + 1.55, -1.7],
+  ];
+  cementLines.add(tubePath(cementMixerPumpPath, .16, M.steel, 16));
   const cementDischarge = [
-    [-68, Y + 2.2, -1.7], [-64, Y + 2.2, -3], [-61, Y + 5.2, -6],
+    [-68, Y + 2.8, -1.7], [-64, Y + 2.2, -3], [-61, Y + 5.2, -6],
     [-58, Y + 8.2, -7.5], [-50, Y + 8.2, -7.5], [-43, Y + 8.2, -5],
     [-43, 7.3, -5],
   ];
@@ -190,6 +210,8 @@ export function buildMud(scene) {
   for (const branch of branchPaths) flow(branch, .45);
   flow(headerPath, .5);
   flow(cementFeedPath, .5);
+  flow(cementHopperMixerPath, .5);
+  flow(cementMixerPumpPath, .55);
   flow(waterLine, .65);
   flow(cementDischarge, .55);
   flow([[12, Y + 6, 12], [2, Y + 8.6, -4], [-12, Y + 7.4, -12], [-20, Y + 5.4, -14]], 1);
