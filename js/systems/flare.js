@@ -238,7 +238,7 @@ export function buildFlare(scene) {
     const x=c.getContext('2d'), tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace;
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
     sp.position.y=.8; sp.scale.set(4.2,1.25,1); p.add(sp);
-    const draw=(v,u,on)=>{ x.clearRect(0,0,384,112); x.fillStyle='rgba(4,18,32,.95)';x.fillRect(0,0,384,112);
+    const draw=(v,u,on)=>{ const key=v.toFixed(1)+' '+u+' '+on; if(p.userData.lastDisplay===key)return; p.userData.lastDisplay=key; x.clearRect(0,0,384,112); x.fillStyle='rgba(4,18,32,.95)';x.fillRect(0,0,384,112);
       x.strokeStyle='#ffb347';x.lineWidth=4;x.strokeRect(2,2,380,108);
       x.fillStyle='#ffd28a';x.font='bold 25px sans-serif';x.fillText(tag+(on?' · RUN':' · STBY'),12,32);
       x.fillStyle='#fff';x.font='bold 42px monospace';x.fillText(v.toFixed(1)+' '+u,12,83);tex.needsUpdate=true; };
