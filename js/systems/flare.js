@@ -283,10 +283,10 @@ export function buildFlare(scene) {
   const radiation = new THREE.Group(); radiation.name='FlareRadiationReferenceOverlay';
   radiation.userData.noBatchSubtree=true; radiation.raycast=()=>{};
   const radiationMeshes=[];
-  for(const side of [1,-1]) for(const [r,color,opacity] of [[8,0xff3b20,.19],[16,0xffa020,.14],[24,0xffe05a,.10]]) {
+  for(const side of [1,-1]) for(const [r,color,opacity] of [[4,0xff3b20,.19],[7,0xffa020,.14],[10,0xffe05a,.10]]) {
     const m=new THREE.Mesh(new THREE.RingGeometry(r-1.1,r,64),
       new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));
-    m.rotation.x=-Math.PI/2; m.position.set(24,Y+.075,side*19.6); m.renderOrder=18;
+    m.rotation.x=-Math.PI/2; m.position.set(24,Y+.075,side*25); m.renderOrder=18;
     m.userData.noBatch=true; radiation.add(m); radiationMeshes.push({mesh:m,side,baseOpacity:opacity});
   }
   const lc=document.createElement('canvas'); lc.width=1000; lc.height=220;
@@ -298,7 +298,7 @@ export function buildFlare(scene) {
   lx.fillText('Os anéis não representam esses valores nem medição; não substituem estudo API 521.',18,164);
   const lt=new THREE.CanvasTexture(lc);lt.colorSpace=THREE.SRGBColorSpace;
   const legend=new THREE.Sprite(new THREE.SpriteMaterial({map:lt,transparent:true,depthWrite:false}));
-  legend.position.set(24,Y+3.2,19.6);legend.scale.set(20,4.4,1);legend.renderOrder=42;radiation.add(legend);
+  legend.position.set(24,Y+3.2,25);legend.scale.set(20,4.4,1);legend.renderOrder=42;radiation.add(legend);
   g.add(radiation);
   // válvulas de alívio (PSV) do separador e do KO drum para o header
   const psvs = new THREE.Group();
