@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=2.7.1';
-import { registerPart, registry } from './catalog.js?v=2.7.1';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=2.7.2';
+import { registerPart, registry } from './catalog.js?v=2.7.2';
 
 // NS Abissal — dimensões de referência (classe Samsung 10000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -158,8 +158,8 @@ export function buildShip(scene) {
     boat.add(box(7.7, .8, 2.8, M.glass, 0, 2.1, 0));
     boat.position.set(x, DECK_Y + 13.5, s * 20.6);
     boats.add(boat);
-    boats.add(pipeBetween([x - 3.6, DECK_Y + 17.5, s * 18.6], [x - 3.6, DECK_Y + 15.4, s * 20.6], .16, M.steelDark));
-    boats.add(pipeBetween([x + 3.6, DECK_Y + 17.5, s * 18.6], [x + 3.6, DECK_Y + 15.4, s * 20.6], .16, M.steelDark));
+    boats.add(pipeBetween([x - 3.6, DECK_Y + 17.5, s * 18.6], [x - 3.6, DECK_Y + 15.4, s * 20.6], .22, M.yellow));
+    boats.add(pipeBetween([x + 3.6, DECK_Y + 17.5, s * 18.6], [x + 3.6, DECK_Y + 15.4, s * 20.6], .22, M.yellow));
   }
   add(boats, {
     id: 'lifeboats', system: 'safety', name: 'Baleeiras de queda livre / pescantes',
@@ -193,7 +193,7 @@ export function buildShip(scene) {
       derrick.add(pipeBetween([dx + w, y, -w], [dx + w2, y2, w2], .08, M.steel));
     }
   }
-  derrick.add(box(9, 4.5, 9, M.blue, dx, topY + 2.2, 0));                   // crown block / topo
+  derrick.add(box(9, 4.5, 9, M.pipeRed, dx, topY + 2.2, 0));                   // crown block / topo
   for (const s of [-1, 1]) derrick.add(cyl(1.1, 1.1, 9, M.yellow, dx + s * 5.6, topY - 3, 0, 14)); // CMC
   const topDrive = box(3.4, 6.5, 3.4, M.yellow, dx, baseY + 34, 0); derrick.add(topDrive);
   const travBlock = box(3, 5.5, 2.2, M.steelDark, dx, baseY + 41, 0); derrick.add(travBlock);
