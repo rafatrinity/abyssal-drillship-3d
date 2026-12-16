@@ -56,3 +56,8 @@ Ao fazer teste visual: procurar detalhes, anotar TUDO que falta/está errado
 (lista em docs/research/auditoria-visual-AAAA-MM-DD.md), empilhar as
 alterações e só depois mandar a lista completa para Gemini e ChatGPT
 avaliarem/priorizarem. Não corrigir item isolado sem registrar a lista.
+
+## Janelas novas (pedido de Rafael, 2026-12-16 12:44)
+Quando Gemini/ChatGPT começarem a errar (contexto acumulado), abrir
+conversa NOVA. No Gemini, sempre marcar o modo Tarefa. No ChatGPT,
+nova janela também responde melhor. Prompt novo deve ser autossuficiente.
