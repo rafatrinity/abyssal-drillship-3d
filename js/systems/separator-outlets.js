@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label } from '../builders.js?v=2.5.1';
-import { registerPart, registry } from '../catalog.js?v=2.5.1';
-import { DECK_Y } from '../ship.js?v=2.5.1';
+import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label } from '../builders.js?v=2.5.2';
+import { registerPart, registry } from '../catalog.js?v=2.5.2';
+import { DECK_Y } from '../ship.js?v=2.5.2';
 
 // SAÍDAS DO SEPARADOR — óleo e água com LIC/FT e destinos definidos
 const Y = DECK_Y;
