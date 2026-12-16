@@ -16,12 +16,13 @@ export const NAV_ZONES = Object.freeze([
 // Obstáculos AABB/círculo: projeção conservadora no plano XZ.
 // As margens incluem volume de equipamento e folga operacional, não só a malha.
 export const NAV_OBSTACLES = Object.freeze([
-  // Subestrutura do derrick (centro x=8; colunas ±11/±13.5) e borda do moonpool.
+  // Derrick e abertura do moonpool: envelope estrutural no nível do convés.
   { id: 'derrick-moonpool', minX: -5.5, maxX: 21.5, minZ: -14.5, maxZ: 14.5 },
-  // Racks: berço de risers 28×9 m em (-58,-10); tubos armazenados em (-88,6..8.5).
-  { id: 'riser-rack', minX: -73.5, maxX: -42.5, minZ: -15.5, maxZ: -4.5 },
+
+  // Racks e cargas: limites ajustados às dimensões das malhas, sem folgas
+  // artificiais que fechem a passagem lateral.
+  { id: 'riser-rack', minX: -73.5, maxX: -44.0, minZ: -15.5, maxZ: -4.5 },
   { id: 'pipe-rack', minX: -96.5, maxX: -79.5, minZ: 4.5, maxZ: 10.0 },
-  // Contêineres 12.2×2.9 m: centros e alturas declarados em ship.js.
   { id: 'container-aft-1', minX: -98.1, maxX: -85.9, minZ: -13.45, maxZ: -10.55 },
   { id: 'container-aft-2', minX: -98.1, maxX: -85.9, minZ: -6.45, maxZ: -3.55 },
   { id: 'container-aft-3', minX: -86.1, maxX: -73.9, minZ: -14.45, maxZ: -11.55 },
@@ -29,52 +30,66 @@ export const NAV_OBSTACLES = Object.freeze([
   { id: 'container-aft-5', minX: -98.1, maxX: -85.9, minZ: 11.55, maxZ: 14.45 },
   { id: 'container-mid-1', minX: -46.1, maxX: -33.9, minZ: 13.55, maxZ: 16.45 },
   { id: 'container-mid-2', minX: -46.1, maxX: -33.9, minZ: -17.45, maxZ: -14.55 },
-  // Silos verticais de lama: cilindros Ø6.2 m em x=-24, z=-13/-7/13.
-  { id: 'mud-silo-port-a', x: -24, z: -13, r: 3.5 },
-  { id: 'mud-silo-port-b', x: -24, z: -7, r: 3.5 },
-  { id: 'mud-silo-starboard', x: -24, z: 13, r: 3.5 },
-  // Pedestais reais: 4 AHC Ø5.8 m em (±38, ±18.5) (deck-logistics.js) e
-  // 2 de ship.js Ø6.4 m em (-38, 17) e (38, -17). Sem AABB larga: a passagem
-  // de desvio em z=±15.2 (rota de fuga) precisa continuar transitável.
+
+  // Silos Ø6,2 m: raio geométrico 3,1 m (sem margem duplicada).
+  { id: 'mud-silo-port-a', x: -24, z: -13, r: 3.1 },
+  { id: 'mud-silo-port-b', x: -24, z: -7, r: 3.1 },
+  { id: 'mud-silo-starboard', x: -24, z: 13, r: 3.1 },
+
+  // Pedestais AHC e pedestais de ship.js: círculos, não caixas envolventes.
   { id: 'crane-ahc-aft-port', x: -38, z: -18.5, r: 2.9 },
   { id: 'crane-ahc-aft-starboard', x: -38, z: 18.5, r: 2.9 },
   { id: 'crane-ahc-forward-port', x: 38, z: -18.5, r: 2.9 },
   { id: 'crane-ahc-forward-starboard', x: 38, z: 18.5, r: 2.9 },
   { id: 'crane-ship-aft', x: -38, z: 17, r: 3.2 },
   { id: 'crane-ship-forward', x: 38, z: -17, r: 3.2 },
-  // Pipe deck: 3 baias 34×3.6 m centradas em x=44, z=-13/-8.6/-4.2.
+
+  // Pipe deck: três baias 34 × 3,6 m, centros x=44 e z=-13/-8,6/-4,2.
   { id: 'pipe-deck', minX: 27, maxX: 61, minZ: -14.8, maxZ: -2.4 },
-  // Estoque de riser: 4 fileiras 30×2.8 m em x=-66, z=8/11.4/14.8/18.2.
+  // Estoque de risers: quatro fileiras 30 × 2,8 m, centros x=-66.
   { id: 'riser-storage', minX: -81, maxX: -51, minZ: 6.6, maxZ: 19.6 },
-  // Unidade de cimento (skid 12×7 em -72,0) e skid FGR 15×8 em (-52,-2).
+  // Skid de cimento 12 × 7 m e skid FGR 15 × 8 m.
   { id: 'cement-unit', minX: -78, maxX: -66, minZ: -3.5, maxZ: 3.5 },
   { id: 'fgr-skid', minX: -59.5, maxX: -44.5, minZ: -6, maxZ: 2 },
-  // Shakers: caixa 24×7.4 m em (-14.2,-14.5); auxiliares de lama a bombordo.
+
+  // Peneiras e auxiliares de lama: projeções das caixas/cilindros modelados.
   { id: 'shakers', minX: -26.2, maxX: -2.2, minZ: -18.2, maxZ: -10.8 },
   { id: 'mud-degasser', x: -30, z: -15, r: 2.1 },
   { id: 'mud-centrifuge', x: -36.5, z: -14, r: 2.3 },
   { id: 'mud-lab', minX: -46.5, maxX: -39.5, minZ: -15.7, maxZ: -11.3 },
-  // Gerador de emergência (abrigo x44.7..55.3, z10.85..16.75), quadro/UPS
-  // (x56..58.4, z8.5..15.6) e skid de espuma (x49..54.75, z2.9..6.1).
+
+  // Skid de bombas de líquidos do flare e tanque de dreno real.
+  { id: 'liquid-pump-skid', minX: -52.5, maxX: -45.5, minZ: 6.9, maxZ: 11.1 },
+  { id: 'flare-drain-tank', minX: -48.5, maxX: -39.5, minZ: 6.2, maxZ: 9.8 },
+  { id: 'separator-water-tanks', minX: -44.2, maxX: -34.7, minZ: 1.2, maxZ: 5.8 },
+
+  // Secador/skip em enchimento e pátio de skips: limites das lajes e skids.
+  { id: 'cuttings-dryer-skip', minX: -29.4, maxX: -23.0, minZ: -20.6, maxZ: -16.2 },
+  { id: 'cuttings-skip-yard', minX: -64.25, maxX: -46.75, minZ: -20.75, maxZ: -16.85 },
+
+  // Pedestais dos dois flare booms, caixas de 6 × 6 m centradas em x=24.
+  { id: 'flare-boom-pedestal-port', minX: 21, maxX: 27, minZ: -22.6, maxZ: -16.6 },
+  { id: 'flare-boom-pedestal-starboard', minX: 21, maxX: 27, minZ: 16.6, maxZ: 22.6 },
+
+  // Ventilações: caixas 2,15 × 2,15 m centradas em (30, ±16,2).
+  { id: 'vent-plenum-port', minX: 28.925, maxX: 31.075, minZ: -17.275, maxZ: -15.125 },
+  { id: 'vent-plenum-starboard', minX: 28.925, maxX: 31.075, minZ: 15.125, maxZ: 17.275 },
+
+  // Guinchos de amarração: cilindros de raio 1,7 m, centros extraídos da planta.
+  { id: 'mooring-winch-aft-port', x: -95.88, z: -13.8, r: 1.7 },
+  { id: 'mooring-winch-aft-starboard', x: -95.88, z: 13.8, r: 1.7 },
+  { id: 'mooring-winch-mid-port', x: 56.4, z: -18.4, r: 1.7 },
+  { id: 'mooring-winch-mid-starboard', x: 56.4, z: 18.4, r: 1.7 },
+  { id: 'mooring-winch-aft-mid-port', x: -56.4, z: -18.4, r: 1.7 },
+  { id: 'mooring-winch-aft-mid-starboard', x: -56.4, z: 18.4, r: 1.7 },
+
+  // Equipamentos de emergência e acomodações.
   { id: 'emergency-generator', minX: 44.7, maxX: 55.3, minZ: 10.85, maxZ: 16.75 },
   { id: 'emergency-board', minX: 56, maxX: 58.4, minZ: 8.5, maxZ: 15.6 },
   { id: 'foam-skid', minX: 49, maxX: 54.75, minZ: 2.9, maxZ: 6.1 },
-  // Guinchos de amarração de popa: caixas em (-101,±14) e tambores (-106,±14).
-  { id: 'mooring-aft-port', minX: -107.7, maxX: -98.7, minZ: -15.7, maxZ: -12.3 },
-  { id: 'mooring-aft-starboard', minX: -107.7, maxX: -98.7, minZ: 12.3, maxZ: 15.7 },
-  // Balsas salva-vidas junto ao guarda-corpo de popa (x-92..-84, z=±18.6).
   { id: 'life-rafts-port', minX: -93, maxX: -83, minZ: -19.65, maxZ: -17.55 },
   { id: 'life-rafts-starboard', minX: -93, maxX: -83, minZ: 17.55, maxZ: 19.65 },
-  // Choke/sand trap do teste (x≈-14/-16, z≈16) e tanque de dreno (-44,8).
   { id: 'flare-choke', minX: -20, maxX: -10, minZ: 12.5, maxZ: 19.2 },
-  { id: 'flare-drain', x: -44, z: 8, r: 2 },
-  { id: 'separator-water-tanks', minX: -44.2, maxX: -34.7, minZ: 1.2, maxZ: 5.8 },
-  // Área de teste/flare: painel, drenos, vasos e skid ocupam a faixa de boreste
-  // junto ao centro; os obstáculos evitam atravessar os volumes de piso.
-  { id: 'flare-test-equipment', minX: -54, maxX: -25, minZ: 10.5, maxZ: 19.2 },
-  { id: 'flare-control-panel', minX: 17.0, maxX: 22.0, minZ: 14.5, maxZ: 17.0 },
-  // Acomodações: grupo deslocado -10; bloco principal x=61..95, parede z=±18.
-  // Não se cria corredor fictício entre x=80..90 e o costado.
   { id: 'accommodation', minX: 59.5, maxX: 96.5, minZ: -19.5, maxZ: 19.5 },
 ].map((obstacle) => Object.freeze(obstacle)));
 
