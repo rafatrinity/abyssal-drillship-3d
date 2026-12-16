@@ -1,24 +1,24 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=5.0.0';
-import { Water } from 'three/addons/objects/Water.js?v=5.0.0';
-import { Sky } from 'three/addons/objects/Sky.js?v=5.0.0';
-import { SYSTEMS, registry, partMeta } from './catalog.js?v=5.0.0';
-import { buildShip } from './ship.js?v=5.0.0';
-import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=5.0.0';
-import { buildDrilling } from './systems/drilling.js?v=5.0.0';
-import { buildPowerDp } from './systems/power-dp.js?v=5.0.0';
-import { buildSafety } from './systems/safety.js?v=5.0.0';
-import { buildMud } from './systems/mud.js?v=5.0.0';
-import { buildFlareLiquids } from './systems/flare-liquids.js?v=5.0.0';
-import { buildFgr } from './systems/fgr.js?v=5.0.0';
-import { buildMooringInstruments } from './systems/mooring-instruments.js?v=5.0.0';
-import { buildBallast } from './systems/ballast.js?v=5.0.0';
-import { buildDeckLogistics } from './systems/deck-logistics.js?v=5.0.0';
-import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=5.0.0';
-import { buildCuttings } from './systems/cuttings.js?v=5.0.0';
-import { buildRealism } from './systems/realism.js?v=5.0.0';
-import { buildMgsDual } from './systems/mgs-dual.js?v=5.0.0';
-import { buildInterior } from './systems/interior.js?v=5.0.0';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=5.0.1';
+import { Water } from 'three/addons/objects/Water.js?v=5.0.1';
+import { Sky } from 'three/addons/objects/Sky.js?v=5.0.1';
+import { SYSTEMS, registry, partMeta } from './catalog.js?v=5.0.1';
+import { buildShip } from './ship.js?v=5.0.1';
+import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=5.0.1';
+import { buildDrilling } from './systems/drilling.js?v=5.0.1';
+import { buildPowerDp } from './systems/power-dp.js?v=5.0.1';
+import { buildSafety } from './systems/safety.js?v=5.0.1';
+import { buildMud } from './systems/mud.js?v=5.0.1';
+import { buildFlareLiquids } from './systems/flare-liquids.js?v=5.0.1';
+import { buildFgr } from './systems/fgr.js?v=5.0.1';
+import { buildMooringInstruments } from './systems/mooring-instruments.js?v=5.0.1';
+import { buildBallast } from './systems/ballast.js?v=5.0.1';
+import { buildDeckLogistics } from './systems/deck-logistics.js?v=5.0.1';
+import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=5.0.1';
+import { buildCuttings } from './systems/cuttings.js?v=5.0.1';
+import { buildRealism } from './systems/realism.js?v=5.0.1';
+import { buildMgsDual } from './systems/mgs-dual.js?v=5.0.1';
+import { buildInterior } from './systems/interior.js?v=5.0.1';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const app = {
@@ -300,7 +300,7 @@ function updateLabels() {
 const SYSTEM_VIEWS = { flare: [[-90, 55, 120], [-25, 24, 10]], drilling: [[190, 95, 230], [8, 25, 0]],
   dp: [[170, 70, 200], [0, 0, 0]], mooring: [[230, 90, 250], [0, -40, 0]],
   power: [[170, 60, 190], [20, 5, 0]], mud: [[80, 70, -140], [-15, 20, -5]],
-  safety: [[180, 80, 210], [0, 24, 0]] };
+  safety: [[180, 80, 210], [0, 24, 0]], estrutura: [[210, 90, 240], [0, 10, 0]] };
 const normText = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const partIndex = [...registry.parts.values()].map(({ meta }) => ({
   meta,
@@ -535,6 +535,11 @@ const SYSTEM_FLOWS = {
     { part: 'firewater', label: '2 · Firewater', cam: [-40, 55, 95], target: [-40, 22, 19] },
     { part: 'fire-monitors', label: '3 · Monitores', cam: [70, 50, 80], target: [34, 24, 17] },
     { part: 'freefall-lifeboats', label: '4 · Abandono', cam: [-150, 55, 80], target: [-103, 30, 11] },
+  ]},
+  estrutura: { title: 'Estrutura e entorno:', steps: [
+    { part: 'hull', label: '1 · Casco', cam: [210, 90, 240], target: [0, 10, 0] },
+    { part: 'psv', label: '2 · PSV', cam: [-40, 45, 170], target: [-52, 12, 62] },
+    { part: 'seabed', label: '3 · Fundo/manifold', cam: [70, -120, 95], target: [30, -166, -10] },
   ]},
   mooring: { title: 'Fluxo da ancoragem:', steps: [
     { part: 'mooring-system', label: '1 · Guinchos', cam: [150, 60, 110], target: [90, 22, 14] },
