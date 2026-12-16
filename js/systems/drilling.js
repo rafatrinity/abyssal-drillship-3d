@@ -63,16 +63,18 @@ export function buildDrilling(scene) {
   const tensioners = new THREE.Group();
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    const bx = DX + Math.cos(a) * 11.5, bz = Math.sin(a) * 7.6;
-    const tx = DX + Math.cos(a) * 2.4, tz = Math.sin(a) * 2.4;
-    tensioners.add(cyl(1.15, 1.35, 4.4, M.yellow, bx, Y + 2.2, bz, 14));           // cilindro
-    tensioners.add(pipeBetween([bx, Y + 4.2, bz], [tx, FLOOR + 3.4, tz], .17, M.steel)); // haste/cabo
-    tensioners.add(sphere(.62, M.steelDark, bx + 1.8, Y + 1.1, bz));              // acumulador
+    for (const off of [-.09, .09]) {                                                // unidade dupla (dual)
+      const bx = DX + Math.cos(a + off) * 11.5, bz = Math.sin(a + off) * 7.6;
+      const tx = DX + Math.cos(a + off) * 2.4, tz = Math.sin(a + off) * 2.4;
+      tensioners.add(cyl(.82, .98, 4.4, M.yellow, bx, Y + 2.2, bz, 14));
+      tensioners.add(pipeBetween([bx, Y + 4.2, bz], [tx, FLOOR + 3.4, tz], .14, M.steel));
+    }
+    tensioners.add(sphere(.62, M.steelDark, DX + Math.cos(a) * 13.6, Y + 1.1, Math.sin(a) * 9.2));
   }
   tensioners.add(cyl(2.9, 2.9, 2.6, M.steelDark, DX, FLOOR + 3.2, 0, 24));        // anel tensionador
   add(tensioners, meta('riser-tensioners', 'Tensionadores de riser',
-    'Oito cilindros hidráulicos que mantêm o riser tracionado enquanto o navio balança nas ondas.',
-    '<p>Sem tensionamento, o riser flambaria com o movimento do navio. Os tensionadores compensam o heave mantendo tração quase constante no topo do riser.</p><p><b>DOCUMENTADO:</b> no Deepwater Aquila são 8 tensionadores de 225 kips com curso de 15,24 m.</p>',
+    'Oito unidades duplas (16 cilindros) que mantêm o riser tracionado enquanto o navio balança nas ondas.',
+    '<p>Sem tensionamento, o riser flambaria com o movimento do navio. Os tensionadores compensam o heave mantendo tração quase constante no topo do riser.</p><p><b>DOCUMENTADO:</b> no Deepwater Aquila são 8 tensionadores duplos NOV WRT225 de 225 kips cada, 3.600 kips combinados, curso de 15,24 m.</p>',
     'Cilindros hidráulicos, hastes cromadas, acumuladores de nitrogênio',
     '8 × 225 kips · curso 15,24 m (Aquila)'));
   g.add(label('Tensionadores', [DX + 13, Y + 9, 8], '#00e5ff', .9));
@@ -84,7 +86,7 @@ export function buildDrilling(scene) {
   for (let i = 0; i < joints; i++) {
     const y = riserBottom + jointLen * (i + .5);
     riser.add(cyl(.62, .62, jointLen - .5, M.pipe, DX, y, 0, 18));
-    if (i > 1 && i < joints - 2) riser.add(cyl(1.02, 1.02, jointLen - 2.4, M.pipeYellow, DX, y, 0, 18)); // flutuador
+    if (i > 1 && i < joints - 4) riser.add(cyl(1.02, 1.02, jointLen - 2.4, M.pipeYellow, DX, y, 0, 18)); // flutuador
     const f = flange(.92, M.steelDark); f.position.set(DX, riserBottom + jointLen * i, 0); riser.add(f);
   }
   for (const [ox, oz, mat] of [[1.15, 0, M.pipeRed], [-1.15, 0, M.blue], [0, 1.15, M.steel]]) {
@@ -119,11 +121,16 @@ export function buildDrilling(scene) {
   bop.add(cyl(2.4, 2.4, 2.6, M.yellow, 0, 21.6, 0, 22));                          // annular do LMRP
   for (const s of [-1, 1]) {                                                       // acumuladores + pods
     for (let i = 0; i < 4; i++) bop.add(sphere(.85, M.yellow, s * 5.6, 3.4 + i * 1.9, -3.4));
-    bop.add(box(2.2, 4.6, 2.2, M.orange, s * 5.8, 8, 3.2));                       // control pod
+    bop.add(box(2.2, 4.6, 2.2, s < 0 ? M.blue : M.yellow, s * 5.8, 15.5, 3.2));   // control pod azul/amarelo no LMRP
     const v = valve(.5); v.position.set(s * 3.4, 7.5, 2.6); bop.add(v);           // choke/kill outlet
   }
   bop.add(pipeBetween([3.4, 7.5, 2.6], [1.15, 17, 0], .2, M.pipeRed));
   bop.add(pipeBetween([-3.4, 7.5, 2.6], [-1.15, 17, 0], .2, M.blue));
+  for (const [cx, cz] of [[-6.4, -5], [6.4, -5], [-6.4, 5], [6.4, 5]])
+    bop.add(pipeBetween([cx, 1.6, cz], [cx, 14, cz], .22, M.yellow));             // gaiola de proteção
+  bop.add(pipeBetween([-6.4, 14, -5], [6.4, 14, -5], .22, M.yellow));
+  bop.add(pipeBetween([-6.4, 14, 5], [6.4, 14, 5], .22, M.yellow));
+  bop.add(cyl(1.5, 2.1, 2.2, M.steelDark, 0, 24.2, 0, 18));                       // flex joint inferior
   add(bop, meta('bop-lmrp', 'BOP + LMRP submarino',
     'Conjunto de válvulas de segurança no fundo do mar que fecha o poço em emergência: gavetas, anulares e acumuladores.',
     '<p>De baixo para cima: wellhead, gavetas (rams) que cortam/vedam a coluna, preventor anular que veda ao redor de qualquer tubo, e o LMRP que pode se desconectar do BOP em emergência deixando o poço fechado. Acumuladores guardam energia hidráulica para fechar tudo mesmo sem o navio.</p><p><b>DOCUMENTADO:</b> BOP 18¾″ × 15.000 psi no Aquila, com trolley de movimentação de 650 t.</p>',
@@ -183,5 +190,6 @@ export function buildDrilling(scene) {
   flow([[DX, FLOOR, 0], [DX, -60, 0], [DX, SEABED + 24, 0]], 1.1);                                          // coluna abaixo
   flow([[DX + 1.5, SEABED + 24, 0], [DX + 1.5, -60, 0], [DX + 1.5, FLOOR, 0], [DX + 10, Y + 7, 12], [DX + 4, Y + 10.5, 4]], 1); // retorno pelo riser
 
+  flow([[DX + 12, Y + 8, -8], [DX, FLOOR + 2, 1.15], [DX, -60, 1.15], [DX, SEABED + 26, 1.15]], .9); // boost desce e injeta na base
   return g;
 }

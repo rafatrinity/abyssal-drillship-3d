@@ -33,9 +33,9 @@ export function buildPowerDp(scene) {
   add(gens, {
     id: 'generators', system: 'power', name: 'Geradores principais (6×)',
     brief: 'Seis geradores diesel-elétricos em duas praças redundantes alimentam propulsores, torre e todo o navio.',
-    detail: '<p>Arquitetura diesel-elétrica: os motores não giram hélice direto; geram eletricidade em 11 kV que alimenta propulsores, drawworks, bombas e hotelaria. Duas praças separadas garantem que uma falha não apague o navio (DP3).</p><p><b>REFERÊNCIA TÍPICA:</b> 6 × ~7–8 MW em drillships desta classe.</p>',
+    detail: '<p>Arquitetura diesel-elétrica: os motores não giram hélice direto; geram eletricidade em 11 kV que alimenta propulsores, drawworks, bombas e hotelaria. Duas praças separadas garantem que uma falha não apague o navio (DP3).</p><p><b>DOCUMENTADO:</b> no Deepwater Aquila são 6 motores STX-MAN 16V32/40 acionando geradores de 7.650 kW × 11 kV.</p>',
     material: 'Motor diesel marítimo, alternador síncrono 11 kV',
-    dimensions: 'Cada conjunto ~15 × 4,6 m · total ~45 MW típico',
+    dimensions: '6 × 7.650 kW × 11 kV (Aquila) · conjunto ~15 × 4,6 m',
     standard: 'ABS/DNV Machinery · IMO Tier III (emissões)',
   });
   g.add(label('Geradores 11 kV', [55, 12, 0], '#7cfc00'));
