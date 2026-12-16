@@ -30,8 +30,8 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .flare-btn.on{box-shadow:0 0 16px rgba(255,122,26,.55);color:#ffb27a}
 .flare-btn:not(.on){color:var(--muted)}
 
-#systems-panel{position:fixed;left:16px;top:104px;width:252px;background:var(--panel);border:1px solid var(--line);
-  border-radius:var(--radius);padding:14px;backdrop-filter:blur(12px);z-index:15;max-height:calc(100vh - 210px);overflow:auto}
+#systems-panel{position:fixed;left:16px;top:104px;width:270px;background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--radius);padding:14px;backdrop-filter:blur(12px);z-index:15;max-height:calc(100vh - 210px);overflow-y:auto;overflow-x:hidden}
 #systems-toggle{display:flex;justify-content:space-between;align-items:center;width:100%;
   font-size:13px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--accent);padding:2px 0}
 #systems-chevron{font-size:16px;transition:transform .25s}
@@ -119,3 +119,7 @@ input[type=range]{width:100%;accent-color:var(--flare)}
 
 .op-mode{margin-top:10px;display:grid;gap:6px}
 .op-mode>span{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+
+#op-modes{width:100%;box-sizing:border-box}
+#op-modes button{flex:1;padding:6px 4px;font-size:11.5px;white-space:normal;line-height:1.15}
+.panel-foot,.op-mode{min-width:0}

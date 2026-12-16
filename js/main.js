@@ -112,7 +112,7 @@ const ghostMat = new THREE.MeshBasicMaterial({
 const fluorMats = {};
 for (const [key, sys] of Object.entries(SYSTEMS)) {
   fluorMats[key] = new THREE.MeshStandardMaterial({
-    color: sys.color, emissive: sys.color, emissiveIntensity: 1.7,
+    color: sys.color, emissive: sys.color, emissiveIntensity: 2.3,
     roughness: .35, metalness: .1, transparent: true, opacity: .96,
   });
 }
