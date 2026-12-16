@@ -194,3 +194,8 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
     por mesh, descartando meshes > 70 m como umbilical/plano do fundo),
     destaque branco lavado (emissivo 3,6 → 2,9) e glifos ▸/▾ sem fonte
     no navegador de teste (trocados por +/−).
+  - Reverificação v2.2.1: badge/placeholder/+/− OK, voo ao ROV corrigido
+    (aproxima do veículo junto ao BOP) e anel temporário confirmado.
+    Restam menores para ciclo futuro: destaque ainda lavado em close
+    submarino, rótulos 3D enormes em câmera muito perto e glifos ➜/✕
+    sem fonte no navegador de teste (pré-existentes).
