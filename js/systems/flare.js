@@ -275,7 +275,8 @@ export function buildFlare(scene) {
   lx.fillStyle='#fff';lx.font='bold 28px sans-serif';lx.fillText('RADIAÇÃO TÉRMICA · REFERÊNCIA DIDÁTICA',18,38);
   lx.fillStyle='#ffca70';lx.font='25px sans-serif';lx.fillText('1,58 · 4,73 · 6,31 · 9,46 kW/m² — REFERÊNCIAS TÍPICAS API 521',18,82);
   lx.fillStyle='#d6e3ef';lx.font='19px sans-serif';lx.fillText('1,58: contínua · 4,73: 2–3 min · 6,31: até 30 s · 9,46: ação urgente.',18,126);
-  lx.fillText('Os anéis não representam esses valores nem medição; não substituem estudo API 521.',18,164);\n  const lt=new THREE.CanvasTexture(lc);lt.colorSpace=THREE.SRGBColorSpace;
+  lx.fillText('Os anéis não representam esses valores nem medição; não substituem estudo API 521.',18,164);
+  const lt=new THREE.CanvasTexture(lc);lt.colorSpace=THREE.SRGBColorSpace;
   const legend=new THREE.Sprite(new THREE.SpriteMaterial({map:lt,transparent:true,depthWrite:false}));
   legend.position.set(24,Y+3.2,19.6);legend.scale.set(20,4.4,1);legend.renderOrder=42;radiation.add(legend);
   g.add(radiation);
