@@ -1,21 +1,21 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=2.2.0';
-import { Water } from 'three/addons/objects/Water.js?v=2.2.0';
-import { Sky } from 'three/addons/objects/Sky.js?v=2.2.0';
-import { SYSTEMS, registry, partMeta } from './catalog.js?v=2.2.0';
-import { buildShip } from './ship.js?v=2.2.0';
-import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=2.2.0';
-import { buildDrilling } from './systems/drilling.js?v=2.2.0';
-import { buildPowerDp } from './systems/power-dp.js?v=2.2.0';
-import { buildSafety } from './systems/safety.js?v=2.2.0';
-import { buildMud } from './systems/mud.js?v=2.2.0';
-import { buildFlareLiquids } from './systems/flare-liquids.js?v=2.2.0';
-import { buildFgr } from './systems/fgr.js?v=2.2.0';
-import { buildMooringInstruments } from './systems/mooring-instruments.js?v=2.2.0';
-import { buildBallast } from './systems/ballast.js?v=2.2.0';
-import { buildDeckLogistics } from './systems/deck-logistics.js?v=2.2.0';
-import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=2.2.0';
-import { buildCuttings } from './systems/cuttings.js?v=2.2.0';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=2.2.1';
+import { Water } from 'three/addons/objects/Water.js?v=2.2.1';
+import { Sky } from 'three/addons/objects/Sky.js?v=2.2.1';
+import { SYSTEMS, registry, partMeta } from './catalog.js?v=2.2.1';
+import { buildShip } from './ship.js?v=2.2.1';
+import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=2.2.1';
+import { buildDrilling } from './systems/drilling.js?v=2.2.1';
+import { buildPowerDp } from './systems/power-dp.js?v=2.2.1';
+import { buildSafety } from './systems/safety.js?v=2.2.1';
+import { buildMud } from './systems/mud.js?v=2.2.1';
+import { buildFlareLiquids } from './systems/flare-liquids.js?v=2.2.1';
+import { buildFgr } from './systems/fgr.js?v=2.2.1';
+import { buildMooringInstruments } from './systems/mooring-instruments.js?v=2.2.1';
+import { buildBallast } from './systems/ballast.js?v=2.2.1';
+import { buildDeckLogistics } from './systems/deck-logistics.js?v=2.2.1';
+import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=2.2.1';
+import { buildCuttings } from './systems/cuttings.js?v=2.2.1';
 
 const app = {
   mode: 'real',                       // 'real' | 'xray'
@@ -199,7 +199,7 @@ for (const [key, sys] of Object.entries(SYSTEMS)) {
     roughness: .35, metalness: .1, transparent: true, opacity: .96,
   });
   fluorHiMats[key] = new THREE.MeshStandardMaterial({
-    color: 0xffffff, emissive: sys.color, emissiveIntensity: 3.6,
+    color: 0xd8d8d8, emissive: sys.color, emissiveIntensity: 2.9,
     roughness: .25, metalness: .1, transparent: true, opacity: 1,
   });
 }
@@ -233,7 +233,7 @@ const focusMarker = (() => {
 function showFocusMarker(center) {
   focusMarker.sprite.position.copy(center);
   focusMarker.sprite.visible = true;
-  focusMarker.until = performance.now() + 4000;
+  focusMarker.until = performance.now() + 6500;   // voo (1,6 s) + leitura
 }
 
 function applyMode() {
@@ -344,7 +344,7 @@ function refreshSystemPanel() {
     expand.type = 'button';
     expand.className = 'sys-expand';
     expand.dataset.focus = `expand-${key}`;
-    expand.textContent = expanded ? '▾' : '▸';
+    expand.textContent = expanded ? '−' : '+';
     expand.setAttribute('aria-expanded', String(expanded));
     expand.setAttribute('aria-controls', `tree-${key}`);
     expand.setAttribute('aria-label', `Listar peças de ${sys.name}`);
@@ -376,16 +376,26 @@ function focusPart(id) {
   app.mode = 'xray';
   renderFlowBar(meta.system);
   applyMode();                                  // visibilidade/matrizes antes do Box3
-  const boxes = objects.map((o) => {
+  // caixas por mesh, descartando meshes gigantes (umbilical do ROV, plano
+  // do fundo): o centro da união cairia no meio do caminho, longe da peça
+  const meshBoxes = [];
+  for (const o of objects) {
     o.updateWorldMatrix(true, true);
-    return new THREE.Box3().setFromObject(o);
-  }).filter((b) => !b.isEmpty());
+    o.traverse((m) => {
+      if (m.isMesh) {
+        const b = new THREE.Box3().setFromObject(m);
+        if (!b.isEmpty() && b.getSize(new THREE.Vector3()).length() <= 70) meshBoxes.push(b);
+      }
+    });
+  }
+  const boxes = meshBoxes.length ? meshBoxes : objects.map((o) =>
+    new THREE.Box3().setFromObject(o)).filter((b) => !b.isEmpty());
   if (boxes.length) {
     const union = boxes.reduce((acc, b) => acc.union(b), new THREE.Box3());
     const diag = (b) => b.getSize(new THREE.Vector3()).length();
     let box = union;
     const largest = boxes.reduce((a, b) => (diag(b) > diag(a) ? b : a));
-    if (diag(union) > 2.2 * diag(largest)) box = largest;   // objetos espalhados
+    if (diag(union) > 2.2 * diag(largest) && diag(largest) > 4) box = largest;   // espalhados
     const center = box.getCenter(new THREE.Vector3());
     if (diag(box) > 180) {
       const v = SYSTEM_VIEWS[meta.system]; if (v) flyTo(v[0], v[1]);

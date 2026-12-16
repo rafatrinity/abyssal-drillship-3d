@@ -186,3 +186,11 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   de 44 px e nome do sistema mantido nos resultados mobile. Contestado
   parcialmente: `dvh` (encolhe com o teclado virtual) — mantido `vh` com
   expansão do painel quando há resultados de busca.
+  - Verificação visual na URL pública (v2.2.0): badge, busca, árvore de
+    Perfuração (16 peças), voo ao BOP com destaque e busca "bop" (6
+    resultados ranqueados) confirmados. Achados corrigidos na v2.2.1:
+    placeholder cortado (encurtado), marcador expirava durante o voo
+    (4 s → 6,5 s), foco do ROV caía no meio do umbilical (Box3 agora é
+    por mesh, descartando meshes > 70 m como umbilical/plano do fundo),
+    destaque branco lavado (emissivo 3,6 → 2,9) e glifos ▸/▾ sem fonte
+    no navegador de teste (trocados por +/−).
