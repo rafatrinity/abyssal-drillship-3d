@@ -1,24 +1,24 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=4.6.0';
-import { Water } from 'three/addons/objects/Water.js?v=4.6.0';
-import { Sky } from 'three/addons/objects/Sky.js?v=4.6.0';
-import { SYSTEMS, registry, partMeta } from './catalog.js?v=4.6.0';
-import { buildShip } from './ship.js?v=4.6.0';
-import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=4.6.0';
-import { buildDrilling } from './systems/drilling.js?v=4.6.0';
-import { buildPowerDp } from './systems/power-dp.js?v=4.6.0';
-import { buildSafety } from './systems/safety.js?v=4.6.0';
-import { buildMud } from './systems/mud.js?v=4.6.0';
-import { buildFlareLiquids } from './systems/flare-liquids.js?v=4.6.0';
-import { buildFgr } from './systems/fgr.js?v=4.6.0';
-import { buildMooringInstruments } from './systems/mooring-instruments.js?v=4.6.0';
-import { buildBallast } from './systems/ballast.js?v=4.6.0';
-import { buildDeckLogistics } from './systems/deck-logistics.js?v=4.6.0';
-import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=4.6.0';
-import { buildCuttings } from './systems/cuttings.js?v=4.6.0';
-import { buildRealism } from './systems/realism.js?v=4.6.0';
-import { buildMgsDual } from './systems/mgs-dual.js?v=4.6.0';
-import { buildInterior } from './systems/interior.js?v=4.6.0';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=4.7.0';
+import { Water } from 'three/addons/objects/Water.js?v=4.7.0';
+import { Sky } from 'three/addons/objects/Sky.js?v=4.7.0';
+import { SYSTEMS, registry, partMeta } from './catalog.js?v=4.7.0';
+import { buildShip } from './ship.js?v=4.7.0';
+import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=4.7.0';
+import { buildDrilling } from './systems/drilling.js?v=4.7.0';
+import { buildPowerDp } from './systems/power-dp.js?v=4.7.0';
+import { buildSafety } from './systems/safety.js?v=4.7.0';
+import { buildMud } from './systems/mud.js?v=4.7.0';
+import { buildFlareLiquids } from './systems/flare-liquids.js?v=4.7.0';
+import { buildFgr } from './systems/fgr.js?v=4.7.0';
+import { buildMooringInstruments } from './systems/mooring-instruments.js?v=4.7.0';
+import { buildBallast } from './systems/ballast.js?v=4.7.0';
+import { buildDeckLogistics } from './systems/deck-logistics.js?v=4.7.0';
+import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=4.7.0';
+import { buildCuttings } from './systems/cuttings.js?v=4.7.0';
+import { buildRealism } from './systems/realism.js?v=4.7.0';
+import { buildMgsDual } from './systems/mgs-dual.js?v=4.7.0';
+import { buildInterior } from './systems/interior.js?v=4.7.0';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const app = {
@@ -213,7 +213,7 @@ const fluorMats = {};
 const fluorHiMats = {};   // destaque da peça selecionada no raio-X (mais brilhante)
 for (const [key, sys] of Object.entries(SYSTEMS)) {
   fluorMats[key] = new THREE.MeshStandardMaterial({
-    color: sys.color, emissive: sys.color, emissiveIntensity: 2.3,
+    color: sys.color, emissive: sys.color, emissiveIntensity: 2.8, toneMapped: false,
     roughness: .35, metalness: .1, transparent: true, opacity: .96,
   });
   fluorHiMats[key] = new THREE.MeshStandardMaterial({

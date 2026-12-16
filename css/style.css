@@ -166,7 +166,7 @@ input[type=range]{width:100%;accent-color:var(--flare)}
 
 /* v2.5 — mobile: botão circular ⚙ + bottom sheet largura total */
 @media (max-width:820px){
-  #systems-panel{left:0;right:0;bottom:0;top:auto;width:auto;max-height:58vh;
+  #systems-panel{left:0;right:0;bottom:0;top:auto;width:auto;max-height:46dvh;overscroll-behavior:contain;touch-action:pan-y;
     border-radius:22px 22px 0 0;padding:14px 16px calc(84px + env(safe-area-inset-bottom));
     animation:sheet-up .32s cubic-bezier(.2,.9,.25,1)}
   #systems-panel .sys-sub{display:block}
