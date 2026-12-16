@@ -212,6 +212,21 @@ export function buildFlare(scene) {
       'NFPA 15 · IMO MODU Code'));
   }
 
+  // válvulas de alívio (PSV) do separador e do KO drum para o header
+  const psvs = new THREE.Group();
+  for (const [x, z] of [[TEST_X - 16, 13.2], [TEST_X - 27, 13.9]]) {
+    psvs.add(cyl(.34, .42, 1.7, M.pipeRed, x, Y + 8.6, z, 14));
+    psvs.add(cyl(.5, .5, .5, M.steelDark, x, Y + 9.7, z, 14));
+    psvs.add(tubePath([[x, Y + 9.9, z], [x + 2, Y + 11.4, z + 3.4], [x + 5, Y + 11.2, 19.1]], .24, M.pipeYellow));
+  }
+  add(psvs, meta('relief-psv', 'Válvulas de alívio (PSV) para o header',
+    'Se a pressão do separador ou do KO drum passar do limite, a PSV abre e manda o gás direto ao flare.',
+    '<p>É a última linha de defesa contra sobrepressão dos vasos: abertura automática por mola, sem depender de energia ou operador. O alívio vai para o header e é queimado nos booms — nunca ventado para a atmosfera.</p>',
+    'Corpo em aço carbono, internos em inox 316, mola calibrada',
+    'Ø 6″ × 8″ típico · ajuste ~110% da pressão de projeto',
+    'API RP 520/521 · ASME VIII'));
+  g.add(label('PSV de alívio', [TEST_X - 16, Y + 13.6, 14], '#ff7a1a', .85));
+
   // ---------- painel de ignição/controle + cabos ----------
   const panel = new THREE.Group(); panel.position.set(19, Y, 15.5);
   panel.add(box(3.4, 2.6, 1, M.steelDark, 0, 1.7, 0));

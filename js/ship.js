@@ -185,7 +185,17 @@ export function buildShip(scene) {
   }
   derrick.add(box(9, 4.5, 9, M.blue, dx, topY + 2.2, 0));                   // crown block / topo
   const topDrive = box(3.4, 6.5, 3.4, M.yellow, dx, baseY + 34, 0); derrick.add(topDrive);
-  registry.animated.push((t) => { topDrive.position.y = baseY + 34 + Math.sin(t * .22) * 7; });
+  const travBlock = box(3, 5.5, 2.2, M.steelDark, dx, baseY + 41, 0); derrick.add(travBlock);
+  const drillLines = [];
+  for (const dz of [-1.6, -.55, .55, 1.6]) {
+    const line = pipeBetween([dx, topY, dz], [dx, baseY + 44, dz], .07, M.rubber);
+    derrick.add(line); drillLines.push(line);
+  }
+  registry.animated.push((t) => {
+    const y = baseY + 34 + Math.sin(t * .22) * 7;
+    topDrive.position.y = y; travBlock.position.y = y + 7;
+    drillLines.forEach((l) => { l.scale.y = (topY - (y + 9.5)) / (topY - (baseY + 44)); l.position.y = (topY + y + 9.5) / 2; });
+  });
   derrick.add(pipeBetween([dx, topY, 0], [dx, baseY + 2, 0], .32, M.steelDark)); // coluna de perfuração
   // cabine do sondador + drawworks
   derrick.add(box(7, 4, 6, M.white, dx + 13.5, baseY + 2, 9));
@@ -233,6 +243,11 @@ export function buildShip(scene) {
     aft.add(cyl(3.1, 3.1, 11, M.white, -24, DECK_Y + 5.5, z, 24));
     aft.add(sphere(3.1, M.white, -24, DECK_Y + 11, z)).children;
   }
+  for (let i = 0; i < 14; i++) {
+    const capMat = i % 2 ? M.yellow : M.orange;
+    aft.add(cyl(.2, .2, .5, capMat, -80.6, DECK_Y + .8 + Math.floor(i / 7) * .38, 6 + (i % 7) * .42, 10)).children;
+    const cap = aft.children[aft.children.length - 1]; cap.rotation.z = Math.PI / 2;
+  }
   add(aft, {
     id: 'pipe-deck', system: 'drilling', name: 'Convés de tubos e risers',
     brief: 'Área de estocagem de risers marinhos, tubos de perfuração, revestimentos e contêineres de carga.',
@@ -264,8 +279,7 @@ export function buildShip(scene) {
   // ---------- propulsores azimutais DP (sob o casco) ----------
   const thrusters = new THREE.Group();
   const props = [];
-  for (const x of [-88, -30, 34, 88]) for (const s of [-1, 1]) {
-    if (Math.abs(x) === 30 || x === 34) { if (s < 0) continue; } // 6 no total
+  for (const x of [-88, 0, 88]) for (const s of [-1, 1]) { // 6 no total, simétricos
     const t = new THREE.Group();
     t.add(cyl(1.5, 1.9, 6, M.steelDark, 0, -3, 0, 16));
     const pod = sphere(2.5, M.blue, 0, -7.5, 0); pod.scale.set(1.7, .95, .95); t.add(pod);
@@ -315,6 +329,27 @@ export function buildShip(scene) {
   }
   ship.add(rails);
 
+
+  // floodlights de convés + ventilação HVAC (goosenecks)
+  const deckLights = new THREE.Group();
+  for (const [x, y, z] of [[-60, DECK_Y + 14, 18], [-60, DECK_Y + 14, -18], [40, DECK_Y + 14, 18], [40, DECK_Y + 14, -18], [8, DECK_Y + 46, 9], [8, DECK_Y + 46, -9]]) {
+    deckLights.add(pipeBetween([x, DECK_Y, z], [x, y, z], .12, M.steelDark));
+    deckLights.add(box(1.6, .8, .7, M.steelDark, x, y + .4, z));
+    deckLights.add(box(1.4, .6, .12, new THREE.MeshStandardMaterial({ color: 0xfff6d8, emissive: 0xffedb5, emissiveIntensity: 1.6 }), x, y + .4, z + (z > 0 ? -.42 : .42)));
+  }
+  for (const [x, z] of [[80, -13], [84, 13], [92, -14], [96, 10]]) {
+    deckLights.add(cyl(.85, .85, 3.4, M.steel, x, DECK_Y + 23.4, z, 14));
+    const hood = sphere(.95, M.steel, x, DECK_Y + 25.2, z); hood.scale.y = .75; deckLights.add(hood);
+    deckLights.add(cyl(.7, .7, 1.8, M.steelDark, x + 1.1, DECK_Y + 24.6, z, 12));
+  }
+  add(deckLights, {
+    id: 'deck-lights-hvac', system: 'safety', name: 'Iluminação de convés e ventilação HVAC',
+    brief: 'Floodlights LED nas áreas de trabalho e respiros tipo pescoço de ganso da ventilação das acomodações.',
+    detail: '<p>Operação offshore é 24h: o convés inteiro é iluminado para trabalho noturno seguro. Os goosenecks ventilam praças e acomodações sem deixar entrar água do mar em mau tempo.</p>',
+    material: 'LED marinho IP67, dutos de aço galvanizado',
+    dimensions: 'Postes de 14 m · respiros Ø 1,7 m',
+    standard: 'IMO MODU Code · NR-10/NR-37 (referência)',
+  });
 
   // ---------- detalhes de realismo: nome, calado, luzes, biruta, helicóptero, PSV ----------
   const nameTex = (text, sub = '') => {

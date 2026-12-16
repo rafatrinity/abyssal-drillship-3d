@@ -34,3 +34,22 @@ Método de trabalho do projeto, definido pelo Rafael em 2026-12-16:
 - Queima alternável boreste/bombordo (sotavento), como na operação real.
 - Revisão crítica da v0.1 pedida ao Gemini
   (`docs/research/prompt-review-v01.txt`).
+
+### Avaliação da revisão do Gemini (ciclo 1)
+Revisão completa em `docs/research/gemini-review-v01.md`. Veredito do Muse:
+- ❌ **Contestada:** "drillships usam uma torre de flare a ré / boom única".
+  Queimadores de teste em booms laterais nos dois bordos são o arranjo
+  clássico de drillship (ex.: Noble Sam Croft, citado na conversa de
+  origem) justamente para queimar a sotavento. Torre de flare a ré é
+  típica de FPSO/plataforma, não de navio sonda em teste de poço.
+- ⚠️ **Parcial:** choke antes do separador está correto para teste de poço
+  (choke de teste), mas faltavam as PSVs de alívio dos vasos para o header
+  — **aceito e implementado** (PSV do separador e do KO drum).
+- ⚠️ **Parcial:** moonpool maior em classes 12000; mantemos o datasheet do
+  Aquila e registramos a divergência. Revisitar na iteração de perfuração.
+- ✅ **Aceito e implementado:** propulsores simétricos (2 proa/2 meio/2
+  popa — antes estavam assimétricos), travelling block + linhas de
+  perfuração acompanhando o top drive, protetores de rosca nos tubos,
+  floodlights de convés, respiros HVAC.
+- 📋 **Para issues futuras:** riser tensioners, BOP no moonpool, fresnel
+  shader no raio-X, instancing/LOD, texturas de roughness, SSAO/bloom.
