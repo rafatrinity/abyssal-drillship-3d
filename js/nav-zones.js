@@ -9,8 +9,8 @@ export const NAV_ZONES = Object.freeze([
   { id: 'aft-deck', name: 'Convés Principal', y: DECK_Y, minX: -108, maxX: -7, minZ: -16.0, maxZ: 16.0 },
   { id: 'forward-deck', name: 'Convés Principal', y: DECK_Y, minX: 23, maxX: 60, minZ: -16.0, maxZ: 16.0 },
   // Faixas laterais de circulação; terminam antes da superestrutura.
-  { id: 'port-side', name: 'Convés Principal', y: DECK_Y, minX: -108, maxX: 60, minZ: -18.0, maxZ: -15.2 },
-  { id: 'starboard-side', name: 'Convés Principal', y: DECK_Y, minX: -108, maxX: 60, minZ: 15.2, maxZ: 18.0 },
+  { id: 'port-side', name: 'Convés Principal', y: DECK_Y, minX: -108, maxX: 60, minZ: -20.0, maxZ: -15.2 },
+  { id: 'starboard-side', name: 'Convés Principal', y: DECK_Y, minX: -108, maxX: 60, minZ: 15.2, maxZ: 20.0 },
 ].map((zone) => Object.freeze(zone)));
 
 // Obstáculos AABB/círculo: projeção conservadora no plano XZ.
@@ -21,8 +21,8 @@ export const NAV_OBSTACLES = Object.freeze([
 
   // Racks e cargas: limites ajustados às dimensões das malhas, sem folgas
   // artificiais que fechem a passagem lateral.
-  { id: 'riser-rack', minX: -73.5, maxX: -44.0, minZ: -15.5, maxZ: -4.5 },
-  { id: 'pipe-rack', minX: -96.5, maxX: -79.5, minZ: 4.5, maxZ: 10.0 },
+  { id: 'riser-rack', minX: -72.0, maxX: -44.0, minZ: -14.5, maxZ: -5.5 },
+  { id: 'pipe-rack', minX: -95.5, maxX: -80.5, minZ: 5.83, maxZ: 8.69 },
   { id: 'container-aft-1', minX: -98.1, maxX: -85.9, minZ: -13.45, maxZ: -10.55 },
   { id: 'container-aft-2', minX: -98.1, maxX: -85.9, minZ: -6.45, maxZ: -3.55 },
   { id: 'container-aft-3', minX: -86.1, maxX: -73.9, minZ: -14.45, maxZ: -11.55 },
@@ -99,7 +99,7 @@ export const NAV_SPAWNS = Object.freeze([
   // (-78,-2) na borda do skid de cimento; recuados para convés livre.
   { id: 'spawn-mid-port', name: 'Convés Principal', x: 25, y: DECK_Y, z: -10, yaw: 0, zoneId: 'forward-deck' },
   { id: 'spawn-mid-starboard', name: 'Convés Principal', x: 30, y: DECK_Y, z: 10, yaw: 0, zoneId: 'forward-deck' },
-  { id: 'spawn-aft-port', name: 'Convés Principal', x: -78, y: DECK_Y, z: -6, yaw: 0, zoneId: 'aft-deck' },
+  { id: 'spawn-aft-port', name: 'Convés Principal', x: -43, y: DECK_Y, z: 0.5, yaw: 0, zoneId: 'aft-deck' },
 ].map((spawn) => Object.freeze(spawn)));
 
 // Seções do convés extraídas de hullGeometry() em js/ship.js.
