@@ -61,8 +61,8 @@ const water = new Water(new THREE.PlaneGeometry(7000, 7000), {
     'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/textures/waternormals.jpg',
     (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; }),
   sunDirection: sun.clone().normalize(),
-  sunColor: 0xffffff, waterColor: 0x0a3d55,
-  distortionScale: 3.2, fog: true, alpha: .94,
+  sunColor: 0xffe9c4, waterColor: 0x06344d,
+  distortionScale: 4.6, fog: true, alpha: .96,
 });
 water.rotation.x = -Math.PI / 2;
 scene.add(water);
@@ -98,7 +98,7 @@ const ghostMat = new THREE.MeshBasicMaterial({
 const fluorMats = {};
 for (const [key, sys] of Object.entries(SYSTEMS)) {
   fluorMats[key] = new THREE.MeshStandardMaterial({
-    color: sys.color, emissive: sys.color, emissiveIntensity: 1.15,
+    color: sys.color, emissive: sys.color, emissiveIntensity: 1.7,
     roughness: .35, metalness: .1, transparent: true, opacity: .96,
   });
 }
@@ -304,6 +304,6 @@ function animate() {
 }
 
 applyMode();
-selectPart('flare-tip-boreste');
+if (innerWidth > 900) selectPart('flare-tip-boreste');
 animate();
 setTimeout(() => document.getElementById('loading').classList.add('done'), 500);

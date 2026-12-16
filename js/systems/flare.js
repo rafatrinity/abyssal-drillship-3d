@@ -261,11 +261,11 @@ export function buildFlare(scene) {
       uniform float uTime; uniform float uFlow; varying vec2 vUv; varying float vY;
       void main(){
         float flicker = 0.82 + 0.18*sin(uTime*23.0 + vY*28.0) * sin(uTime*17.0);
-        vec3 core = vec3(1.0,0.92,0.62); vec3 mid = vec3(1.0,0.52,0.10); vec3 edge = vec3(0.85,0.18,0.02);
+        vec3 core = vec3(1.0,0.78,0.34); vec3 mid = vec3(0.98,0.42,0.05); vec3 edge = vec3(0.72,0.12,0.01);
         vec3 col = mix(core, mid, smoothstep(0.05,0.45,vY));
         col = mix(col, edge, smoothstep(0.45,1.0,vY));
         float a = (1.0-vY)*(0.55+0.45*uFlow)*flicker;
-        gl_FragColor = vec4(col*1.9, a*0.85); }`,
+        gl_FragColor = vec4(col*1.15, a*0.8); }`,
   });
   for (const t of boomTips) {
     const flame = new THREE.Mesh(new THREE.ConeGeometry(2.5, 24, 24, 24, true), flameMat);
@@ -286,7 +286,7 @@ export function buildFlare(scene) {
   for (let i = 0; i < smokeCount; i++) smokeSeed[i] = Math.random();
   smokeGeo.setAttribute('position', new THREE.BufferAttribute(smokePos, 3));
   const smoke = new THREE.Points(smokeGeo, new THREE.PointsMaterial({
-    color: 0x2b2f33, size: 3.4, transparent: true, opacity: .32, depthWrite: false,
+    color: 0x565d63, size: 2.1, transparent: true, opacity: .2, depthWrite: false,
   }));
   flameGroup.add(smoke); state.smoke = { points: smoke, seed: smokeSeed, tip: boomTips[0].pos };
 
@@ -321,12 +321,12 @@ export function buildFlare(scene) {
       const arr = points.geometry.attributes.position.array;
       for (let i = 0; i < seed.length; i++) {
         const life = (t * .055 * (0.6 + f) + seed[i]) % 1;
-        arr[i * 3] = tip.x + life * 46 + Math.sin(seed[i] * 40 + t) * life * 4;
+        arr[i * 3] = tip.x + life * 40 + Math.sin(seed[i] * 40 + t) * (1 + life * 7);
         arr[i * 3 + 1] = tip.y + 14 + life * 42;
-        arr[i * 3 + 2] = tip.z + 6 + life * 20 + Math.cos(seed[i] * 31) * life * 5;
+        arr[i * 3 + 2] = tip.z + 6 + life * 16 + Math.cos(seed[i] * 31 + t * .6) * (1 + life * 8);
       }
       points.geometry.attributes.position.needsUpdate = true;
-      points.material.opacity = .1 + f * .22;
+      points.material.opacity = .05 + f * .13;
     }
   });
 

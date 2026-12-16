@@ -187,7 +187,7 @@ export function label(text, pos, color = '#ffffff', scale = 1) {
   const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
   sp.position.set(pos[0], pos[1], pos[2]);
-  sp.scale.set(13 * scale, 2.45 * scale, 1);
+  sp.scale.set(16.5 * scale, 3.1 * scale, 1);
   sp.renderOrder = 40;
   registry.labels.push(sp);
   return sp;
