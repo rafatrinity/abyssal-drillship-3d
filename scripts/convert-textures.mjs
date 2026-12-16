@@ -19,7 +19,13 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const texDir = join(root, 'assets', 'textures');
-const maps = ['diff', 'nor_gl', 'rough'];
+// OETF por mapa no DFD do KTX2: diffuse é sRGB; normal/rough são lineares
+// (sem primárias) para o loader não aplicar decodificação indevida.
+const maps = [
+  ['diff', ['--assign_oetf', 'srgb']],
+  ['nor_gl', ['--assign_oetf', 'linear', '--assign_primaries', 'none']],
+  ['rough', ['--assign_oetf', 'linear', '--assign_primaries', 'none']],
+];
 
 const which = (cmd) => spawnSync('which', [cmd], { encoding: 'utf8' }).status === 0;
 const magick = which('magick') ? 'magick' : (which('convert') ? 'convert' : null);
@@ -33,7 +39,7 @@ if (missing.length) {
   process.exit(1);
 }
 
-for (const name of maps) {
+for (const [name] of maps) {
   const jpg = join(texDir, `rusty_metal_04_${name}_1k.jpg`);
   if (!existsSync(jpg)) {
     console.error(`ERRO: entrada não encontrada: ${jpg}`);
@@ -43,13 +49,13 @@ for (const name of maps) {
 
 const tmp = mkdtempSync(join(tmpdir(), 'ns-abissal-ktx2-'));
 try {
-  for (const name of maps) {
+  for (const [name, oetf] of maps) {
     const jpg = join(texDir, `rusty_metal_04_${name}_1k.jpg`);
     const png = join(tmp, `rusty_metal_04_${name}_1k.png`);
     const ktx2 = join(texDir, `rusty_metal_04_${name}_1k.ktx2`);
     let r = spawnSync(magick, [jpg, png], { stdio: 'inherit' });
     if (r.status !== 0) { console.error(`ERRO: ${magick} falhou em ${name}`); process.exit(1); }
-    r = spawnSync('toktx', ['--t2', '--encode', 'uastc', '--genmipmap', ktx2, png],
+    r = spawnSync('toktx', ['--t2', '--encode', 'uastc', '--genmipmap', ...oetf, ktx2, png],
       { stdio: 'inherit' });
     if (r.status !== 0) { console.error(`ERRO: toktx falhou em ${name}`); process.exit(1); }
     console.log(`OK: ${ktx2}`);

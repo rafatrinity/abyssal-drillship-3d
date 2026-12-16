@@ -37,6 +37,10 @@ node scripts/convert-textures.mjs
 - Requer `magick`/`convert` (JPG→PNG) e `toktx` (PNG→KTX2 UASTC com
   mipmaps), instalados manualmente; o script não baixa executáveis e para
   com erro explícito se algo faltar, sem gerar arquivo.
+- OETF gravado no DFD por mapa: `diff` com `--assign_oetf srgb`;
+  `nor_gl` e `rough` com `--assign_oetf linear --assign_primaries none`,
+  para o `KTX2Loader` não decodificar mapa linear como sRGB. No loader, o
+  `colorSpace` também é explícito por mapa (sRGB × `NoColorSpace`).
 - Confira as flags com `toktx --help` da versão instalada antes da primeira
   conversão real (sintaxe pode variar entre versões do KTX-Software).
 - Depois de gerar: testar `?textures=ktx2` no navegador (desktop + mobile),

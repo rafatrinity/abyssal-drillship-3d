@@ -114,8 +114,12 @@ export async function initRustTextures(renderer) {
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
         t.repeat.set(14, 3);
         t.anisotropy = 8;
-        if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+        // Explícito por mapa: o KTX2Loader lê o DFD do arquivo; mapa
+        // linear marcado sRGB sofreria decodificação indevida.
+        t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+        const prev = M.hullRed[prop];
         M.hullRed[prop] = t;
+        prev?.dispose();
         M.hullRed.needsUpdate = true;
         loaded++;
       } catch (e) {
