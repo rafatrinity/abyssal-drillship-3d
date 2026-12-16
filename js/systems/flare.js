@@ -97,7 +97,7 @@ export function buildFlare(scene) {
   // ---------- 4. Scrubber / KO drum ----------
   const ko = new THREE.Group(); ko.position.set(TEST_X - 27, Y, 15.8);
   ko.add(verticalVessel(10.5, 1.85, M.white));
-  ko.add(tubePath([[0, 12.2, 0], [2.5, 13.4, 1.5], [6, 13.2, 3.2]], .4, M.pipeYellow));
+  ko.add(tubePath([[0, 12.2, 0], [-3, 12.6, .4], [-6, 10.4, .7], [-6, 8.2, .7]], .4, M.pipeYellow)); // saída do KO ligada fisicamente ao selo líquido
   const koValve = valve(.45); koValve.position.set(1.8, .9, 2.1); ko.add(koValve);
   ko.add(cyl(.16, .16, 3.4, M.pipe, 0, .4, 2.4));                                 // dreno
   add(ko, meta('ko-drum', 'Scrubber / KO drum (vaso knockout)',

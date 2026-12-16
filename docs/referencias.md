@@ -24,10 +24,13 @@
   3D web e recomendação de stack (Three.js).
 - `docs/research/gemini-tecnico.md` — projetos reais similares, dimensões
   típicas de drillships e detalhamento do flare de teste de poço.
-  ⚠️ Divergência registrada: o Gemini cita moonpool “típico” de
-  22–26 × 11–13 m; mantivemos 14,0 × 7,9 m do datasheet do Deepwater
-  Aquila citado na conversa de origem. Validar por classe de navio na
-  iteração de perfuração.
+  ⚠️ Correção do ciclo 1 (achado do ChatGPT, verificado pelo Muse na
+  ficha oficial Transocean/deepwater.com): o Deepwater Aquila real tem
+  238,4 × 42 m, moonpool 35 × 9,7 m, derrick dual-activity de 64 m de
+  altura livre e 6 propulsores de 5.500 kW. Os números da conversa de
+  origem (228 m, torre 78,4 m, moonpool 14,0 × 7,9 m) estavam errados
+  como atribuição ao Aquila. O NS Abissal mantém 228 m como hipótese de
+  projeto e moonpool 26 × 9,7 m pendente de validação.
 
 ## Projetos reais similares (nenhum equivalente público)
 - Eni/Saipem Virtual Drilling Environment — VR proprietário de treinamento
