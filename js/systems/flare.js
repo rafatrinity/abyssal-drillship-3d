@@ -267,7 +267,7 @@ export function buildFlare(scene) {
     const m=new THREE.Mesh(new THREE.RingGeometry(r-1.1,r,64),
       new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));
     m.rotation.x=-Math.PI/2; m.position.set(24,Y+.075,side*19.6); m.renderOrder=18;
-    m.userData.noBatch=true; radiation.add(m); radiationMeshes.push({mesh:m,side});
+    m.userData.noBatch=true; radiation.add(m); radiationMeshes.push({mesh:m,side,baseOpacity:opacity});
   }
   const lc=document.createElement('canvas'); lc.width=850; lc.height=170;
   const lx=lc.getContext('2d'); lx.fillStyle='rgba(4,18,32,.94)';lx.fillRect(0,0,850,170);
@@ -404,7 +404,7 @@ export function buildFlare(scene) {
       v.draw(value,v.kind==='FT'?'t/h':v.kind==='PT'?'barg':'°C',active);
     }
     const showRadiation=on && app.mode==='xray' && app.activeSystems?.has('flare');
-    radiationMeshes.forEach(v=>{v.mesh.visible=showRadiation && v.side===app.burnSide;});
+    radiationMeshes.forEach(v=>{\n      v.mesh.visible=showRadiation && v.side===app.burnSide;\n      const scale=.55+.65*Math.sqrt(Math.max(0,Math.min(1,Number(f)||0)));\n      v.mesh.scale.setScalar(scale); v.mesh.material.opacity=v.baseOpacity*(.35+.65*Math.max(0,Math.min(1,Number(f)||0)));\n    });
     legend.visible=showRadiation;
     // fumaça
     const { points, seed, tips } = state.smoke;
