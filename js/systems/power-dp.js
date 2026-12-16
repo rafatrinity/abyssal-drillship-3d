@@ -135,10 +135,10 @@ export function buildPowerDp(scene) {
   const wash = new THREE.Group();
   for (const x of [-88, 0, 88]) for (const sd of [-1, 1]) {
     const cone = new THREE.Mesh(new THREE.ConeGeometry(3.2, 16, 18, 1, true),
-      new THREE.MeshBasicMaterial({ color: 0x66d9ff, transparent: true, opacity: .16, depthWrite: false }));
+      new THREE.MeshBasicMaterial({ color: 0x66d9ff, transparent: true, opacity: .3, depthWrite: false }));
     cone.position.set(x - 9, -13.5, sd * 13); cone.rotation.z = Math.PI / 2.25;
     wash.add(cone);
-    registry.animated.push((t) => { cone.material.opacity = .1 + Math.abs(Math.sin(t * .8 + x)) * .12; });
+    registry.animated.push((t) => { cone.material.opacity = .2 + Math.abs(Math.sin(t * .8 + x)) * .18; });
   }
   add(wash, {
     id: 'thruster-wash', system: 'dp', name: 'Vetores de empuxo DP3',

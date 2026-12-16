@@ -350,10 +350,12 @@ function animate() {
     if (flight.t >= 1) flight = null;
   }
   controls.update();
+  if (registry.mooringGroup) registry.mooringGroup.visible = app.mode === 'xray' && app.activeSystems.has('mooring');
   if (app.mode === 'real') {
     const under = camera.position.y < 2;
     scene.fog = new THREE.Fog(under ? 0x06283d : 0x9fc6dd, under ? 60 : 700, under ? 520 : 2600);
     scene.background = under ? new THREE.Color(0x06283d) : null;
+    sky.visible = !under; water.visible = !under;
   }
   renderer.render(scene, camera);
 }
