@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=4.2.1';
-import { registerPart, registry } from './catalog.js?v=4.2.1';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=4.2.2';
+import { registerPart, registry } from './catalog.js?v=4.2.2';
 
 // NS Abissal — dimensões de referência (classe Samsung 10000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -126,7 +126,9 @@ export function buildShip(scene) {
   // ---------- superestrutura / acomodações (proa) ----------
   const accom = new THREE.Group(); accom.position.x = -10;
   const winTex = windowTexture(22, 6);
-  const winMat = new THREE.MeshStandardMaterial({ map: winTex, emissiveMap: windowTexture(22, 6, .55, true),
+  const winEmi = windowTexture(22, 6, .55, true);
+  for (const t of [winTex, winEmi]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1/36, 1/21); }
+  const winMat = new THREE.MeshStandardMaterial({ map: winTex, emissiveMap: winEmi,
     emissive: 0xffc978, emissiveIntensity: 0, roughness: .55, metalness: .1 });
   (registry.windowMats ??= []).push(winMat);
   accom.add(prism(chamfer(34,36,5), 21, winMat, 88, DECK_Y, 0));

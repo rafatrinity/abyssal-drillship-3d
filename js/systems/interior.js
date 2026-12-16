@@ -1,13 +1,13 @@
 import * as THREE from 'three';
-import { M, box, cyl, pipeBetween, label } from '../builders.js?v=4.2.1';
-import { registerPart } from '../catalog.js?v=4.2.1';
+import { M, box, cyl, pipeBetween, label } from '../builders.js?v=4.2.2';
+import { registerPart } from '../catalog.js?v=4.2.2';
 
 // INTERIOR DO CASCO — anteparas, conveses internos e praças, para o corte
 // lateral e o raio-X revelarem estrutura de verdade (auditoria 2026-12-16).
 export function buildInterior(scene) {
   const g = new THREE.Group(); scene.add(g);
   const add = (o, m) => { g.add(o); if (m) registerPart(o, m); return o; };
-  const bulkMat = new THREE.MeshStandardMaterial({ color: 0x5b6b76, roughness: .8, metalness: .3, side: THREE.DoubleSide });
+  const bulkMat = new THREE.MeshStandardMaterial({ color: 0x7d8f9c, roughness: .8, metalness: .3, emissive: 0x22303c, emissiveIntensity: .55, side: THREE.DoubleSide });
 
   // anteparas transversais estanques (com reforços verticais)
   const bulkheads = new THREE.Group();
