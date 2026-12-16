@@ -90,7 +90,8 @@ function hitsObstacle(x, z, radius) {
       const nearestZ = Math.max(obstacle.minZ, Math.min(z, obstacle.maxZ));
       const dx = x - nearestX;
       const dz = z - nearestZ;
-      if (dx * dx + dz * dz < radius * radius) return true;
+      if ((radius === 0 && x >= obstacle.minX && x <= obstacle.maxX && z >= obstacle.minZ && z <= obstacle.maxZ) ||
+          dx * dx + dz * dz < radius * radius) return true;
     }
   }
   return false;
