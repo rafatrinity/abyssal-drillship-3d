@@ -1,26 +1,27 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=5.5.0';
-import { Water } from 'three/addons/objects/Water.js?v=5.5.0';
-import { Sky } from 'three/addons/objects/Sky.js?v=5.5.0';
-import { SYSTEMS, registry, partMeta } from './catalog.js?v=5.5.0';
-import { buildShip } from './ship.js?v=5.5.0';
-import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=5.5.0';
-import { buildDrilling } from './systems/drilling.js?v=5.5.0';
-import { buildPowerDp } from './systems/power-dp.js?v=5.5.0';
-import { buildSafety } from './systems/safety.js?v=5.5.0';
-import { buildMud } from './systems/mud.js?v=5.5.0';
-import { buildFlareLiquids } from './systems/flare-liquids.js?v=5.5.0';
-import { buildFgr } from './systems/fgr.js?v=5.5.0';
-import { buildMooringInstruments } from './systems/mooring-instruments.js?v=5.5.0';
-import { buildBallast } from './systems/ballast.js?v=5.5.0';
-import { buildDeckLogistics } from './systems/deck-logistics.js?v=5.5.0';
-import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=5.5.0';
-import { buildCuttings } from './systems/cuttings.js?v=5.5.0';
-import { buildRealism } from './systems/realism.js?v=5.5.0';
-import { buildMgsDual } from './systems/mgs-dual.js?v=5.5.0';
-import { buildInterior } from './systems/interior.js?v=5.5.0';
-import { finalizeRenderBatches, initRustTextures } from './builders.js?v=5.5.0';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js?v=5.5.0';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=5.6.0';
+import { Water } from 'three/addons/objects/Water.js?v=5.6.0';
+import { Sky } from 'three/addons/objects/Sky.js?v=5.6.0';
+import { SYSTEMS, registry, partMeta } from './catalog.js?v=5.6.0';
+import { buildShip } from './ship.js?v=5.6.0';
+import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=5.6.0';
+import { buildDrilling } from './systems/drilling.js?v=5.6.0';
+import { buildPowerDp } from './systems/power-dp.js?v=5.6.0';
+import { buildSafety } from './systems/safety.js?v=5.6.0';
+import { buildMud } from './systems/mud.js?v=5.6.0';
+import { buildFlareLiquids } from './systems/flare-liquids.js?v=5.6.0';
+import { buildFgr } from './systems/fgr.js?v=5.6.0';
+import { buildMooringInstruments } from './systems/mooring-instruments.js?v=5.6.0';
+import { buildBallast } from './systems/ballast.js?v=5.6.0';
+import { buildDeckLogistics } from './systems/deck-logistics.js?v=5.6.0';
+import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=5.6.0';
+import { buildCuttings } from './systems/cuttings.js?v=5.6.0';
+import { buildRealism } from './systems/realism.js?v=5.6.0';
+import { buildMgsDual } from './systems/mgs-dual.js?v=5.6.0';
+import { buildInterior } from './systems/interior.js?v=5.6.0';
+import { buildDpDetail } from './systems/dp-detail.js?v=5.6.0';
+import { finalizeRenderBatches, initRustTextures } from './builders.js?v=5.6.0';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js?v=5.6.0';
 
 const app = {
   mode: 'real',                       // 'real' | 'xray'
@@ -149,7 +150,8 @@ const cuttings = buildCuttings(scene);
 const realism = buildRealism(scene);
 const mgsDual = buildMgsDual(scene);
 const interior = buildInterior(scene);
-const swayGroups = [flare, drilling, powerDp, safety, mud, flareLiquids, fgr, mooringInst, ballast, deckLogistics, separatorOutlets, cuttings, realism, mgsDual];
+const dpDetail = buildDpDetail(scene);
+const swayGroups = [flare, drilling, powerDp, safety, mud, flareLiquids, fgr, mooringInst, ballast, deckLogistics, separatorOutlets, cuttings, realism, mgsDual, dpDetail];
 // O benchmark faz dois renders adicionais e só roda explicitamente com ?debugRenderBatching=1.
 const debugRenderBatching = new URLSearchParams(location.search).get('debugRenderBatching') === '1';
 let renderBatchStats;
@@ -583,9 +585,11 @@ const SYSTEM_FLOWS = {
     { part: 'rov', label: '6 · ROV', cam: [55, -140, 65], target: [25, -166, 13] },
   ]},
   dp: { title: 'Fluxo do DP:', steps: [
-    { part: 'dp-sensors', label: '1 · Sensores', cam: [140, 80, 110], target: [88, 48, 0] },
-    { part: 'thruster-wash', label: '2 · Propulsores', cam: [60, -34, 120], target: [0, -12, 0] },
-    { part: 'dp-footprint', label: '3 · Footprint', cam: [70, -120, 95], target: [8, -168, 0] },
+    { part: 'dp-sensors', label: '1 · Referências', cam: [140, 80, 110], target: [88, 48, 0] },
+    { part: 'dp-mru', label: '2 · MRU', cam: [115, 45, 75], target: [78, 24, 0] },
+    { part: 'dp-control-room', label: '3 · Controle DP', cam: [132, 62, 62], target: [89, 44, 0] },
+    { part: 'dp-thrust-vectors', label: '4 · Empuxo', cam: [60, -34, 120], target: [0, -14, 0] },
+    { part: 'dp-footprint', label: '5 · Footprint', cam: [70, -120, 95], target: [8, -168, 0] },
   ]},
   power: { title: 'Fluxo da energia:', steps: [
     { part: 'generators', label: '1 · Geradores', cam: [105, 38, 85], target: [55, 6, 0] },

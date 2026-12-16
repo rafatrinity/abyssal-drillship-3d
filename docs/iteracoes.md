@@ -403,3 +403,28 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   --check e harness dos módulos alterados (power-dp/drilling/flare/
   safety). Verificação visual da v5.5.0 no site publicado fica para a
   rodada seguinte.
+
+### v5.6.0 deduplicação DP3 + complemento (2026-12-16, ciclo automático)
+- A v5.5.0 saiu com `buildDpDetail(scene)` sem o import correspondente
+  (ReferenceError na inicialização) e com `dp-detail.js` duplicando a
+  sala de controle DP já detalhada em `power-dp.js` (id duplicado,
+  consoles fora da ponte em x=102). Corrigido neste ciclo.
+- `dp-detail.js` vira só complemento sem duplicar: MRU 3×, anemômetros
+  ultrassônicos 3×, radar relativo tipo RADius, joystick independente
+  (IJS, exigência DP3 que faltava), vetores de empuxo animados por
+  propulsor (alocação/bias/zonas proibidas) e rosa de vento/corrente/
+  rumo, com fluxos de sinal para os computadores A/B/C.
+- Pesquisa Gemini (`docs/research/gemini-dp3-v55.txt`): taut-wire tem
+  limite típico de ~300–400 m e não é referência primária em ~3.600 m —
+  metadado do `dp-taut-wire` corrigido para peça didática/inoperante
+  nessa lâmina; laser/radar são referência relativa, nunca absoluta.
+- Revisão do diff pelo Gemini (`docs/research/gemini-review-dp-v56.txt`):
+  aceitos e aplicados IJS colidindo/flutuante, cilindros e bases de MRU
+  flutuantes, IMCA M166 fora do metadado do radar (M166 é FMEA), label
+  "MRU/giros" e brief do taut-wire. Contestados: mastro do anemômetro
+  de proa (há mastro principal em x=94 até y=60) e fluxos sem linha
+  (partículas de `flowPaths` são o padrão do projeto; VFD em x=20/z=14
+  é o existente). O achado do import faltante estava correto.
+- Próxima fila: verificação visual da v5.6.0 no site; depois onda 3
+  (issues #4 ancoragem, #9 realismo chuva/spray, #10/#14 KTX2 assets,
+  #11 FGR) conforme priorização do Rafael.

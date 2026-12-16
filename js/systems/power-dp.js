@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label } from '../builders.js?v=5.5.0';
-import { registerPart, registry } from '../catalog.js?v=5.5.0';
-import { DECK_Y } from '../ship.js?v=5.5.0';
+import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label } from '../builders.js?v=5.6.0';
+import { registerPart, registry } from '../catalog.js?v=5.6.0';
+import { DECK_Y } from '../ship.js?v=5.6.0';
 
 // =====================================================================
 // ENERGIA + POSICIONAMENTO DINÂMICO (DP3)
@@ -533,8 +533,8 @@ export function buildPowerDp(scene) {
   taut.add(cyl(1.3, 1.7, 3, M.orange, 31, -173, -17, 12));                       // peso/âncora no fundo
   add(taut, {
     id: 'dp-taut-wire', system: 'dp', name: 'Referência taut-wire',
-    brief: 'Fio tensionado até um peso no fundo mede ângulos e distância: referência de posição independente de satélite e acústica.',
-    detail: '<p>O guincho mantém o fio esticado e os sensores de ângulo no tubo-guia dizem quanto o navio se deslocou do peso no fundo. É uma referência de princípio diferente do DGPS e da acústica — diversidade é o que protege o DP3.</p><p><b>REFERÊNCIA TÍPICA:</b> taut-wire como referência DP. <b>HIPÓTESE DE PROJETO:</b> guincho em x=30,2/z=-14 (fora do moonpool x=-5..21 e da antepara x=28) e peso em x=31/z=-17. <b>PENDENTE DE VALIDAÇÃO:</b> em lâmina ultraprofunda (~3.600 m) o fio longo perde rigidez; confirmar se é referência primária ou apenas auxiliar neste projeto.</p>',
+    brief: 'Fio tensionado até um peso no fundo mede ângulos e distância — peça didática: inoperante como referência em ~3.600 m (limite típico ~300–400 m).',
+    detail: '<p>O guincho mantém o fio esticado e os sensores de ângulo no tubo-guia dizem quanto o navio se deslocou do peso no fundo. É uma referência de princípio diferente do DGPS e da acústica — diversidade é o que protege o DP3.</p><p><b>REFERÊNCIA TÍPICA:</b> taut-wire como referência DP. <b>HIPÓTESE DE PROJETO:</b> guincho em x=30,2/z=-14 (fora do moonpool x=-5..21 e da antepara x=28) e peso em x=31/z=-17. <b>Correção (pesquisa Gemini, docs/research/gemini-dp3-v55.txt):</b> taut-wire industrial tem limite típico de ~300–400 m; em ~3.600 m a deflexão por corrente e a fadiga inviabilizam uso como referência primária/secundária — aqui é peça auxiliar/didática de diversidade de princípio, e as referências que mandam são DGPS + acústica.</p>',
     material: 'Guincho com sensor de ângulo, fio de aço, peso de concreto/aço',
     dimensions: 'Guincho ~3,2 × 2,6 m · fio até o fundo (hipótese)',
     standard: 'IMO MSC/Circ.645 · IMCA M103 (referência)',
