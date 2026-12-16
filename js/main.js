@@ -293,7 +293,7 @@ function animate() {
   water.material.uniforms.time.value += dt * .55;
   // balanço suave do navio (heave/roll/pitch de DP em mar calmo)
   const sway = app.mode === 'real' ? 1 : .25;
-  ship.position.y = Math.sin(t * .5) * .35 * sway;
+  ship.position.y = Math.sin(t * .5) * .9 * sway;
   ship.rotation.z = Math.sin(t * .34) * .0045 * sway;
   ship.rotation.x = Math.sin(t * .27 + 1) * .0035 * sway;
   for (const grp of [flare, drilling, powerDp, safety, mud]) {

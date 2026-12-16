@@ -39,6 +39,21 @@ export function buildFlare(scene) {
     'Aço carbono forjado / liga de alta resistência, flanges API 6A',
     'Ø 4″–6″ (114–168 mm) · 10.000–15.000 psi'));
 
+  // sand trap + trocador de calor (well test completo)
+  const sandTrap = new THREE.Group(); sandTrap.position.set(-16, Y, 16.5);
+  sandTrap.add(cyl(1.5, 1.5, 5.6, M.steel, 0, 2.8, 0, 18));
+  sandTrap.add(cyl(.5, 1.5, 1.6, M.steelDark, 0, -.4, 0, 18));
+  const hx = cyl(1.15, 1.15, 7.5, M.pipeYellow, -6.5, 2.6, 0, 18); hx.rotation.z = Math.PI / 2; sandTrap.add(hx);
+  sandTrap.add(pipeBetween([0, 5.2, 0], [-3.4, 4.4, 0], .26, M.pipe));
+  sandTrap.add(pipeBetween([-10.2, 2.6, 0], [-13, 3.4, -1.5], .26, M.pipe));
+  add(sandTrap, meta('sand-trap-hx', 'Desareiador e trocador de calor',
+    'Antes do separador: o desareiador retira areia do poço e o trocador aquece o fluido após o choke.',
+    '<p>A queda de pressão no choke resfria o fluido (efeito Joule-Thomson) e pode formar hidratos; o trocador a vapor mantém a temperatura. O desareiador protege válvulas e o separador da erosão por areia.</p>',
+    'Vasos de pressão em aço carbono / liga',
+    'Skid de well test típico · até 15.000 psi a montante',
+    'API 14E (erosão) · ASME VIII'));
+  g.add(label('Desareiador + HX', [-22, Y + 9.5, 16.5], '#ff8c1a', .85));
+
   // ---------- 2. Choke manifold + ESD ----------
   const choke = new THREE.Group();
   choke.position.set(TEST_X, Y, 16);

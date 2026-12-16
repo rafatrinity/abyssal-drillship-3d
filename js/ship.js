@@ -184,6 +184,7 @@ export function buildShip(scene) {
     }
   }
   derrick.add(box(9, 4.5, 9, M.blue, dx, topY + 2.2, 0));                   // crown block / topo
+  for (const s of [-1, 1]) derrick.add(cyl(1.1, 1.1, 9, M.yellow, dx + s * 5.6, topY - 3, 0, 14)); // CMC
   const topDrive = box(3.4, 6.5, 3.4, M.yellow, dx, baseY + 34, 0); derrick.add(topDrive);
   const travBlock = box(3, 5.5, 2.2, M.steelDark, dx, baseY + 41, 0); derrick.add(travBlock);
   const drillLines = [];
@@ -192,7 +193,7 @@ export function buildShip(scene) {
     derrick.add(line); drillLines.push(line);
   }
   registry.animated.push((t) => {
-    const y = baseY + 34 + Math.sin(t * .22) * 7;
+    const y = baseY + 34 + Math.sin(t * .22) * 7 - Math.sin(t * .5) * .9; // compensação de heave
     topDrive.position.y = y; travBlock.position.y = y + 7;
     drillLines.forEach((l) => { l.scale.y = (topY - (y + 9.5)) / (topY - (baseY + 44)); l.position.y = (topY + y + 9.5) / 2; });
   });
