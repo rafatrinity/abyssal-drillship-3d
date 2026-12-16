@@ -228,6 +228,57 @@ export function buildFlare(scene) {
       'NFPA 15 · IMO MODU Code'));
   }
 
+
+  // Instrumentos individuais: valores de demonstração, não telemetria/capacidade.
+  const liveInstruments = [];
+  const instrument = (id, tag, name, pos, kind, side=0) => {
+    const p = new THREE.Group(); p.position.set(...pos);
+    p.add(cyl(.2,.2,.4,M.steelDark,0,0,0,12));
+    const c=document.createElement('canvas'); c.width=384; c.height=112;
+    const x=c.getContext('2d'), tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace;
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+    sp.position.y=.8; sp.scale.set(4.2,1.25,1); p.add(sp);
+    const draw=(v,u,on)=>{ x.clearRect(0,0,384,112); x.fillStyle='rgba(4,18,32,.95)';x.fillRect(0,0,384,112);
+      x.strokeStyle='#ffb347';x.lineWidth=4;x.strokeRect(2,2,380,108);
+      x.fillStyle='#ffd28a';x.font='bold 25px sans-serif';x.fillText(tag+(on?' · RUN':' · STBY'),12,32);
+      x.fillStyle='#fff';x.font='bold 42px monospace';x.fillText(v.toFixed(1)+' '+u,12,83);tex.needsUpdate=true; };
+    draw(0,kind==='FT'?'t/h':kind==='PT'?'barg':'°C',false);
+    add(p,meta(id,name,'Transmissor individual com indicação demonstrativa ao vivo.',
+      '<p>Leitura cenográfica, sem conexão a sensores físicos ou cálculo de processo validado. Valores variam com flare ligado/desligado e bordo selecionado.</p><p><b>HIPÓTESE DE PROJETO:</b> números ilustrativos, não setpoints, capacidade ou limites de operação.</p>',
+      'Invólucro inox / indicador digital','Dimensões cenográficas de instrumento de campo','ISA 5.1 · REFERÊNCIA TÍPICA'));
+    liveInstruments.push({kind,side,draw});
+  };
+  instrument('flare-ft-header','FT-101','FT-101 — vazão no header',[2,Y+12,19.2],'FT');
+  instrument('flare-pt-header','PT-101','PT-101 — pressão no header',[8,Y+12,19.3],'PT');
+  instrument('flare-tt-header','TT-101','TT-101 — temperatura no header',[14,Y+12,19.4],'TT');
+  for(const side of [1,-1]) {
+    const n=side>0?'boreste':'bombordo', k=side>0?'201':'202';
+    instrument('flare-ft-'+n,'FT-'+k,'FT — vazão do boom '+n,[26.5,Y+18.8,side*40],'FT',side);
+    instrument('flare-pt-'+n,'PT-'+k,'PT — pressão do boom '+n,[28,Y+21,side*49],'PT',side);
+    instrument('flare-tt-'+n,'TT-'+k,'TT — temperatura do boom '+n,[29,Y+22.5,side*53],'TT',side);
+  }
+
+  // Mapa de radiação: bandas concêntricas ilustrativas no convés, não contornos calculados.
+  // Overlay não participa do picking; só aparece em raio-X com flare ativo.
+  const radiation = new THREE.Group(); radiation.name='FlareRadiationReferenceOverlay';
+  radiation.userData.noBatchSubtree=true; radiation.raycast=()=>{};
+  const radiationMeshes=[];
+  for(const side of [1,-1]) for(const [r,color,opacity] of [[8,0xff3b20,.19],[16,0xffa020,.14],[24,0xffe05a,.10]]) {
+    const m=new THREE.Mesh(new THREE.RingGeometry(r-1.1,r,64),
+      new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));
+    m.rotation.x=-Math.PI/2; m.position.set(24,Y+.075,side*19.6); m.renderOrder=18;
+    m.userData.noBatch=true; radiation.add(m); radiationMeshes.push({mesh:m,side});
+  }
+  const lc=document.createElement('canvas'); lc.width=850; lc.height=170;
+  const lx=lc.getContext('2d'); lx.fillStyle='rgba(4,18,32,.94)';lx.fillRect(0,0,850,170);
+  lx.strokeStyle='#ffb347';lx.lineWidth=4;lx.strokeRect(2,2,846,166);
+  lx.fillStyle='#fff';lx.font='bold 28px sans-serif';lx.fillText('RADIAÇÃO TÉRMICA · REFERÊNCIA DIDÁTICA',18,38);
+  lx.fillStyle='#ffca70';lx.font='26px sans-serif';lx.fillText('4,73 · 6,31 · 9,46 kW/m² — REFERÊNCIAS TÍPICAS',18,82);
+  lx.fillStyle='#d6e3ef';lx.font='19px sans-serif';lx.fillText('Anéis não representam esses valores nem medição; não substitui estudo API 521.',18,126);
+  const lt=new THREE.CanvasTexture(lc);lt.colorSpace=THREE.SRGBColorSpace;
+  const legend=new THREE.Sprite(new THREE.SpriteMaterial({map:lt,transparent:true,depthWrite:false}));
+  legend.position.set(24,Y+3.2,19.6);legend.scale.set(17,3.4,1);legend.renderOrder=42;radiation.add(legend);
+  g.add(radiation);
   // válvulas de alívio (PSV) do separador e do KO drum para o header
   const psvs = new THREE.Group();
   for (const [x, z] of [[TEST_X - 16, 13.2], [TEST_X - 27, 13.9]]) {
@@ -346,6 +397,15 @@ export function buildFlare(scene) {
       light.intensity = on && side === app.burnSide ? (2600 + Math.sin(t * 19) * 500 + Math.sin(t * 31) * 300) * (.3 + f) : 0;
     state.pilots.forEach((p, i) => { const s = .9 + Math.sin(t * 13 + i * 2.1) * .18; p.scale.set(.7 * s, 1.7 * s, .7 * s); });
     state.curtains.forEach((c) => { c.visible = on; c.material.opacity = .1 + f * .1; });
+
+    for(const v of liveInstruments) {
+      const active=on && (!v.side || v.side===app.burnSide), rate=Math.max(0,Math.min(1,Number(f)||0));
+      const value=v.kind==='FT'?(active?18+82*rate:0):v.kind==='PT'?(active?7+18*rate:0):(active?28+92*rate:24);
+      v.draw(value,v.kind==='FT'?'t/h':v.kind==='PT'?'barg':'°C',active);
+    }
+    const showRadiation=on && app.mode==='xray' && app.activeSystems?.has('flare');
+    radiationMeshes.forEach(v=>{v.mesh.visible=showRadiation && v.side===app.burnSide;});
+    legend.visible=showRadiation;
     // fumaça
     const { points, seed, tips } = state.smoke;
     const tip = tips.find((x) => x.side === app.burnSide).pos;
