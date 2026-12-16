@@ -29,7 +29,7 @@ export function buildRealism(scene) {
 
   // helideck CAP 437: círculo TDPC branco, H amarelo, luzes de perímetro verdes
   const heliY = Y + 16.05;
-  const tdpc = new THREE.Mesh(new THREE.TorusGeometry(6.2, .22, 6, 48), paint(0xffffff));
+  const tdpc = new THREE.Mesh(new THREE.TorusGeometry(6.2, .5, 6, 48), paint(0xf2b705));
   tdpc.rotation.x = Math.PI / 2; tdpc.position.set(104, heliY, 0); g.add(tdpc);
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2;
@@ -38,7 +38,7 @@ export function buildRealism(scene) {
     g.add(lamp);
   }
   registerPart(tdpc, { id: 'helideck-markings', system: 'safety', name: 'Marcações do helideck (CAP 437)',
-    brief: 'Círculo de toque TDPC branco, H amarelo e luzes verdes de perímetro conforme CAP 437.',
+    brief: 'Círculo de toque TDPC amarelo, H branco (4×3 m) e luzes verdes de perímetro conforme CAP 437.',
     detail: '<p>O TDPC (Touchdown/Positioning Circle) orienta o pouso; o H indica helideck e a direção preferencial. Luzes de perímetro verdes e floodlighting permitem operação noturna.</p>',
     material: 'Tinta antiderrapante, luminárias LED', dimensions: 'TDPC Ø ~12,4 m (0,5D)', standard: 'CAP 437' });
 
@@ -61,5 +61,21 @@ export function buildRealism(scene) {
     const keel = box(120, 1.1, .22, M.hullRed, -8, -8.6, sd * 18.4);
     keel.rotation.x = sd * .7; g.add(keel);
   }
+  // pórtico de risers sobre o estoque (gantry crane amarelo, 2 talhas)
+  const gantry = new THREE.Group();
+  for (const sd of [-1, 1]) {
+    gantry.add(box(.7, 8.5, .7, M.yellow, -66, Y + 4.25, 13 + sd * 8.5));
+    gantry.add(box(34, .35, .5, M.steelDark, -66, Y + .18, 13 + sd * 8.5));
+  }
+  gantry.add(box(1.1, 1.3, 18.4, M.yellow, -66, Y + 8.8, 13));
+  for (const dz of [-4, 4]) {
+    gantry.add(box(1.8, 1.2, 1.8, M.steelDark, -66, Y + 7.9, 13 + dz));
+    gantry.add(box(.12, 3.4, .12, M.rubber, -66, Y + 5.8, 13 + dz));
+  }
+  registerPart(gantry, { id: 'riser-gantry', system: 'drilling', name: 'Pórtico de risers (gantry crane)',
+    brief: 'Pórtico sobre trilhos que movimenta juntas de riser de 27,4 m entre o estoque e o catwalk.',
+    detail: '<p>Duas talhas de ~27,5 t içam a junta com flutuadores (Ø 1,37 m) sobre as pilhas de 3–4 camadas. Cerca de 112–131 juntas a bordo para lâminas ultraprofundas.</p>',
+    material: 'Aço pintado amarelo segurança', dimensions: 'Vão ~17 m · altura livre ~8,5 m (hipótese)', standard: 'ABS/DNV Lifting' });
+  g.add(gantry);
   return g;
 }
