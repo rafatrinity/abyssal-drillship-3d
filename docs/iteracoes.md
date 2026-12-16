@@ -339,3 +339,32 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   corrigida. Flange r=1,35 ainda não lia como anel: ficava dentro da
   silhueta das linhas auxiliares (1,15+0,17=1,32) e atrás do flutuador
   fluorescente transparente. v5.0.3: flange do riser r=1,5.
+
+### v5.4.0 onda 1 multi-IA: Energia, Lama/cimento e KTX2 (2026-12-16)
+- Primeira onda do plano priorizado de todas as issues abertas (épico #1):
+  três implementadores em paralelo em arquivos não concorrentes, Gemini
+  revisando cada PR, recusa corrigida na mesma branch até aprovar, merge
+  com autorização do Rafael.
+- PR #15 (Muse, issue #5): auxiliares de Energia — gerador/quadro de
+  emergência, tratamento e tanques de serviço de combustível, caldeira
+  auxiliar e ventilação, com metadados e fluxos. Gemini recusou (fluxo de
+  emergência invertido, equipamentos desconectados, linhas sem fluxo,
+  respiros sob acomodações); correção na mesma branch e aprovação na
+  re-revisão. Pendência: quadro/UPS dentro de abrigo fechado.
+- PR #16 (ChatGPT, issue #6): filtros dos silos de granel, coletor
+  pneumático, skid de cimento x=-72/z=0 e linhas de água/descarga ao
+  mud pit. Gemini recusou (coletor no envelope do pórtico de risers,
+  ramais raspando separador/secador, descontinuidade no skid); correção
+  na mesma branch (coletor z=2,8) e aprovação na re-revisão. Pendências:
+  origem de água esquemática, passarela pintada sob o skid.
+- PR #17 (Copilot Autopilot, issue #14): pipeline KTX2 UASTC opt-in
+  (?textures=ktx2) com fallback JPG, script de conversão e docs; rename
+  .github/muse-instructions.md. Gemini aprovou de primeira; não
+  bloqueadores aplicados (colorSpace explícito, --assign_oetf, dispose).
+  Pendências: gerar assets .ktx2 e testar no navegador; ORM completo
+  exige AO/metalness inexistentes.
+- Testes de integração: node --check em todos os JS + script, harness dos
+  builders (peças/fluxos, initRustTextures sem flag = no-op). Verificação
+  visual da v5.4.0 no site publicado fica para a rodada seguinte.
+- Próxima onda: Grok #2 Perfuração, ChatGPT #8 Flare v2, Copilot
+  Autopilot #7 Segurança, Muse #3 DP3; Gemini revisa.
