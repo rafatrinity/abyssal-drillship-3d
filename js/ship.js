@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=3.0.0';
-import { registerPart, registry } from './catalog.js?v=3.0.0';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=3.1.0';
+import { registerPart, registry } from './catalog.js?v=3.1.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 10000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -70,6 +70,19 @@ function windowTexture(cols, rows, lit = .55) {
   return t;
 }
 
+
+// prisma vertical a partir de planta (x,z): cantos chanfrados/curvos, sem caixa
+function prism(points, height, mat, x=0, y=0, z=0) {
+  const shape = new THREE.Shape();
+  points.forEach(([px,pz],i)=> i?shape.lineTo(px,-pz):shape.moveTo(px,-pz));
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false});
+  geo.rotateX(-Math.PI/2);
+  const m = new THREE.Mesh(geo,mat); m.position.set(x,y,z);
+  m.castShadow=true; m.receiveShadow=true; return m;
+}
+const chamfer=(lx,lz,c)=>[[-lx/2+c,-lz/2],[lx/2-c,-lz/2],[lx/2,-lz/2+c],[lx/2,lz/2-c],[lx/2-c,lz/2],[-lx/2+c,lz/2],[-lx/2,lz/2-c],[-lx/2,-lz/2+c]];
+
 export function buildShip(scene) {
   const ship = new THREE.Group(); scene.add(ship);
   const add = (obj, meta) => { ship.add(obj); if (meta) registerPart(obj, meta); return obj; };
@@ -101,12 +114,16 @@ export function buildShip(scene) {
   // ---------- superestrutura / acomodações (proa) ----------
   const accom = new THREE.Group();
   const winMat = new THREE.MeshStandardMaterial({ map: windowTexture(22, 6), roughness: .55, metalness: .1 });
-  const block = box(34, 21, 36, winMat, 88, DECK_Y + 10.5, 0); accom.add(block);
-  accom.add(box(36, 1.2, 38, M.steelDark, 88, DECK_Y + 21.6, 0));
+  accom.add(prism(chamfer(34,36,5), 21, winMat, 88, DECK_Y, 0));
+  accom.add(prism(chamfer(36,38,5.5), 1.2, M.steelDark, 88, DECK_Y + 21, 0));
   // ponte de comando com vidros inclinados
-  const bridge = box(12, 4.6, 40, M.white, 100, DECK_Y + 24.4, 0); accom.add(bridge);
-  const bridgeGlass = box(1.2, 3.2, 38, M.glass, 106.2, DECK_Y + 25, 0); accom.add(bridgeGlass);
-  for (const s of [-1, 1]) accom.add(box(11, 3.2, 1.2, M.glass, 100, DECK_Y + 25, s * 20.1));
+  accom.add(prism(chamfer(13,40,6), 4.6, M.white, 99.5, DECK_Y + 22.1, 0));
+  accom.add(prism(chamfer(14,41,6.5), .7, M.steelDark, 99.5, DECK_Y + 26.7, 0));
+  for (let i=0;i<9;i++){ const gz=-16+i*4;
+    const pane=box(.35,3.1,3.6,M.glass,106.15-Math.abs(gz)*.045,DECK_Y+24.9,gz);
+    pane.rotation.z=-.18; pane.rotation.y=-gz*.012; accom.add(pane); }
+  for (const s of [-1, 1]) { const wing=box(10.5,3.1,.35,M.glass,100,DECK_Y+24.9,s*20.05);
+    wing.rotation.x=s*.1; accom.add(wing); }
   // mastro, radares, antenas
   accom.add(pipeBetween([94, DECK_Y + 22, 0], [94, DECK_Y + 40, 0], .28, M.steel));
   accom.add(box(7, .35, 1.1, M.white, 94, DECK_Y + 36, 0));
@@ -471,11 +488,15 @@ export function buildShip(scene) {
 
   // PSV de apoio ao lado (logística)
   const psv = new THREE.Group(); psv.position.set(-52, 0, 78); psv.rotation.y = .04;
-  const psvHull = box(84, 9, 19, new THREE.MeshStandardMaterial({ color: 0x8c1d18, roughness: .6, metalness: .3 }), 0, 1.5, 0);
-  psv.add(psvHull);
-  psv.add(box(84, .8, 19.4, M.deck, 0, 6.4, 0));
-  psv.add(box(14, 13, 17, M.white, 32, 13, 0));
-  psv.add(box(14.4, 2.6, 17.4, M.glass, 32, 18.4, 0));
+  const psvPlan=[[-40,-7.5],[-42,-3],[-42,3],[-40,7.5],[-30,9.5],[18,9.5],[34,7],[42,0],[34,-7],[18,-9.5],[-30,-9.5]];
+  psv.add(prism(psvPlan, 9, new THREE.MeshStandardMaterial({ color: 0x8c1d18, roughness: .6, metalness: .3 }), 0, -3, 0));
+  psv.add(prism(psvPlan, .8, M.deck, 0, 6, 0));
+  psv.add(prism(chamfer(15,17,4), 11, M.white, 30, 6.8, 0));
+  psv.add(prism(chamfer(16,18,4.5), 2.8, M.white, 30, 17.8, 0));
+  for (let i=0;i<5;i++){ const gz=-6.4+i*3.2;
+    const pane=box(.3,2.2,2.9,M.glass,38.15-Math.abs(gz)*.06,19.2,gz);
+    pane.rotation.z=-.22; pane.rotation.y=-gz*.02; psv.add(pane); }
+  for (const sd of [-1,1]) psv.add(box(13,2.2,.3,M.glass,30,19.2,sd*9.05));
   psv.add(cyl(1.4, 1.7, 8, M.steelDark, 24, 20, -5));
   [[-24, -5, 0x1565c0], [-24, 4, 0x2e7d32], [-8, -5, 0xef6c00], [-8, 4, 0x455a64], [8, -4, 0xb3271e]].forEach(([x, z, c]) =>
     psv.add(box(12.2, 2.9, 2.9, new THREE.MeshStandardMaterial({ color: c, roughness: .6 }), x, 8.3, z)));
