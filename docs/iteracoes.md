@@ -368,3 +368,38 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   visual da v5.4.0 no site publicado fica para a rodada seguinte.
 - Próxima onda: Grok #2 Perfuração, ChatGPT #8 Flare v2, Copilot
   Autopilot #7 Segurança, Muse #3 DP3; Gemini revisa.
+
+### v5.5.0 onda 2 multi-IA: DP3, CMC, Flare v2 e Segurança (2026-12-16)
+- Segunda onda do plano priorizado (épico #1): quatro implementadores em
+  paralelo em arquivos não concorrentes sobre a v5.4.0, Gemini revisando
+  cada PR, recusa corrigida na mesma branch até aprovar, merge com
+  autorização do Rafael. Issues mãe #2/#3/#7/#8 seguem abertas.
+- PR #18 (Muse, issue #3): DP3 detalhado — sala de controle DP com
+  votação A/B/C, UPS por grupo, giroscópios, taut wire, referência laser,
+  ADCP e grupos de redundância com pior falha simples pulsando. Gemini
+  aprovou; não bloqueadores aplicados (UPS fora do mastro, taut wire fora
+  da antepara, alimentadores aos três UPS, refletor/feixe do laser
+  acompanhando a arfagem do PSV e só no raio-X).
+- PR #19 (Grok, issue #2): CMC detalhado — hastes cromadas com curso
+  ±0,9 m em fase com o bloco, rack de 6 garrafas de N₂, manifold e skid
+  de fluido. Gemini aprovou; não bloqueadores aplicados (texto dos slugs
+  honesto no raio-X, travessas dos trilhos-guia à caixa da coroa).
+  Pendências: guias do top drive/service loop, norma do CMC e pré-carga.
+- PR #20 (ChatGPT, issue #8): mapa didático de radiação térmica do flare
+  (anéis translúcidos só no raio-X, legenda API 521 sem declarar valores
+  calculados) e 9 instrumentos FT/PT/TT clicáveis. Gemini aprovou; na
+  integração entrou o gate de bordo em main.js
+  (!p.path.side || p.path.side === app.burnSide), para as partículas do
+  boom em standby pararem.
+- PR #21 (Copilot Autopilot, issue #7): 4 zonas nomeadas de deluge
+  (moonpool, drill floor, processo, helideck), sistema de espuma ligado
+  aos monitores/DIFFS existentes e rotas de fuga com muster/embarque.
+  Gemini recusou duas vezes (coletor na cabine/drawworks, postes fora do
+  casco, rotas fora do guarda-corpo e depois dentro das acomodações —
+  não há corredor externo x=80..90); correções na mesma branch até
+  aprovar, com rota de proa terminando no muster x=72 e acesso às
+  baleeiras declarado via escada interna/boat deck.
+- Testes de integração: node --check em todos os JS/scripts, git diff
+  --check e harness dos módulos alterados (power-dp/drilling/flare/
+  safety). Verificação visual da v5.5.0 no site publicado fica para a
+  rodada seguinte.
