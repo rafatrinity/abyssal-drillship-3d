@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=2.9.0';
-import { registerPart, registry } from './catalog.js?v=2.9.0';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=3.0.0';
+import { registerPart, registry } from './catalog.js?v=3.0.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 10000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -224,18 +224,18 @@ export function buildShip(scene) {
 
   // moonpool (abertura escura no convés sob a torre)
   const moon = new THREE.Group();
-  moon.add(box(27, 1.1, 11, M.steelDark, dx, DECK_Y + .35, 0));                 // borda estrutural
-  moon.add(box(26, .5, 9.7, M.rubber, dx, DECK_Y + .55, 0));                    // abertura
-  for (const sz of [-1, 1]) moon.add(box(26, 16, .6, M.steelDark, dx, DECK_Y - 8, sz * 4.85));
-  for (const sx of [-1, 1]) moon.add(box(.6, 16, 9.7, M.steelDark, dx + sx * 13, DECK_Y - 8, 0));
-  const moonWater = box(25.6, .3, 9.3, new THREE.MeshStandardMaterial({ color: 0x0a4a66, roughness: .15, metalness: .4 }), dx, 1.2, 0);
+  moon.add(box(27, 1.1, 13.8, M.steelDark, dx, DECK_Y + .35, 0));                 // borda estrutural
+  moon.add(box(26, .5, 12.5, M.rubber, dx, DECK_Y + .55, 0));                    // abertura
+  for (const sz of [-1, 1]) moon.add(box(26, 16, .6, M.steelDark, dx, DECK_Y - 8, sz * 6.25));
+  for (const sx of [-1, 1]) moon.add(box(.6, 16, 12.5, M.steelDark, dx + sx * 13, DECK_Y - 8, 0));
+  const moonWater = box(25.6, .3, 12.1, new THREE.MeshStandardMaterial({ color: 0x0a4a66, roughness: .15, metalness: .4 }), dx, 1.2, 0);
   moon.add(moonWater);
   add(moon, {
     id: 'moonpool', system: 'drilling', name: 'Moonpool',
     brief: 'Abertura no casco por onde descem riser, BOP e equipamentos submarinos. Dimensão em validação (ver detalhada).',
-    detail: '<p>É o “poço” do navio: conecta o drill floor ao mar. Por ele passam o riser marinho, o conjunto do BOP de 18¾″/15.000 psi e ferramentas, com tensionadores que compensam o balanço.</p><p><b>Classificação: HIPÓTESE DE PROJETO.</b> A ficha oficial do Deepwater Aquila (Transocean) registra moonpool de 35 × 9,7 m num navio dual-activity de 238,4 m; adotamos 26 × 9,7 m para o NS Abissal (atividade simples) até validar o envelope BOP/LMRP/riser.</p>',
+    detail: '<p>É o “poço” do navio: conecta o drill floor ao mar. Por ele passam o riser marinho, o conjunto do BOP de 18¾″/15.000 psi e ferramentas, com tensionadores que compensam o balanço.</p><p><b>Classificação: HIPÓTESE DE PROJETO.</b> A ficha oficial do Deepwater Aquila (Transocean) registra moonpool de 35 × 9,7 m num navio dual-activity de 238,4 m; adotamos 26 × 12,5 m para o NS Abissal dual-activity (consenso Gemini+ChatGPT; Stena Forth 228×42 m documenta 25,6 × 12,48 m).</p>',
     material: 'Aço naval com revestimento e guias de riser',
-    dimensions: '26 × 9,7 m (hipótese de projeto; Aquila documentado: 35 × 9,7 m)',
+    dimensions: '26 × 12,5 m (hipótese; Stena Forth documentado: 25,6 × 12,48 m)',
     standard: 'ABS / DNV MODU',
   });
 
@@ -344,7 +344,14 @@ export function buildShip(scene) {
     rails.add(railing([-108, DECK_Y, s * 20.4], [66, DECK_Y, s * 20.4]));
     rails.add(railing([66, DECK_Y, s * 20.4], [104, DECK_Y, s * 14]));
   }
-  ship.add(rails);
+  add(rails, {
+    id: 'guardrails', system: 'safety', name: 'Guarda-corpos do convés principal',
+    brief: 'Corrimão superior a 1,1 m, dois trilhos intermediários e rodapé (toe plate) de 150 mm ao longo das bordas do convés.',
+    detail: '<p>Proteção coletiva contra queda de pessoas e de objetos no mar: montantes a cada ≤1,5 m, três trilhos (aberturas ≤380 mm) e rodapé contínuo de 150 mm na base, que impede ferramentas e peças soltas de rolarem para fora do convés.</p><p><b>Classificação:</b> DOCUMENTADO — regras de guarda-corpos (IMO/LR): altura ≥1,0 m, três trilhos com aberturas ≤380 mm, toe plate de 150 mm onde praticável, montantes espaçados ≤1,5 m.</p>',
+    material: 'Tubos de aço carbono pintados (amarelo de segurança)',
+    dimensions: 'Altura 1,1 m · montantes a cada ≤1,5 m · rodapé 150 mm',
+    standard: 'Regras IMO/LR de guarda-corpos · IMO MODU Code',
+  });
 
 
   // floodlights de convés + ventilação HVAC (goosenecks)

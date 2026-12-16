@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { registry } from './catalog.js?v=2.9.0';
+import { registry } from './catalog.js?v=3.0.0';
 
 // ---------- texturas procedurais (canvas, sem assets externos) ----------
 // HIPÓTESE visual: variação sutil de chapa/pintura. O mapa é quase-branco e
@@ -223,17 +223,33 @@ export function lattice(a, b, w0, w1, mat = M.steel, bays = 8) {
   return g;
 }
 
-/** Guarda-corpo ao longo de um segmento reto. */
+/** Guarda-corpo ao longo de um segmento reto (v2.10: montantes em
+ *  InstancedMesh — o convés principal tinha ~170 meshes só de montantes;
+ *  agora é 1 draw call por segmento. Toe plate de 150 mm, montantes a ≤1,5 m e três trilhos:
+ *  DOCUMENTADO (regras IMO/LR de guarda-corpos, imorules.com).) */
+const _postGeo = new THREE.CylinderGeometry(.035, .035, 1.1, 6);
 export function railing(a, b, mat = M.yellow) {
   const g = new THREE.Group();
   const va = V(a), vb = V(b); const len = va.distanceTo(vb);
-  const n = Math.max(2, Math.round(len / 2.2));
+  const n = Math.max(2, Math.ceil(len / 1.5));
+  const posts = new THREE.InstancedMesh(_postGeo, mat, n + 1);
+  const m4 = new THREE.Matrix4();
   for (let i = 0; i <= n; i++) {
     const p = va.clone().lerp(vb, i / n);
-    g.add(pipeBetween(p.toArray(), [p.x, p.y + 1.1, p.z], .035, mat, 6));
+    m4.makeTranslation(p.x, p.y + .55, p.z);
+    posts.setMatrixAt(i, m4);
   }
-  for (const h of [1.1, .6])
+  posts.instanceMatrix.needsUpdate = true;
+  posts.castShadow = true; posts.receiveShadow = true;
+  posts.frustumCulled = false;   // boundingSphere da geometria unitária não cobre as instâncias
+  g.add(posts);
+  for (const h of [1.1, .72, .36])
     g.add(pipeBetween([va.x, va.y + h, va.z], [vb.x, vb.y + h, vb.z], .04, mat, 6));
+  // toe plate (rodapé) de 150 mm ao longo da base
+  const toe = box(len, .15, .03, mat);
+  toe.position.copy(va).add(vb).multiplyScalar(.5); toe.position.y += .075;
+  toe.rotation.y = -Math.atan2(vb.z - va.z, vb.x - va.x);
+  g.add(toe);
   return g;
 }
 

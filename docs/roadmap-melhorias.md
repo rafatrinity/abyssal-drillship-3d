@@ -1,16 +1,14 @@
 # Roadmap de melhorias propostas (fila viva)
-1. Sincronizar docs/issues com o código (moonpool, DECK_Y)
-2. Dual activity: segundo centro de poço auxiliar
-3. MGS (mud gas separator) ligado ao flare
-4. Helideck CAP 437 detalhado + círculo de pouso iluminado
-5. Performance: InstancedMesh nos guarda-corpos/tubos, LOD
-6. Realismo fase 2: reflexo/env map, espuma na linha d'água, chuva/spray
+1. Performance: InstancedMesh nas treliças (lattice) e tubos repetidos, LOD
+2. Helideck CAP 437: círculo de pouso iluminado / luzes de perímetro à noite
+3. Realismo: chuva/spray, reflexo molhado do convés
+4. Chamas: avaliar THREE.Fire/VolumetricFire vs shader atual (custo mobile)
+5. Sincronizar issues do GitHub com o código (moonpool, DECK_Y)
 
 Concluídos: saídas óleo/água do separador (v1.7) · pluma de cascalhos +
-skips nas peneiras (v1.9, pluma só didática no raio-X; OBM/SBM contido) ·
-recoil do riser no EDS (v2.0, sequência cisalhamento → desconexão →
-recoil amortecido anti-recoil, reset didático ao sair do modo) ·
-realismo fase 1 (v2.1: texturas procedurais de chapa/convés/pintura,
-dia/noite com floodlights reais + halos aditivos no lugar de bloom) · árvore hierárquica de sistemas + busca de peças
-(v2.2: índice do registry com ranking nome>sistema/norma>brief, voo até o
-Box3 da peça, destaque no raio-X + marcador temporário).
+skips (v1.9) · recoil do riser no EDS (v2.0) · realismo fase 1 (v2.1) ·
+árvore de sistemas + busca de peças (v2.2) · ativações no menu (v2.3) ·
+realismo fase 2 (v2.4) · menu mobile bottom sheet (v2.5) · MGS + dual
+activity (v2.6) · textura CC0 Poly Haven (v2.7) · anodos/bilge keels
+(v2.8) · TDPC + pórtico de risers (v2.9) · guarda-corpos instanciados +
+toe board (v2.10).

@@ -199,3 +199,28 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
     Restam menores para ciclo futuro: destaque ainda lavado em close
     submarino, rótulos 3D enormes em câmera muito perto e glifos ➜/✕
     sem fonte no navegador de teste (pré-existentes).
+
+### v2.3–v2.9 (2026-12-16, ciclos automáticos + pedidos do Rafael)
+- v2.3.0 ativações do flare dentro do menu de sistemas; v2.4.0/2.4.1
+  realismo fase 2 (env map PBR, marcações CAP 437, passarelas amarelas,
+  boot-top, espuma; cores de fotos reais: convés/helideck verdes,
+  guindastes vermelho/branco); v2.5.x menu mobile ⚙ + bottom sheet;
+  v2.6.0 MGS ligado ao flare + dual activity (centro auxiliar);
+  v2.7.0 textura real CC0 Poly Haven (rusty_metal_04) no casco submerso,
+  v2.7.1 MGS nas dimensões documentadas (Ø1,2 m, pesquisa Gemini),
+  v2.7.2 crown block vermelho/davits amarelos (fotos reais);
+  v2.8.0 H branco CAP 437, anodos e bilge keels (revisão ChatGPT);
+  v2.9.0 TDPC amarelo CAP 437 + pórtico de risers (avaliação Gemini).
+
+### v2.10 performance dos guarda-corpos + toe board (2026-12-16, ciclo automático)
+- Roadmap #5 (parcial): montantes de `railing()` viram `InstancedMesh`
+  (1 draw call por segmento; convés principal tinha ~170 meshes só de
+  montantes). `frustumCulled=false` porque a boundingSphere da geometria
+  unitária não cobre as instâncias.
+- Toe plate de 150 mm, montantes a ≤1,5 m e três trilhos (aberturas
+  ≤380 mm) — DOCUMENTADO nas regras IMO/LR de guarda-corpos
+  (imorules.com); peça clicável nova `guardrails` (sistema Segurança).
+- Bug corrigido: `realism.js` e `mgs-dual.js` importavam
+  builders/catalog/ship sem cache-bust — URLs diferentes duplicam a
+  instância do módulo (registry dividido). Agora todos os imports
+  relativos carregam a mesma query de versão.

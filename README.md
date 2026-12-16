@@ -31,7 +31,7 @@ O detalhamento de cada sistema vive nas [issues](../../issues) — uma por siste
 
 ## Referências técnicas
 
-Navio fictício dimensionado pela classe real de 7ª geração: LOA 228 m e boca 42 m (hipótese de projeto), torre de ~78 m, moonpool 26 × 9,7 m (hipótese; o Deepwater Aquila documentado tem 238,4 m e moonpool 35 × 9,7 m — ficha oficial Transocean), BOP 18¾″ × 15.000 psi, DP3 com 6 propulsores de 5.500 kW. Toda informação técnica é classificada como DOCUMENTADO, REFERÊNCIA TÍPICA, HIPÓTESE DE PROJETO ou PENDENTE DE VALIDAÇÃO. Flare conforme API 521/537 e práticas de well testing (choke 15.000 psi, KO drum, selo líquido, ponta em Inconel 625, pilotos contínuos com UV/IR, bocal Coanda, cortina d'água). Valores marcados como "típicos" são faixas de engenharia, não dados de um navio específico.
+Navio fictício dimensionado pela classe real de 7ª geração: LOA 228 m e boca 42 m (hipótese de projeto), torre de ~78 m, moonpool 26 × 12,5 m (hipótese dual-activity; Stena Forth 228×42 m documenta 25,6 × 12,48 m), BOP 18¾″ × 15.000 psi, DP3 com 6 propulsores de 5.500 kW. Toda informação técnica é classificada como DOCUMENTADO, REFERÊNCIA TÍPICA, HIPÓTESE DE PROJETO ou PENDENTE DE VALIDAÇÃO. Flare conforme API 521/537 e práticas de well testing (choke 15.000 psi, KO drum, selo líquido, ponta em Inconel 625, pilotos contínuos com UV/IR, bocal Coanda, cortina d'água). Valores marcados como "típicos" são faixas de engenharia, não dados de um navio específico.
 
 ## Stack (e por quê)
 
