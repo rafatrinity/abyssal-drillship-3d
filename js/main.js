@@ -1,21 +1,21 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { Water } from 'three/addons/objects/Water.js';
-import { Sky } from 'three/addons/objects/Sky.js';
-import { SYSTEMS, registry, partMeta } from './catalog.js';
-import { buildShip } from './ship.js';
-import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js';
-import { buildDrilling } from './systems/drilling.js';
-import { buildPowerDp } from './systems/power-dp.js';
-import { buildSafety } from './systems/safety.js';
-import { buildMud } from './systems/mud.js';
-import { buildFlareLiquids } from './systems/flare-liquids.js';
-import { buildFgr } from './systems/fgr.js';
-import { buildMooringInstruments } from './systems/mooring-instruments.js';
-import { buildBallast } from './systems/ballast.js';
-import { buildDeckLogistics } from './systems/deck-logistics.js';
-import { buildSeparatorOutlets } from './systems/separator-outlets.js';
-import { buildCuttings } from './systems/cuttings.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=2.0.2';
+import { Water } from 'three/addons/objects/Water.js?v=2.0.2';
+import { Sky } from 'three/addons/objects/Sky.js?v=2.0.2';
+import { SYSTEMS, registry, partMeta } from './catalog.js?v=2.0.2';
+import { buildShip } from './ship.js?v=2.0.2';
+import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=2.0.2';
+import { buildDrilling } from './systems/drilling.js?v=2.0.2';
+import { buildPowerDp } from './systems/power-dp.js?v=2.0.2';
+import { buildSafety } from './systems/safety.js?v=2.0.2';
+import { buildMud } from './systems/mud.js?v=2.0.2';
+import { buildFlareLiquids } from './systems/flare-liquids.js?v=2.0.2';
+import { buildFgr } from './systems/fgr.js?v=2.0.2';
+import { buildMooringInstruments } from './systems/mooring-instruments.js?v=2.0.2';
+import { buildBallast } from './systems/ballast.js?v=2.0.2';
+import { buildDeckLogistics } from './systems/deck-logistics.js?v=2.0.2';
+import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=2.0.2';
+import { buildCuttings } from './systems/cuttings.js?v=2.0.2';
 
 const app = {
   mode: 'real',                       // 'real' | 'xray'

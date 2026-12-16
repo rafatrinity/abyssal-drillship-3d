@@ -116,3 +116,6 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   - Verificação visual na URL pública (localhost bloqueado no navegador):
     badge v2.0, vão LMRP×BOP e anel de desconexão confirmados, reset OK;
     rótulo do EDS fora do enquadramento → reposicionado na v2.0.1.
+  - v2.0.2: cache-bust estendido a todos os imports relativos (o rótulo
+    novo não aparecia porque drilling.js vinha do cache do navegador;
+    query uniforme para não duplicar instâncias de módulo/registry).
