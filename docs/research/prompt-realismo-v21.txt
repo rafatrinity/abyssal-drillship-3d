@@ -1,0 +1,11 @@
+Você é revisor/implementador do projeto NS Abissal (Three.js 0.170, sem build, GitHub Pages, mobile). Contexto atual:
+- js/builders.js exporta M com MeshStandardMaterial planos (hull 0x16324f, hullRed, deck 0x3d4a52, white, steel, steelDark, pipe etc.), sem texturas.
+- js/main.js: Sky + Water (addons), DirectionalLight sol 2.6, Hemisphere 0.85, ACES exposure 0.62, fog, modo realista/raio-X (no raio-X materiais são trocados por ghost/fluorescente; origMaterial guardado).
+- Navio 228x42 m, câmera até 950 m, pixelRatio até 2, sombras 2048.
+
+Tarefa v2.1 (realismo): proponha e ESCREVA o código (JS puro, funções completas) de:
+1. Texturas procedurais via canvas (sem assets externos): chapa de convés com placas/soldas/antiderrapante, casco com painéis e leve variação, pintura branca com sujeira sutil. Gere map + roughnessMap reaproveitáveis, com repeat/wrap e colorSpace corretos para three 0.170. Cuidado: materiais compartilhados em geometrias de tamanhos muito diferentes (box de 200 m e de 0,5 m usam o mesmo M.deck) — como evitar escala de textura absurda sem UV por peça? Proponha solução pragmática e honesta.
+2. Modo dia/noite: botão alterna sol/lua — parâmetros de Sky (turbidity/rayleigh/sunPosition), intensidade/cor das luzes, fog, exposure, água, e floodlights de convés acendendo à noite (sem explodir performance: quantos PointLights reais vs emissivo/sprites?). Deve conviver com raio-X (noite não pode quebrar o raio-X).
+3. Bloom seletivo: vale a pena com EffectComposer+UnrealBloomPass neste projeto mobile? Se não, alternativa barata para brilho de flare/luzes.
+
+Responda em português, direto: código pronto para colar (funções completas), depois lista de riscos/pitfalls (o que pode quebrar: colorSpace, repeat em material compartilhado, performance, raio-X). Classifique afirmações técnicas como DOCUMENTADO/REFERÊNCIA TÍPICA/HIPÓTESE. Não invente APIs do three 0.170.

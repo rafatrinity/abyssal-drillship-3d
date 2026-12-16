@@ -122,3 +122,29 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   - v2.0.3: sequência do EDS em tempo real (dt global limitado a 0,05
     atrasava a animação em fps baixo e o rótulo não chegava a aparecer).
   - v2.0.4: rótulo do EDS não era adicionado à cena (faltava g.add).
+
+### v2.1 realismo fase 1 (2026-12-16, ciclo automático)
+- Texturas procedurais via canvas (sem assets): placas/costuras de solda/
+  escorridos/ruído quase-brancos que multiplicam a cor do material
+  (convés, casco, branco, pinturas coloridas) + roughnessMaps lineares;
+  UV do casco gerado em metros (tile ≈ 14 m) para a chapa ter escala real
+  no casco e na tampa do convés. Classificação: HIPÓTESE visual.
+- Dia/noite (botão 🌙/☀️): Sky/Water/fog/exposure/hemi alternam, lua
+  azulada como luz direcional, estrelas (Points), floodlights acendem com
+  4 PointLights reais sem sombra + emissivo forte + halos aditivos;
+  luzes de navegação ganham brilho. No raio-X halos/estrelas somem e a
+  intensidade do sol volta ao valor do raio-X (noite não quebra o raio-X).
+- Bloom seletivo **rejeitado** (Gemini e Muse concordam): custo de
+  fill-rate/MSAA em mobile; halos aditivos entregam o brilho quase de graça.
+- Gemini Hydrogen/3.5 Flash-Lite retornaram 503 e o 3.8 Flash deu timeout;
+  o 3.5 Flash propôs o desenho (`docs/research/gemini-realismo-v21.md`).
+  Aceitos: sem bloom, sprites aditivos, poucos PointLights, colorSpace.
+  Contestados: mapa com cor embutida (multiplicaria a cor 2×), `fog.density`
+  (o fog é linear), PointLight intensity 4 (invisível nas unidades físicas
+  do r155+), valores de dia que mudariam o ajuste já aprovado.
+- Revisão do diff pelo Gemini 3.5 Flash-Lite
+  (`docs/research/gemini-review-realismo-v21.md`): concordou com as três
+  contestações; alegou `plateTexture` não exportada — **contestado com
+  evidência** (é `export function`, builders.js:13); alertou hotspot dos
+  PointLights 950 — **parcialmente aceito**, reduzido para 550 antes do
+  visual.

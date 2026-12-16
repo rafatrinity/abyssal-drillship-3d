@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label } from '../builders.js?v=2.0.4';
-import { registerPart, registry } from '../catalog.js?v=2.0.4';
-import { DECK_Y } from '../ship.js?v=2.0.4';
+import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label } from '../builders.js?v=2.1.0';
+import { registerPart, registry } from '../catalog.js?v=2.1.0';
+import { DECK_Y } from '../ship.js?v=2.1.0';
 
 // FGR — recuperação de gás de flare (referência Zeeco): derivação paralela
 // do header, compressor de anel líquido, separador de descarga, resfriador.

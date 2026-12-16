@@ -1,20 +1,78 @@
 import * as THREE from 'three';
-import { registry } from './catalog.js?v=2.0.4';
+import { registry } from './catalog.js?v=2.1.0';
+
+// ---------- texturas procedurais (canvas, sem assets externos) ----------
+// HIPÓTESE visual: variação sutil de chapa/pintura. O mapa é quase-branco e
+// multiplica a cor do material, então o mesmo material serve a peças de
+// tamanhos muito diferentes sem a escala da textura ficar absurda: em peça
+// pequena vira ruído fino (antiderrapante), em peça grande vira placa.
+function seededRand(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+export function plateTexture({ seed = 7, plates = 4, contrast = .10, seam = .35,
+  speckle = 2600, streaks = 26, repeat = [1, 1], srgb = true } = {}) {
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
+  const ctx = c.getContext('2d'), rnd = seededRand(seed);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, S, S);
+  const cell = S / plates;
+  for (let i = 0; i < plates; i++) for (let j = 0; j < plates; j++) {
+    const v = 255 - Math.round(rnd() * contrast * 255);
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(i * cell, j * cell, cell, cell);
+  }
+  // manchas/escorrimentos verticais leves (sal, ferrugem diluída, fuligem)
+  for (let k = 0; k < streaks; k++) {
+    const x = rnd() * S, w = 2 + rnd() * 14, y = rnd() * S * .7, h = 40 + rnd() * 220;
+    const g = ctx.createLinearGradient(0, y, 0, y + h);
+    g.addColorStop(0, `rgba(70,60,50,${.05 + rnd() * .10})`); g.addColorStop(1, 'rgba(70,60,50,0)');
+    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+  }
+  // ruído fino
+  for (let k = 0; k < speckle; k++) {
+    const v = 200 + Math.round(rnd() * 55);
+    ctx.fillStyle = `rgba(${v},${v},${v},.5)`;
+    ctx.fillRect(rnd() * S, rnd() * S, 1.6, 1.6);
+  }
+  // costuras de solda entre placas + pontos de solda
+  ctx.strokeStyle = `rgba(30,34,38,${seam})`; ctx.lineWidth = 2;
+  for (let i = 0; i <= plates; i++) {
+    ctx.beginPath(); ctx.moveTo(i * cell, 0); ctx.lineTo(i * cell, S); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i * cell); ctx.lineTo(S, i * cell); ctx.stroke();
+  }
+  ctx.fillStyle = `rgba(30,34,38,${seam * .8})`;
+  for (let i = 0; i < plates; i++) for (let j = 0; j < plates; j++)
+    for (const [dx, dy] of [[6, 6], [cell - 6, 6], [6, cell - 6], [cell - 6, cell - 6]]) {
+      ctx.beginPath(); ctx.arc(i * cell + dx, j * cell + dy, 2.2, 0, 7); ctx.fill();
+    }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(repeat[0], repeat[1]);
+  t.anisotropy = 8;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;   // roughnessMap fica linear
+  return t;
+}
+const deckMap = plateTexture({ seed: 11, plates: 4, contrast: .16, seam: .45, speckle: 5200, repeat: [16, 16] });
+const deckRough = plateTexture({ seed: 12, plates: 4, contrast: .35, seam: .2, speckle: 5200, streaks: 8, repeat: [16, 16], srgb: false });
+const hullMap = plateTexture({ seed: 21, plates: 4, contrast: .12, seam: .4, repeat: [10, 3] });
+const whiteMap = plateTexture({ seed: 31, plates: 3, contrast: .07, seam: .22, speckle: 1400, streaks: 14, repeat: [5, 5] });
+const steelRough = plateTexture({ seed: 41, plates: 6, contrast: .4, seam: .12, speckle: 3600, streaks: 4, repeat: [6, 6], srgb: false });
+const paintMap = plateTexture({ seed: 51, plates: 3, contrast: .09, seam: .18, speckle: 1600, repeat: [4, 4] });
 
 // ---------- materiais base (PBR) ----------
 export const M = {
-  hull:      new THREE.MeshStandardMaterial({ color: 0x16324f, roughness: .55, metalness: .35 }),
-  hullRed:   new THREE.MeshStandardMaterial({ color: 0x7a2418, roughness: .8, metalness: .1 }),
-  deck:      new THREE.MeshStandardMaterial({ color: 0x3d4a52, roughness: .9, metalness: .15 }),
-  white:     new THREE.MeshStandardMaterial({ color: 0xf2f5f7, roughness: .5, metalness: .1 }),
-  steel:     new THREE.MeshStandardMaterial({ color: 0x9fb2c1, roughness: .35, metalness: .85 }),
-  steelDark: new THREE.MeshStandardMaterial({ color: 0x46545f, roughness: .5, metalness: .7 }),
+  hull:      new THREE.MeshStandardMaterial({ color: 0x16324f, map: hullMap, roughness: .55, metalness: .35 }),
+  hullRed:   new THREE.MeshStandardMaterial({ color: 0x7a2418, map: hullMap, roughness: .8, metalness: .1 }),
+  deck:      new THREE.MeshStandardMaterial({ color: 0x46545c, map: deckMap, roughnessMap: deckRough, roughness: .95, metalness: .15 }),
+  white:     new THREE.MeshStandardMaterial({ color: 0xf2f5f7, map: whiteMap, roughness: .5, metalness: .1 }),
+  steel:     new THREE.MeshStandardMaterial({ color: 0x9fb2c1, roughnessMap: steelRough, roughness: .42, metalness: .85 }),
+  steelDark: new THREE.MeshStandardMaterial({ color: 0x46545f, roughnessMap: steelRough, roughness: .55, metalness: .7 }),
   pipe:      new THREE.MeshStandardMaterial({ color: 0xc7d3dd, roughness: .3, metalness: .9 }),
   pipeYellow:new THREE.MeshStandardMaterial({ color: 0xf2b705, roughness: .45, metalness: .4 }),
   pipeRed:   new THREE.MeshStandardMaterial({ color: 0xb3271e, roughness: .45, metalness: .4 }),
-  orange:    new THREE.MeshStandardMaterial({ color: 0xff6a00, roughness: .5, metalness: .2 }),
-  yellow:    new THREE.MeshStandardMaterial({ color: 0xffc400, roughness: .5, metalness: .25 }),
-  blue:      new THREE.MeshStandardMaterial({ color: 0x1565c0, roughness: .5, metalness: .3 }),
+  orange:    new THREE.MeshStandardMaterial({ color: 0xff6a00, map: paintMap, roughness: .5, metalness: .2 }),
+  yellow:    new THREE.MeshStandardMaterial({ color: 0xffc400, map: paintMap, roughness: .5, metalness: .25 }),
+  blue:      new THREE.MeshStandardMaterial({ color: 0x1565c0, map: paintMap, roughness: .5, metalness: .3 }),
   glass:     new THREE.MeshStandardMaterial({ color: 0x0d2b3d, roughness: .12, metalness: .9 }),
   rubber:    new THREE.MeshStandardMaterial({ color: 0x1b1f23, roughness: .95, metalness: 0 }),
   inconel:   new THREE.MeshStandardMaterial({ color: 0x8a6d4f, roughness: .38, metalness: .95 }),
@@ -190,6 +248,29 @@ export function label(text, pos, color = '#ffffff', scale = 1) {
   sp.scale.set(16.5 * scale, 3.1 * scale, 1);
   sp.renderOrder = 40;
   registry.labels.push(sp);
+  return sp;
+}
+
+/** Halo aditivo (glow) barato no lugar de bloom seletivo — visível à noite. */
+let glowTex = null;
+export function glowSprite(color = 0xffe9b0, scale = 9) {
+  if (!glowTex) {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(.35, 'rgba(255,255,255,.45)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+    glowTex = new THREE.CanvasTexture(c);
+  }
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowTex, color, transparent: true, opacity: 0,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+  sp.scale.setScalar(scale);
+  sp.renderOrder = 35;
+  registry.glowSprites.push(sp);
   return sp;
 }
 

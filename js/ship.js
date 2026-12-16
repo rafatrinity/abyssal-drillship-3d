@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish } from './builders.js?v=2.0.4';
-import { registerPart, registry } from './catalog.js?v=2.0.4';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=2.1.0';
+import { registerPart, registry } from './catalog.js?v=2.1.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 10000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -25,10 +25,11 @@ function hullGeometry() {
     ];
   };
   const rings = sections.map(ring);
-  const pos = [], col = [], idx = [];
+  const pos = [], col = [], uv = [], idx = [];
   const cTop = new THREE.Color(0x1b3a5c), cMid = new THREE.Color(0x10263e), cBot = new THREE.Color(0x7a2418);
   rings.forEach((r) => r.forEach(([x, y, z]) => {
     pos.push(x, y, z);
+    uv.push(x / 14, y / 14);   // UV em metros: 1 tile de textura ≈ 14 m de chapa
     const c = y > 1.5 ? cTop : (y > -1 ? cMid : cBot);
     col.push(c.r, c.g, c.b);
   }));
@@ -40,7 +41,11 @@ function hullGeometry() {
     }
   // tampa do convés (leque simples entre as bordas)
   const deckStart = pos.length / 3;
-  sections.forEach(([x, hb]) => { pos.push(x, DECK_Y, -hb, x, DECK_Y, hb); col.push(.24, .29, .32, .24, .29, .32); });
+  sections.forEach(([x, hb]) => {
+    pos.push(x, DECK_Y, -hb, x, DECK_Y, hb);
+    uv.push(x / 14, -hb / 14, x / 14, hb / 14);
+    col.push(.24, .29, .32, .24, .29, .32);
+  });
   for (let i = 0; i < sections.length - 1; i++) {
     const a = deckStart + i * 2;
     idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
@@ -48,6 +53,7 @@ function hullGeometry() {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx); geo.computeVertexNormals();
   return geo;
 }
@@ -69,13 +75,17 @@ export function buildShip(scene) {
   const add = (obj, meta) => { ship.add(obj); if (meta) registerPart(obj, meta); return obj; };
 
   // ---------- casco ----------
-  const hullMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .52, metalness: .35 });
+  const hullMat = new THREE.MeshStandardMaterial({
+    vertexColors: true, roughness: .52, metalness: .35,
+    map: plateTexture({ seed: 61, plates: 4, contrast: .13, seam: .42, streaks: 34 }),
+    roughnessMap: plateTexture({ seed: 62, plates: 4, contrast: .3, seam: .15, streaks: 6, srgb: false }),
+  });
   const hull = new THREE.Mesh(hullGeometry(), hullMat);
   hull.castShadow = true; hull.receiveShadow = true;
   add(hull, {
     id: 'hull', system: 'drilling', name: 'Casco — navio sonda DP3',
     brief: 'Casco de navio sonda de 7ª geração, 228 × 42 m, com moonpool central e posicionamento dinâmico DP3 para lâmina d’água ultraprofunda.',
-    detail: '<p>Referência de classe: Samsung 10000 (ex.: Petrobras 10000) e Deepwater Aquila. O casco em forma de navio permite navegar entre locações a ~12 nós e manter posição só com propulsores, sem âncoras, em águas de até ~3.600 m.</p><p>Abaixo da linha d’água, tinta anti-incrustante vermelha; faixa de calado e marcas de proa/popa serão detalhadas numa próxima iteração.</p>',
+    detail: '<p>Referência de classe: Samsung 10000 (ex.: Petrobras 10000) e Deepwater Aquila. O casco em forma de navio permite navegar entre locações a ~12 nós e manter posição só com propulsores, sem âncoras, em águas de até ~3.600 m.</p><p>Abaixo da linha d’água, tinta anti-incrustante vermelha. As placas, costuras de solda e escorridos são textura procedural (HIPÓTESE visual, tile ≈ 14 m); dimensões do casco são HIPÓTESE DE PROJETO da classe.</p>',
     material: 'Aço naval AH36/DH36 soldado, tinta epóxi + anti-incrustante',
     dimensions: 'LOA 228 m · boca 42 m · pontal 19 m · calado ~12 m',
     standard: 'ABS / DNV MODU · IMO MODU Code',
@@ -342,7 +352,13 @@ export function buildShip(scene) {
   for (const [x, y, z] of [[-60, DECK_Y + 14, 18], [-60, DECK_Y + 14, -18], [40, DECK_Y + 14, 18], [40, DECK_Y + 14, -18], [8, DECK_Y + 46, 9], [8, DECK_Y + 46, -9]]) {
     deckLights.add(pipeBetween([x, DECK_Y, z], [x, y, z], .12, M.steelDark));
     deckLights.add(box(1.6, .8, .7, M.steelDark, x, y + .4, z));
-    deckLights.add(box(1.4, .6, .12, new THREE.MeshStandardMaterial({ color: 0xfff6d8, emissive: 0xffedb5, emissiveIntensity: 1.6 }), x, y + .4, z + (z > 0 ? -.42 : .42)));
+    const lampMat = new THREE.MeshStandardMaterial({ color: 0xfff6d8, emissive: 0xffedb5, emissiveIntensity: .55 });
+    registry.deckLampMats.push(lampMat);
+    registry.deckLampPos.push([x, y + .4, z]);
+    deckLights.add(box(1.4, .6, .12, lampMat, x, y + .4, z + (z > 0 ? -.42 : .42)));
+    const glow = glowSprite(0xffe2a8, 11);
+    glow.position.set(x, y + .4, z + (z > 0 ? -.8 : .8));
+    deckLights.add(glow);
   }
   for (const [x, z] of [[80, -13], [84, 13], [92, -14], [96, 10]]) {
     deckLights.add(cyl(.85, .85, 3.4, M.steel, x, DECK_Y + 23.4, z, 14));
@@ -352,7 +368,7 @@ export function buildShip(scene) {
   add(deckLights, {
     id: 'deck-lights-hvac', system: 'safety', name: 'Iluminação de convés e ventilação HVAC',
     brief: 'Floodlights LED nas áreas de trabalho e respiros tipo pescoço de ganso da ventilação das acomodações.',
-    detail: '<p>Operação offshore é 24h: o convés inteiro é iluminado para trabalho noturno seguro. Os goosenecks ventilam praças e acomodações sem deixar entrar água do mar em mau tempo.</p>',
+    detail: '<p>Operação offshore é 24h: o convés inteiro é iluminado para trabalho noturno seguro (use o botão “Noite” na interface: os floodlights acendem de verdade). Os goosenecks ventilam praças e acomodações sem deixar entrar água do mar em mau tempo.</p><p><b>Classificação:</b> REFERÊNCIA TÍPICA (arranjo de iluminação de convés); intensidade no modelo é HIPÓTESE visual.</p>',
     material: 'LED marinho IP67, dutos de aço galvanizado',
     dimensions: 'Postes de 14 m · respiros Ø 1,7 m',
     standard: 'IMO MODU Code · NR-10/NR-37 (referência)',
@@ -384,8 +400,12 @@ export function buildShip(scene) {
   // luzes de navegação e de mastro
   const navLights = new THREE.Group();
   const lamp = (color, x, y, z) => {
-    const m = sphere(.42, new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 2.4 }), x, y, z);
-    navLights.add(m);
+    const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.1 });
+    registry.navLampMats.push(mat);
+    navLights.add(sphere(.42, mat, x, y, z));
+    const glow = glowSprite(color, 5.5);
+    glow.position.set(x, y, z);
+    navLights.add(glow);
   };
   lamp(0x00ff66, 100, DECK_Y + 26.5, 20.6);    // boreste verde
   lamp(0xff2233, 100, DECK_Y + 26.5, -20.6);   // bombordo vermelho

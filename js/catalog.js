@@ -18,6 +18,10 @@ export const registry = {
   labels: [],            // sprites de rótulo
   flowPaths: [],         // { curve, system, speed }
   animated: [],          // fn(t, dt, state)
+  deckLampMats: [],      // materiais emissivos dos floodlights (modo noite)
+  deckLampPos: [],       // posições dos floodlights p/ PointLights no main
+  navLampMats: [],       // materiais das luzes de navegação (brilho noturno)
+  glowSprites: [],       // halos aditivos visíveis à noite (bloom barato)
 };
 
 export function registerPart(object, meta) {
