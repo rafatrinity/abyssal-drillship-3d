@@ -1,21 +1,21 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=2.1.1';
-import { Water } from 'three/addons/objects/Water.js?v=2.1.1';
-import { Sky } from 'three/addons/objects/Sky.js?v=2.1.1';
-import { SYSTEMS, registry, partMeta } from './catalog.js?v=2.1.1';
-import { buildShip } from './ship.js?v=2.1.1';
-import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=2.1.1';
-import { buildDrilling } from './systems/drilling.js?v=2.1.1';
-import { buildPowerDp } from './systems/power-dp.js?v=2.1.1';
-import { buildSafety } from './systems/safety.js?v=2.1.1';
-import { buildMud } from './systems/mud.js?v=2.1.1';
-import { buildFlareLiquids } from './systems/flare-liquids.js?v=2.1.1';
-import { buildFgr } from './systems/fgr.js?v=2.1.1';
-import { buildMooringInstruments } from './systems/mooring-instruments.js?v=2.1.1';
-import { buildBallast } from './systems/ballast.js?v=2.1.1';
-import { buildDeckLogistics } from './systems/deck-logistics.js?v=2.1.1';
-import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=2.1.1';
-import { buildCuttings } from './systems/cuttings.js?v=2.1.1';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=2.1.2';
+import { Water } from 'three/addons/objects/Water.js?v=2.1.2';
+import { Sky } from 'three/addons/objects/Sky.js?v=2.1.2';
+import { SYSTEMS, registry, partMeta } from './catalog.js?v=2.1.2';
+import { buildShip } from './ship.js?v=2.1.2';
+import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=2.1.2';
+import { buildDrilling } from './systems/drilling.js?v=2.1.2';
+import { buildPowerDp } from './systems/power-dp.js?v=2.1.2';
+import { buildSafety } from './systems/safety.js?v=2.1.2';
+import { buildMud } from './systems/mud.js?v=2.1.2';
+import { buildFlareLiquids } from './systems/flare-liquids.js?v=2.1.2';
+import { buildFgr } from './systems/fgr.js?v=2.1.2';
+import { buildMooringInstruments } from './systems/mooring-instruments.js?v=2.1.2';
+import { buildBallast } from './systems/ballast.js?v=2.1.2';
+import { buildDeckLogistics } from './systems/deck-logistics.js?v=2.1.2';
+import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=2.1.2';
+import { buildCuttings } from './systems/cuttings.js?v=2.1.2';
 
 const app = {
   mode: 'real',                       // 'real' | 'xray'
@@ -151,6 +151,8 @@ function applyDayNight() {
   water.material.uniforms.sunDirection.value.copy(app.night ? moon : v).normalize();
   water.material.uniforms.sunColor.value.setHex(c.waterSun);
   water.material.uniforms.waterColor.value.setHex(c.water);
+  water.material.uniforms.distortionScale.value = app.night ? 1.4 : 4.6;
+  water.material.uniforms.alpha.value = app.night ? .985 : .96;
   for (const pl of deckPointLights) pl.intensity = app.night ? 550 : 0;
   for (const m of registry.deckLampMats) m.emissiveIntensity = app.night ? 3.4 : .55;
   for (const m of registry.navLampMats) m.emissiveIntensity = app.night ? 3.6 : 1.1;
@@ -499,8 +501,9 @@ function animate() {
     const under = camera.position.y < 2;
     const fogC = under ? 0x06283d : (app.night ? NIGHT.fog : DAY.fog);
     scene.fog = new THREE.Fog(fogC, under ? 60 : 700, under ? 520 : 2600);
-    scene.background = under ? new THREE.Color(0x06283d) : null;
-    sky.visible = !under; water.visible = !under;
+    scene.background = under ? new THREE.Color(0x06283d)
+      : (app.night ? new THREE.Color(0x040912) : null);
+    sky.visible = !under && !app.night; water.visible = !under;
     stars.visible = app.night && !under;
   }
   renderer.render(scene, camera);

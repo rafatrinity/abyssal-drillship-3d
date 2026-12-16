@@ -153,3 +153,7 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
     demais e céu marrom-acinzentado (sol mais abaixo do horizonte,
     rayleigh/turbidez menores, água mais escura) e chapa do casco sutil
     demais à distância (contraste/costura maiores).
+  - v2.1.2: o Sky de Preetham não escureceu o bastante (céu/mar seguiram
+    cinza na reverificação); à noite o Sky sai de cena e entra fundo sólido
+    escuro + estrelas (a água reflete o fundo e escurece junto), com
+    distortionScale/alpha da água reduzidos à noite.
