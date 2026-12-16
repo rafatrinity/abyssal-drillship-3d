@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=3.6.0';
-import { registerPart, registry } from './catalog.js?v=3.6.0';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=3.7.0';
+import { registerPart, registry } from './catalog.js?v=3.7.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 10000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -49,6 +49,18 @@ function hullGeometry() {
   for (let i = 0; i < sections.length - 1; i++) {
     const a = deckStart + i * 2;
     idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+  }
+  // tampas das extremidades (popa transom + proa): leque do anel
+  for (const ri of [0, rings.length - 1]) {
+    const ringPts = rings[ri], cx = ringPts[0][0];
+    const ci = pos.length / 3;
+    pos.push(cx, 4, 0); uv.push(cx / 14, 0); col.push(.07, .13, .2);
+    ringPts.forEach(([x, y, z]) => { pos.push(x, y, z); uv.push(x / 14, y / 14);
+      const c = y > 1.5 ? cTop : (y > -1 ? cMid : cBot); col.push(c.r, c.g, c.b); });
+    for (let j = 0; j < ringPts.length - 1; j++)
+      ri === 0 ? idx.push(ci, ci + 1 + j + 1, ci + 1 + j) : idx.push(ci, ci + 1 + j, ci + 1 + j + 1);
+    // fecha topo do anel até o convés
+    ri === 0 ? idx.push(ci, ci + 1, ci + ringPts.length) : idx.push(ci, ci + ringPts.length, ci + 1);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

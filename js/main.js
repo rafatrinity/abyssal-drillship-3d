@@ -1,23 +1,23 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=3.6.0';
-import { Water } from 'three/addons/objects/Water.js?v=3.6.0';
-import { Sky } from 'three/addons/objects/Sky.js?v=3.6.0';
-import { SYSTEMS, registry, partMeta } from './catalog.js?v=3.6.0';
-import { buildShip } from './ship.js?v=3.6.0';
-import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=3.6.0';
-import { buildDrilling } from './systems/drilling.js?v=3.6.0';
-import { buildPowerDp } from './systems/power-dp.js?v=3.6.0';
-import { buildSafety } from './systems/safety.js?v=3.6.0';
-import { buildMud } from './systems/mud.js?v=3.6.0';
-import { buildFlareLiquids } from './systems/flare-liquids.js?v=3.6.0';
-import { buildFgr } from './systems/fgr.js?v=3.6.0';
-import { buildMooringInstruments } from './systems/mooring-instruments.js?v=3.6.0';
-import { buildBallast } from './systems/ballast.js?v=3.6.0';
-import { buildDeckLogistics } from './systems/deck-logistics.js?v=3.6.0';
-import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=3.6.0';
-import { buildCuttings } from './systems/cuttings.js?v=3.6.0';
-import { buildRealism } from './systems/realism.js?v=3.6.0';
-import { buildMgsDual } from './systems/mgs-dual.js?v=3.6.0';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=3.7.0';
+import { Water } from 'three/addons/objects/Water.js?v=3.7.0';
+import { Sky } from 'three/addons/objects/Sky.js?v=3.7.0';
+import { SYSTEMS, registry, partMeta } from './catalog.js?v=3.7.0';
+import { buildShip } from './ship.js?v=3.7.0';
+import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=3.7.0';
+import { buildDrilling } from './systems/drilling.js?v=3.7.0';
+import { buildPowerDp } from './systems/power-dp.js?v=3.7.0';
+import { buildSafety } from './systems/safety.js?v=3.7.0';
+import { buildMud } from './systems/mud.js?v=3.7.0';
+import { buildFlareLiquids } from './systems/flare-liquids.js?v=3.7.0';
+import { buildFgr } from './systems/fgr.js?v=3.7.0';
+import { buildMooringInstruments } from './systems/mooring-instruments.js?v=3.7.0';
+import { buildBallast } from './systems/ballast.js?v=3.7.0';
+import { buildDeckLogistics } from './systems/deck-logistics.js?v=3.7.0';
+import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=3.7.0';
+import { buildCuttings } from './systems/cuttings.js?v=3.7.0';
+import { buildRealism } from './systems/realism.js?v=3.7.0';
+import { buildMgsDual } from './systems/mgs-dual.js?v=3.7.0';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const app = {
@@ -38,6 +38,8 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = .62;
+renderer.localClippingEnabled = true;
+const cutPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
 
 const scene = new THREE.Scene();
 { // reflexos PBR nos metais (env map procedural, sem asset externo)
@@ -686,6 +688,19 @@ document.querySelectorAll('#op-modes button').forEach((b) => {
 document.getElementById('chk-labels').onchange = (e) => { app.labels = e.target.checked; updateLabels(); };
 document.getElementById('chk-flow').onchange = (e) => { app.flow = e.target.checked; };
 document.getElementById('chk-people').onchange = (e) => { app.life = e.target.checked; applyMode(); };
+// corte lateral: plano de clipping em z, só no navio (água/céu/rótulos fora)
+function applyCut() {
+  const on = document.getElementById('chk-cut').checked;
+  cutPlane.constant = Number(document.getElementById('cut-pos').value);
+  scene.traverse((o) => {
+    if (!o.isMesh || o === water || o === nightSea || o === sky) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    mats.forEach((m) => { m.clippingPlanes = on ? [cutPlane] : null; m.clipShadows = on; });
+    if (o.userData.origMaterial) o.userData.origMaterial.clippingPlanes = on ? [cutPlane] : null;
+  });
+}
+document.getElementById('chk-cut').onchange = applyCut;
+document.getElementById('cut-pos').oninput = applyCut;
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
