@@ -257,7 +257,7 @@ export function buildFlare(scene) {
     const c=document.createElement('canvas'); c.width=384; c.height=112;
     const x=c.getContext('2d'), tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace;
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
-    sp.position.y=.8; sp.scale.set(4.2,1.25,1); p.add(sp);
+    sp.position.y=.8; sp.scale.set(4.2,1.25,1); sp.visible=false; p.add(sp);
     const draw=(v,u,on)=>{ const key=v.toFixed(1)+' '+u+' '+on; if(p.userData.lastDisplay===key)return; p.userData.lastDisplay=key; x.clearRect(0,0,384,112); x.fillStyle='rgba(4,18,32,.95)';x.fillRect(0,0,384,112);
       x.strokeStyle='#ffb347';x.lineWidth=4;x.strokeRect(2,2,380,108);
       x.fillStyle='#ffd28a';x.font='bold 25px sans-serif';x.fillText(tag+(on?' · RUN':' · STBY'),12,32);
@@ -266,7 +266,7 @@ export function buildFlare(scene) {
     add(p,meta(id,name,'Transmissor individual com indicação demonstrativa ao vivo.',
       '<p>Leitura cenográfica, sem conexão a sensores físicos ou cálculo de processo validado. Valores variam com flare ligado/desligado e bordo selecionado.</p><p><b>HIPÓTESE DE PROJETO:</b> números ilustrativos, não setpoints, capacidade ou limites de operação.</p>',
       'Invólucro inox / indicador digital','Dimensões cenográficas de instrumento de campo','ISA 5.1 · REFERÊNCIA TÍPICA'));
-    liveInstruments.push({kind,side,draw});
+    liveInstruments.push({kind,side,draw,sprite:sp});
   };
   instrument('flare-ft-header','FT-101','FT-101 — vazão no header',[2,Y+12,19.2],'FT');
   instrument('flare-pt-header','PT-101','PT-101 — pressão no header',[8,Y+12,19.3],'PT');
@@ -280,7 +280,7 @@ export function buildFlare(scene) {
 
   // Mapa de radiação: bandas concêntricas ilustrativas no convés, não contornos calculados.
   // Overlay não participa do picking; só aparece em raio-X com flare ativo.
-  const radiation = new THREE.Group(); radiation.name='FlareRadiationReferenceOverlay';
+  const radiation = new THREE.Group(); radiation.name='FlareRadiationReferenceOverlay'; radiation.visible=false;
   radiation.userData.noBatchSubtree=true; radiation.raycast=()=>{};
   const radiationMeshes=[];
   for(const side of [1,-1]) for(const [r,color,opacity] of [[4,0xff3b20,.19],[7,0xffa020,.14],[10,0xffe05a,.10]]) {
@@ -395,19 +395,19 @@ export function buildFlare(scene) {
   flameGroup.add(smoke); state.smoke = { points: smoke, seed: smokeSeed, tips: boomTips };
 
   // ---------- caminhos de fluxo animado ----------
-  const flow = (points, speed = 1) => {
+  const flow = (points, speed = 1, side = 0) => {
     const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', .08);
-    registry.flowPaths.push({ curve, system: 'flare', speed });
+    registry.flowPaths.push({ curve, system: 'flare', speed, side });
   };
   flow([[8, Y + 10.5, 4], [-4, Y + 9, 13], [TEST_X, Y + 5.6, 16], [TEST_X - 7, Y + 5, 16], [TEST_X - 10, Y + 5, 15]]);           // poço→separador
   flow([[TEST_X - 9.8, Y + 8, 15], [TEST_X - 20, Y + 9.4, 15.8], [TEST_X - 27, Y + 8.4, 15.8]]);                                     // gás→KO
   flow([[TEST_X - 27, Y + 12.2, 15.8], [TEST_X - 33, Y + 9.5, 16.8], [TEST_X - 20, Y + 11, 18.8], [2, Y + 11.2, 19.2], [24, Y + 12.4, 19.6]]); // KO→header
   // Fluxos demonstrativos para as linhas de óleo/atomização e o ramal do bordo oposto.
-  flow([[16, Y + 11.6, 19.4], [20, Y + 10.4, 8], [22, Y + 10.4, -8], [24, Y + 12.4, -19.6]]);
+  flow([[16, Y + 11.6, 19.4], [20, Y + 10.4, 8], [22, Y + 10.4, -8], [24, Y + 12.4, -19.6]], 1, -1);
   for (const side of [1, -1]) {
-    flow([[24, Y + 13.4, side * 19.6], [26.5, Y + 18.6, side * 38], [29.4, Y + 23.2, side * 55], [30, Y + 27.6, side * 59.2]], 1.25);
-    flow([[23, Y + 12.8, side * 19], [26, Y + 17.8, side * 38], [29, Y + 22.4, side * 54.5]], .85);
-    flow([[25, Y + 12.8, side * 20.2], [27, Y + 18, side * 38], [29.8, Y + 22.6, side * 54.5]], .7);
+    flow([[24, Y + 13.4, side * 19.6], [26.5, Y + 18.6, side * 38], [29.4, Y + 23.2, side * 55], [30, Y + 27.6, side * 59.2]], 1.25, side);
+    flow([[23, Y + 12.8, side * 19], [26, Y + 17.8, side * 38], [29, Y + 22.4, side * 54.5]], .85, side);
+    flow([[25, Y + 12.8, side * 20.2], [27, Y + 18, side * 38], [29.8, Y + 22.6, side * 54.5]], .7, side);
   }                              // boom→chama
 
   // animação do sistema
@@ -425,7 +425,9 @@ export function buildFlare(scene) {
     state.pilots.forEach((p, i) => { const s = .9 + Math.sin(t * 13 + i * 2.1) * .18; p.scale.set(.7 * s, 1.7 * s, .7 * s); });
     state.curtains.forEach((c) => { c.visible = on; c.material.opacity = .1 + f * .1; });
 
+    const showInstruments=app.mode==='xray' && app.activeSystems?.has('flare');
     for(const v of liveInstruments) {
+      v.sprite.visible=showInstruments;
       const active=on && (!v.side || v.side===app.burnSide), rate=Math.max(0,Math.min(1,Number(f)||0));
       const value=v.kind==='FT'?(active?18+82*rate:0):v.kind==='PT'?(active?7+18*rate:0):(active?28+92*rate:24);
       v.draw(value,v.kind==='FT'?'t/h':v.kind==='PT'?'barg':'°C',active);
@@ -436,7 +438,7 @@ export function buildFlare(scene) {
       const scale=.55+.65*Math.sqrt(Math.max(0,Math.min(1,Number(f)||0)));
       v.mesh.scale.setScalar(scale); v.mesh.material.opacity=v.baseOpacity*(.35+.65*Math.max(0,Math.min(1,Number(f)||0)));
     });
-    legend.visible=showRadiation;
+    legend.visible=showRadiation; legend.position.z=25*app.burnSide; radiation.visible=showRadiation;
     // fumaça
     const { points, seed, tips } = state.smoke;
     const tip = tips.find((x) => x.side === app.burnSide).pos;
