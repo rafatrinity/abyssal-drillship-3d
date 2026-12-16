@@ -221,7 +221,7 @@ export function buildSafety(scene) {
   makeDelugeZone({
     id: 'deluge-helideck', name: 'Dilúvio — helideck', area: 'helideck',
     header: heliDelugeRing,
-    feed: [[66, Y + 2.2, 19.6], [66, Y + 2.2, 19], [104, Y + 2.2, 19],
+    feed: [[66, Y + 2.2, 19.6], [66, Y + 2.2, 19], [90, Y + 2.2, 19], [98, Y + 2.2, 17.8], [104, Y + 2.2, 15],
       [110, Y + 18.5, 14.5]],
     nozzles: heliDelugeRing.slice(0, 8).map(([x, y, z]) => {
       const dx = 110 - x, dz = -z;
@@ -247,7 +247,7 @@ export function buildSafety(scene) {
   flowRun(foamLines, [[59.5, Y + 2.2, 19.6], [59.5, Y + 1.9, 19.6],
     [59.5, Y + 1.9, 4.5], [53.5, Y + 1.9, 4.5]], .11, M.blue);
   flowRun(foamLines, [[53.5, Y + 2.3, 4.5], [59.5, Y + 3.5, 4.5], [59.5, Y + 3.5, 19],
-    [102, Y + 3.5, 19], [110, Y + 17.2, 14.8]],
+    [90, Y + 3.5, 19], [98, Y + 3.5, 17.8], [102, Y + 3.5, 16], [110, Y + 17.2, 14.8]],
   .1, M.yellow, 1.05);
   flowRun(foamLines, [[50, Y + 2.8, 4.5], [52, Y + 2.8, 4.5],
     [52, Y + 2.3, 4.5], [53.5, Y + 2.3, 4.5]], .08, M.orange, 1.05);
@@ -297,7 +297,6 @@ export function buildSafety(scene) {
       escape.add(pipeBetween(points[i], points[i + 1], .085, routeMat));
   };
   const deckPoint = (x, z) => [x, Y + .14, z];
-  const railInner = (x) => 20.4 - (6.4 / 38) * (x - 66) - 1.2;
   for (const s of [-1, 1]) {
     addRoute([
       deckPoint(-80, s * 17.6), deckPoint(-46, s * 17.6),
@@ -306,14 +305,8 @@ export function buildSafety(scene) {
       deckPoint(44, s * 17.6), deckPoint(59, s * 17.6),
     ]);
     addRoute([deckPoint(8, s * 15.3), deckPoint(8, s * 17.6)]);
-    addRoute([deckPoint(59, s * 17.6), deckPoint(59, s * 18.8)]);
+    addRoute([deckPoint(59, s * 17.6), deckPoint(61, s * 18.4), deckPoint(72, s * 18.4), deckPoint(72, s * 19)]);
     addRoute([deckPoint(-96, s * 17.6), deckPoint(-96, s * 15.2)]);
-    addRoute([
-      deckPoint(59, s * 17.6), deckPoint(66, s * 17.6),
-      deckPoint(72, s * Math.min(17.6, railInner(72))), deckPoint(80, s * railInner(80)),
-      deckPoint(88, s * railInner(88)), deckPoint(94, s * railInner(94)),
-      deckPoint(96, s * railInner(96)),
-    ]);
     addRoute([
       deckPoint(-80, s * 17.6), deckPoint(-98.3, s * 17.6),
       deckPoint(-99, s * 15.3), deckPoint(-101, s * 15.3),
@@ -339,17 +332,16 @@ export function buildSafety(scene) {
     escape.add(post, board);
   };
   for (const s of [-1, 1]) {
-    addSign(59, s * 19, 'MUSTER');
-    addSign(80, s * (railInner(80) + .8), 'EMBARQUE');
-    addSign(96, s * (railInner(96) + .8), 'EMBARQUE');
+    addSign(72, s * 19, 'MUSTER');
+    addSign(96, s * 14.95, 'EMBARQUE');
     addSign(-96, s * 15, 'MUSTER');
     addSign(-100, s * 11.5, 'Baleeira');
   }
   add(escape, meta('escape-routes', 'Rotas de fuga, muster e embarque',
-    'Faixas direcionais conectam as áreas de trabalho às placas de muster e aos pontos próximos às baleeiras de pescante e de queda livre.',
-    '<p>Rotas verdes esquemáticas aproveitam as passarelas já marcadas no convés, contornam a área de acomodações e chegam aos pontos de reunião/embarque representados junto às baleeiras existentes. As marcas são pintura/sinalização estática, não linhas de fluido, por isso não recebem partículas de fluxo.</p><p><b>Classificação: HIPÓTESE DE PROJETO.</b> Os trajetos, placas e pontos de reunião não substituem um plano aprovado de abandono, análise de acessibilidade, iluminação de emergência ou validação de rotas a bordo.</p>',
+    'Rotas direcionais no convés principal terminam em pontos de reunião; o embarque nas baleeiras de proa usa o boat deck das acomodações.',
+    '<p>A rota principal segue pelo convés aberto e termina no muster em x=72, z=±18,4. A partir de x=66, esse trecho fica fora da parede das acomodações (|z|=18) e dentro do guarda-corpo; não há linha desenhada de x=72 até as baleeiras em x=80/94 porque a acomodação bloqueia o corredor externo. O acesso às baleeiras de proa é representado como via escada interna e boat deck das acomodações; a placa EMBARQUE em x=96 é um marcador local, não uma rota contínua no convés principal. A rota de popa segue até a baleeira de queda livre. As faixas são sinalização estática, não tubulação, portanto não recebem fluxo.</p><p><b>Classificação: HIPÓTESE DE PROJETO.</b> Os trajetos, placas e pontos de reunião não substituem um plano aprovado de abandono, análise de acessibilidade, iluminação de emergência ou validação de rotas a bordo.</p>',
     'Faixa antiderrapante fotoluminescente e placas verdes de segurança',
-    'Duas rotas laterais no convés principal com ramais para pontos de reunião e embarque',
+    'Duas rotas laterais no convés principal; muster de proa em x=72, rota de popa até a baleeira de queda livre',
     'SOLAS II-2 · IMO MODU Code · ISO 7010 (referências)'));
   escape.traverse((o) => { if (o.isMesh && o.material === routeMat) o.raycast = () => {}; });
 
