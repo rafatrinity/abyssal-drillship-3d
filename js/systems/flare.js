@@ -269,15 +269,15 @@ export function buildFlare(scene) {
     m.rotation.x=-Math.PI/2; m.position.set(24,Y+.075,side*19.6); m.renderOrder=18;
     m.userData.noBatch=true; radiation.add(m); radiationMeshes.push({mesh:m,side,baseOpacity:opacity});
   }
-  const lc=document.createElement('canvas'); lc.width=850; lc.height=170;
-  const lx=lc.getContext('2d'); lx.fillStyle='rgba(4,18,32,.94)';lx.fillRect(0,0,850,170);
-  lx.strokeStyle='#ffb347';lx.lineWidth=4;lx.strokeRect(2,2,846,166);
+  const lc=document.createElement('canvas'); lc.width=1000; lc.height=220;
+  const lx=lc.getContext('2d'); lx.fillStyle='rgba(4,18,32,.94)';lx.fillRect(0,0,1000,220);
+  lx.strokeStyle='#ffb347';lx.lineWidth=4;lx.strokeRect(2,2,996,216);
   lx.fillStyle='#fff';lx.font='bold 28px sans-serif';lx.fillText('RADIAÇÃO TÉRMICA · REFERÊNCIA DIDÁTICA',18,38);
-  lx.fillStyle='#ffca70';lx.font='26px sans-serif';lx.fillText('4,73 · 6,31 · 9,46 kW/m² — REFERÊNCIAS TÍPICAS',18,82);
-  lx.fillStyle='#d6e3ef';lx.font='19px sans-serif';lx.fillText('Anéis não representam esses valores nem medição; não substitui estudo API 521.',18,126);
-  const lt=new THREE.CanvasTexture(lc);lt.colorSpace=THREE.SRGBColorSpace;
+  lx.fillStyle='#ffca70';lx.font='25px sans-serif';lx.fillText('1,58 · 4,73 · 6,31 · 9,46 kW/m² — REFERÊNCIAS TÍPICAS API 521',18,82);
+  lx.fillStyle='#d6e3ef';lx.font='19px sans-serif';lx.fillText('1,58: contínua · 4,73: 2–3 min · 6,31: até 30 s · 9,46: ação urgente.',18,126);
+  lx.fillText('Os anéis não representam esses valores nem medição; não substituem estudo API 521.',18,164);\n  const lt=new THREE.CanvasTexture(lc);lt.colorSpace=THREE.SRGBColorSpace;
   const legend=new THREE.Sprite(new THREE.SpriteMaterial({map:lt,transparent:true,depthWrite:false}));
-  legend.position.set(24,Y+3.2,19.6);legend.scale.set(17,3.4,1);legend.renderOrder=42;radiation.add(legend);
+  legend.position.set(24,Y+3.2,19.6);legend.scale.set(20,4.4,1);legend.renderOrder=42;radiation.add(legend);
   g.add(radiation);
   // válvulas de alívio (PSV) do separador e do KO drum para o header
   const psvs = new THREE.Group();
