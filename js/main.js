@@ -15,6 +15,7 @@ import { buildMooringInstruments } from './systems/mooring-instruments.js';
 import { buildBallast } from './systems/ballast.js';
 import { buildDeckLogistics } from './systems/deck-logistics.js';
 import { buildSeparatorOutlets } from './systems/separator-outlets.js';
+import { buildCuttings } from './systems/cuttings.js';
 
 const app = {
   mode: 'real',                       // 'real' | 'xray'
@@ -95,6 +96,7 @@ const mooringInst = buildMooringInstruments(scene);
 const ballast = buildBallast(scene);
 const deckLogistics = buildDeckLogistics(scene);
 const separatorOutlets = buildSeparatorOutlets(scene);
+const cuttings = buildCuttings(scene);
 
 // partículas de fluxo (esferas brilhantes correndo pelas tubulações)
 const flowParticles = [];
@@ -210,9 +212,10 @@ const SYSTEM_FLOWS = {
   mud: { title: 'Fluxo da lama:', steps: [
     { part: 'marine-riser', label: '1 · Retorno riser', cam: [55, 55, 70], target: [8, 28, 0] },
     { part: 'shale-shakers', label: '2 · Peneiras', cam: [25, 45, -55], target: [-14, 26, -14] },
-    { part: 'mud-pits', label: '3 · Tanques', cam: [30, 32, -70], target: [-24, 5, -9] },
-    { part: 'mud-pumps', label: '4 · Bombas HP', cam: [25, 30, 65], target: [-21, 6, 8] },
-    { part: 'drill-floor', label: '5 · Top drive', cam: [55, 72, 65], target: [8, 45, 0] },
+    { part: 'cuttings-skips', label: '3 · Cascalho/skips', cam: [-6, 52, -72], target: [-34, 24, -18] },
+    { part: 'mud-pits', label: '4 · Tanques', cam: [30, 32, -70], target: [-24, 5, -9] },
+    { part: 'mud-pumps', label: '5 · Bombas HP', cam: [25, 30, 65], target: [-21, 6, 8] },
+    { part: 'drill-floor', label: '6 · Top drive', cam: [55, 72, 65], target: [8, 45, 0] },
   ]},
   safety: { title: 'Fluxo da segurança:', steps: [
     { part: 'detection-esd', label: '1 · Detecção', cam: [30, 45, 60], target: [-20, 26, 14] },
@@ -383,7 +386,7 @@ function animate() {
   ship.position.y = Math.sin(t * .5) * .9 * sway;
   ship.rotation.z = Math.sin(t * .34) * .0045 * sway;
   ship.rotation.x = Math.sin(t * .27 + 1) * .0035 * sway;
-  for (const grp of [flare, drilling, powerDp, safety, mud, flareLiquids, fgr, mooringInst, ballast, deckLogistics, separatorOutlets]) {
+  for (const grp of [flare, drilling, powerDp, safety, mud, flareLiquids, fgr, mooringInst, ballast, deckLogistics, separatorOutlets, cuttings]) {
     grp.position.y = ship.position.y;
     grp.rotation.z = ship.rotation.z;
     grp.rotation.x = ship.rotation.x;

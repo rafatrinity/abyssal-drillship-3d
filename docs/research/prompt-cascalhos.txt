@@ -1,0 +1,42 @@
+Você é o implementador deste ciclo do projeto NS Abissal (navio sonda 3D Three.js, repo rafatrinity/abyssal-drillship-3d). O Muse vai revisar seu código criticamente, integrar, testar e publicar — você NÃO se autoaprova. Seja tecnicamente rigoroso: nada de norma inventada, classifique afirmações como DOCUMENTADO / REFERÊNCIA TÍPICA / HIPÓTESE DE PROJETO / PENDENTE.
+
+TAREFA: escrever UM módulo ES completo `js/systems/cuttings.js` — manejo de cascalhos (cuttings handling) a jusante das peneiras vibratórias, item 2 do roadmap ("Pluma de cascalhos + skips nas peneiras").
+
+CONTEXTO ESPACIAL (metros, origem no centro do navio, x+ = proa, z+ = boreste, y=0 linha d'água):
+- DECK_Y = 20 (convés principal). Boca 42 m (z de -21 a +21), LOA 228 m.
+- Peneiras existentes: 4 unidades em x = -22, -16.8, -11.6, -6.4; z = -14.5; y = DECK_Y+4.6, sobre estrutura em x≈-14.2, z=-14.5 (24×7,4 m). Telas inclinadas.
+- Desgaseificador em (-30, DECK_Y, -15), centrífuga em (-36.5, DECK_Y, -14), laboratório de lama em (-43, DECK_Y, -13.5). NÃO colida com eles.
+- Guindaste de convés em (-38, DECK_Y, -18.5) e (-38, DECK_Y, +18.5). Evite x≈-38,z≈±18.5.
+- Tanques de lama dentro do casco em z=-9, y≈4. Bombas em z=+8.
+- Espaço livre sugerido: faixa de bombordo z de -20 a -17, x de -28 a -2, sobre o convés; e/ou sob/atrás das peneiras. Skips precisam ser içáveis pelo guindaste (não sob estrutura fixa).
+
+API DISPONÍVEL (importe exatamente assim):
+import * as THREE from 'three';
+import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label, person, railing } from '../builders.js';
+import { registerPart, registry } from '../catalog.js';
+import { DECK_Y } from '../ship.js';
+- M: materiais {hull, hullRed, deck, white, steel, steelDark, pipe, pipeYellow, pipeRed, orange, yellow, blue, glass, rubber, inconel, copper, hivis, skin}
+- box(w,h,d,mat,x,y,z), cyl(rTop,rBot,h,mat,x,y,z,seg), sphere(r,mat,x,y,z)
+- pipeBetween([x,y,z],[x,y,z],r,mat), tubePath([[x,y,z],...],r,mat,seg), valve(r,mat) -> Group, label(texto,[x,y,z],corCSS,escala) -> sprite, person(x,y,z,rotY,cor), railing([x,y,z],[x,y,z],mat)
+- registerPart(objeto, meta) torna clicável; meta = {id, system, name, brief, detail(HTML), material, dimensions, standard}
+- registry.flowPaths.push({curve: THREE.CatmullRomCurve3, system:'mud', speed}) — partículas de fluxo animadas
+- registry.animated.push((t, dt, app) => {...}) — t segundos; app = {mode:'real'|'xray', activeSystems:Set, flareOn, flowRate, flow, labels}
+- export function buildCuttings(scene) { const g = new THREE.Group(); scene.add(g); ... return g; }
+- Grupo retornado balança com o navio (heave/roll) automaticamente; coordenadas absolutas do navio.
+
+REQUISITOS TÉCNICOS (avalie e corrija se algo estiver errado):
+1. Calha coletora (cuttings chute/trough) sob a descarga das 4 peneiras conduzindo cascalho a um transportador.
+2. Transportador helicoidal (screw conveyor/auger) fechado — típico para cascalho com lama base óleo (OBM/SBM), que NÃO pode ser descartado ao mar: contenção total (zero discharge), skips içados para PSV e tratamento em terra (ex.: dessorção térmica). No Brasil, descarte de cascalho com fluido não aquoso é proibido (regras ANP/IBAMA — cite com cautela, sem número de norma se não tiver certeza).
+3. Secador de cascalho (cuttings dryer, centrífuga vertical) recuperando fluido para retorno aos tanques — explique que reduz retenção de óleo sobre cascalho (oil on cuttings) antes do skip.
+4. Skips de cascalho: caçambas offshore içáveis (tipicamente ~4-6 m³ / ~10 t, DNV 2.7-1 / EN 12079 para contêineres offshore — verifique se isso se aplica a skips), com tampa, olhais de içamento, um deles sendo enchido sob a calha de descarga, outros estocados; área com contenção secundária (bund/dique) e dreno para tanque de slops.
+5. Rota alternativa de descarga ao mar APENAS para cascalho de fluido base água (WBM) quando permitido por licença: linha/calha de descarga pelo bordo de bombordo com válvula fechada por padrão + pluma de partículas caindo na água. A pluma animada só deve aparecer no modo raio-X com sistema 'mud' ativo (representação didática da rota permitida), nunca como descarte rotineiro no modo realista. Implemente partículas com registry.animated respeitando app.mode/activeSystems, com dispersão e afundamento, reciclando posições. Sem alocação por frame (reuse vetores/objetos).
+6. Estação de amostragem (sample catcher) para análise de cascalho (geologia) — detalhe pequeno.
+7. Metadados completos por peça (pelo menos 4 peças registráveis: calha+transportador, secador, skips+contenção, descarga WBM/pluma; amostragem pode ser 5ª ou parte de outra), system:'mud', textos em português, brief curto, detail com classificação DOCUMENTADO/TÍPICO/HIPÓTESE explícita onde houver número.
+8. Fluxo animado (flowPaths, system 'mud') da calha ao skip e do secador de volta aos tanques (recuperação de fluido).
+9. Rótulos label() em português, cor '#b26bff' (cor do sistema lama), escala 0.55-0.9, sem poluir.
+10. Performance: poucas dezenas de meshes; sem texturas; sombras já ligadas nos builders.
+
+FORMATO DA RESPOSTA:
+1. Primeiro, seção "NOTAS TÉCNICAS" curta: o que você confirmou/corrigiu dos requisitos, com classificação de cada número usado.
+2. Depois, o código completo do módulo em um único bloco ```js.
+Não invente APIs. Confira sintaxe mentalmente (parênteses, imports usados existem, nada de variável não declarada).

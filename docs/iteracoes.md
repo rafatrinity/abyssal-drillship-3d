@@ -72,3 +72,22 @@ v0.3 lama · v0.4 heave/CMC + desareiador/HX · v0.5 queimador de líquidos
 + instrumentação · v0.8 modo operacional · v0.9 fix painel/cache ·
 v1.0 azul profundo submerso. Verificação visual no navegador a cada marco;
 bug do seletor operacional achado e corrigido no mesmo ciclo.
+
+### v1.4–v1.9 (2026-12-16, ciclos automáticos de 2h)
+- v1.4 pipe deck/estoque de riser/guindastes AHC/ANM vizinha · v1.5 barra de
+  fluxo por sistema · v1.6 ancoragem oculta de verdade · v1.7 saídas
+  óleo/água do separador com LIC/FT · v1.8 fundo raio-X submerso + câmera
+  voa ao selecionar sistema.
+- **v1.9 manejo de cascalhos** (roadmap #2): calha sob as peneiras,
+  transportador helicoidal fechado, secador de cascalho sobre o skip em
+  enchimento com retorno de fluido aos tanques, pátio de skips fechados com
+  contenção/dreno para slops (zero discharge OBM/SBM), estação de
+  amostragem e rota de descarga WBM condicionada com pluma animada só no
+  raio-X da lama. Passo "Cascalho/skips" na barra de fluxo da lama.
+  - Gemini Hydrogen retornou 503 e o 3.8 Flash desconectou ao tentar
+    codificar; Muse codificou e o Gemini 3.5 Flash-Lite revisou
+    (`docs/research/gemini-review-cascalhos.md`): aceito API RP 13C no
+    lugar de 13D (contestado 13I), aceita nota de peso/reforço de convés
+    dos skips, contestados o y absoluto da linha aos tanques (dentro do
+    casco) e o limite raso da pluma; a linha de fluido foi reroteada para
+    não atravessar o silo.
