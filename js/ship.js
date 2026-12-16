@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=4.9.0';
-import { registerPart, registry } from './catalog.js?v=4.9.0';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.0.0';
+import { registerPart, registry } from './catalog.js?v=5.0.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 10000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -277,7 +277,7 @@ export function buildShip(scene) {
   registry.animated.push((t) => {
     const y = baseY + 34 + Math.sin(t * .22) * 7 - Math.sin(t * .5) * .9; // compensação de heave
     topDrive.position.y = y; travBlock.position.y = y + 7;
-    drillLines.forEach((l) => { l.scale.y = (topY - (y + 9.5)) / (topY - (baseY + 44)); l.position.y = (topY + y + 9.5) / 2; });
+    drillLines.forEach((l) => { l.scale.y = l.userData.len * (topY - (y + 9.5)) / (topY - (baseY + 44)); l.position.y = (topY + y + 9.5) / 2; });
   });
   derrick.add(pipeBetween([dx, topY, 0], [dx, baseY + 2, 0], .32, M.steelDark)); // coluna de perfuração
   // cabine do sondador + drawworks

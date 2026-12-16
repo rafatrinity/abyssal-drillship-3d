@@ -293,3 +293,30 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   - Verificação visual na URL pública: badge v4.3.0 após reload, torre/
     booms/lanças completos no realista e no raio-X, busca "torre" voou e
     enquadrou o derrick, centro auxiliar íntegro; sem erro visual.
+
+### v4.4.0–v4.9.0 (2026-12-16, auditoria visual + pedidos do Rafael)
+- v4.4.0 fit retrato, botão recentrar, rótulos com oclusão · v4.5.x mar
+  menos espelho, barra de fluxo só no raio-X, tooltip some ao arrastar ·
+  v4.6.0 paleta dessaturada e sombras de contato · v4.7.0 bottom sheet
+  46dvh e fluorescente do raio-X mais forte (Gemini) · v4.8.0 rotor do
+  helicóptero 17 m (era 34 m), janelas e rotor de cauda · v4.9.0 rótulos/
+  fluxo/tripulação/corte desmarcados por padrão.
+
+### v5.0.0 builders: geometrias compartilhadas + parafusos instanciados (2026-12-16, ciclo automático)
+- Roadmap #1 (continuação): `pipeBetween()` usa geometria cilíndrica
+  unitária compartilhada por nº de segmentos, escala (r, comprimento, r) e
+  `userData.len` (animação dos drillLines atualizada p/ multiplicar a
+  fração por `len` — sem isso os cabos encolheriam p/ ~1 m).
+- `flange()`: parafusos em um `InstancedMesh` por flange — as 15 flanges
+  em runtime (13 do riser + 2 do flare) somavam ~183 meshes de parafuso,
+  agora são 15 draw calls, com bounding calculada p/ culling/picking/foco.
+- `box()`/`cyl()`/`sphere()`: cache de geometrias por dimensões exatas —
+  loops (degraus, juntas, contêineres) não criam mais BufferGeometry
+  duplicada por mesh. Regra: geometria cacheada nunca sofre `dispose()`
+  individual (nenhum dispose no projeto, verificado por grep).
+- Gemini 3.8 Flash 503; 3.5 Flash-Lite revisou a proposta antes do código
+  (`docs/research/gemini-review-builders-v50.md`): aceitos os três itens;
+  contestada a ressalva de UV (V já era 0..1 sobre o comprimento todo —
+  UV idêntica à de antes) e o merge por material/grupo (quebraria picking
+  e raio-X por peça, contrato de UX; fica p/ estruturas sem peça própria).
+- Sem mudança visual pretendida: mesma geometria, mesmos materiais.

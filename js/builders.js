@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { registry } from './catalog.js?v=4.9.0';
+import { registry } from './catalog.js?v=5.0.0';
 
 // ---------- texturas procedurais (canvas, sem assets externos) ----------
 // HIPÓTESE visual: variação sutil de chapa/pintura. O mapa é quase-branco e
@@ -87,29 +87,50 @@ export const M = {
   skin:      new THREE.MeshStandardMaterial({ color: 0xc98d64, roughness: .8 }),
 };
 
+// Cache de geometrias por dimensões exatas (v5.0.0, roadmap #1): box/cyl/
+// sphere em loops (degraus, juntas do riser, contêineres...) criavam uma
+// BufferGeometry nova por mesh — centenas de uploads de GPU idênticos.
+// Compartilhar a geometria não muda visual, picking, sombra nem culling
+// (bounding local é a mesma; a matriz de mundo é por mesh). Regra: geometria
+// cacheada NUNCA sofre dispose() individual (revisão Gemini v5.0.0) — nenhum
+// código do projeto chama dispose em geometria de peça.
+const _geoCache = new Map();
+function cachedGeo(key, make) {
+  let g = _geoCache.get(key);
+  if (!g) { g = make(); _geoCache.set(key, g); }
+  return g;
+}
 export function box(w, h, d, mat, x = 0, y = 0, z = 0) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  const m = new THREE.Mesh(cachedGeo(`b${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d)), mat);
   m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
   return m;
 }
 export function cyl(rt, rb, h, mat, x = 0, y = 0, z = 0, seg = 20) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
+  const m = new THREE.Mesh(cachedGeo(`c${rt},${rb},${h},${seg}`, () => new THREE.CylinderGeometry(rt, rb, h, seg)), mat);
   m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
   return m;
 }
 export function sphere(r, mat, x = 0, y = 0, z = 0) {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat);
+  const m = new THREE.Mesh(cachedGeo(`s${r}`, () => new THREE.SphereGeometry(r, 20, 14)), mat);
   m.position.set(x, y, z); m.castShadow = true;
   return m;
 }
 
 const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 
-/** Tubo/viga cilíndrica entre dois pontos. */
+/** Tubo/viga cilíndrica entre dois pontos. v5.0.0 (roadmap #1): geometria
+ *  unitária compartilhada por nº de segmentos, escala (r, len, r) — mesmo
+ *  padrão da treliça v4.3.0. UV idêntica à de antes (V já era 0..1 sobre o
+ *  comprimento todo, independente de len) e normais corretas via matriz
+ *  normal inversa. ATENÇÃO: scale.y É o comprimento — quem animar o tubo
+ *  deve multiplicar a fração por userData.len (drillLines em ship.js). */
 export function pipeBetween(a, b, r, mat = M.pipe, seg = 12) {
   const va = V(a), vb = V(b);
   const dir = vb.clone().sub(va); const len = dir.length();
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, seg), mat);
+  const geo = cachedGeo(`u${seg}`, () => new THREE.CylinderGeometry(1, 1, 1, seg));
+  const m = new THREE.Mesh(geo, mat);
+  m.scale.set(r, len, r);
+  m.userData.len = len;
   m.position.copy(va).add(vb).multiplyScalar(.5);
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
   m.castShadow = true; m.receiveShadow = true;
@@ -125,15 +146,29 @@ export function tubePath(points, r, mat = M.pipe, seg = 64) {
   return m;
 }
 
-/** Flange: disco curto + parafusos ao redor. Eixo Y por padrão. */
+/** Flange: disco curto + parafusos ao redor. Eixo Y por padrão.
+ *  v5.0.0 (roadmap #1): parafusos em UM InstancedMesh por flange — as 15
+ *  flanges em runtime (13 do riser + 2 do flare) somavam ~183 meshes de
+ *  parafuso, agora são 15 draw calls. Parafuso nunca foi peça clicável
+ *  individual: o picking resolve para a peça dona da flange, e a troca de
+ *  material do raio-X vale para todas as instâncias de uma vez. */
+const _boltGeo = new THREE.CylinderGeometry(1, 1, 1, 6);
 export function flange(r, mat = M.steelDark) {
   const g = new THREE.Group();
   g.add(cyl(r, r, r * .55, mat, 0, 0, 0, 24));
   const n = Math.max(6, Math.round(r * 14));
+  const bolts = new THREE.InstancedMesh(_boltGeo, M.steel, n);
+  bolts.castShadow = true; bolts.receiveShadow = true;
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
+  const pos = new THREE.Vector3(), scl = new THREE.Vector3(r * .09, r * .8, r * .09);
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;
-    g.add(cyl(r * .09, r * .09, r * .8, M.steel, Math.cos(a) * r * .82, 0, Math.sin(a) * r * .82, 6));
+    pos.set(Math.cos(a) * r * .82, 0, Math.sin(a) * r * .82);
+    bolts.setMatrixAt(i, m4.compose(pos, q, scl));
   }
+  bolts.instanceMatrix.needsUpdate = true;
+  bolts.computeBoundingBox(); bolts.computeBoundingSphere();
+  g.add(bolts);
   return g;
 }
 
