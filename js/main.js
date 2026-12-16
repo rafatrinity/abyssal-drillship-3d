@@ -22,6 +22,9 @@ import { buildInterior } from './systems/interior.js?v=5.6.0';
 import { buildDpDetail } from './systems/dp-detail.js?v=5.6.0';
 import { finalizeRenderBatches, initRustTextures } from './builders.js?v=5.6.0';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js?v=5.6.0';
+import { NAV_SPAWNS, getZoneName as getAvatarZoneName, isWalkable as isAvatarWalkable, resolveMove as resolveAvatarMove } from './nav-zones.js?v=5.6.0';
+import { createAvatarUI } from './avatar-ui.js?v=5.6.0';
+import { createAvatarController } from './avatar-controller.js?v=5.6.0';
 
 const app = {
   mode: 'real',                       // 'real' | 'xray'
@@ -423,6 +426,7 @@ function refreshSystemPanel() {
       <span class="sys-text"><span class="sys-name">${sys.name}</span><span class="sys-sub">${sys.sub} · ${sys.status}</span></span>
       <span class="sys-state">${active ? 'ACESO' : 'OFF'}</span>`;
     main.onclick = () => {
+      exitAvatar();
       active ? app.activeSystems.delete(key) : app.activeSystems.add(key);
       if (app.activeSystems.size && app.mode === 'real') app.mode = 'xray';
       renderFlowBar(app.activeSystems.has(key) ? key : ([...app.activeSystems].pop() || 'flare'));
@@ -461,6 +465,7 @@ function refreshSystemPanel() {
 // entre eles — ex.: propulsores dos dois bordos); peça gigante usa a vista
 // curada do sistema em vez de enquadramento arbitrário.
 function focusPart(id) {
+  exitAvatar();
   const entry = registry.parts.get(id); if (!entry) return;
   const { meta, objects } = entry;
   app.activeSystems.add(meta.system);          // não desliga os outros sistemas
@@ -635,6 +640,7 @@ function renderFlowBar(system) {
     const b = document.createElement('button');
     b.className = 'flow-step'; b.textContent = step.label;
     b.onclick = () => {
+      exitAvatar();
       el.querySelectorAll('.flow-step').forEach((e) => e.classList.remove('active'));
       b.classList.add('active');
       app.activeSystems.add(flowSystem);
@@ -650,7 +656,10 @@ renderFlowBar('flare');
 
 // voo suave de câmera
 let flight = null;
+let avatarController = null;
+let avatarRestore = null;
 function flyTo(cam, target) {
+  exitAvatar();
   flight = {
     t: 0, fromCam: camera.position.clone(), toCam: new THREE.Vector3(...cam),
     fromTg: controls.target.clone(), toTg: new THREE.Vector3(...target),
@@ -662,8 +671,13 @@ const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 const tooltip = document.getElementById('tooltip');
 let downPos = null;
+function isAvatarActive() {
+  return avatarController?.getState().mode === 'avatar';
+}
+
 
 function pick(ev) {
+  if (isAvatarActive()) return null;
   pointer.x = (ev.clientX / innerWidth) * 2 - 1;
   pointer.y = -(ev.clientY / innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
@@ -673,13 +687,43 @@ function pick(ev) {
   const data = hit.object.userData;
   return data.partId || data.instancePartIds?.[hit.instanceId] || data.batchPartIds?.[hit.batchId] || null;
 }
-canvas.addEventListener('pointerdown', (e) => { downPos = [e.clientX, e.clientY]; });
+function pickAtCenter(maxDist) {
+  pointer.set(0, 0);
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(registry.pickables.filter((m) => m.visible), false);
+  const hit = hits[0];
+  if (!hit || hit.distance > maxDist) return null;
+  const data = hit.object.userData;
+  const partId = data.partId || data.instancePartIds?.[hit.instanceId] || data.batchPartIds?.[hit.batchId];
+  const meta = partId && partMeta(partId);
+  return partId && meta ? { partId, name: meta.name, distance: hit.distance } : null;
+}
+canvas.addEventListener('pointerdown', (e) => {
+  if (isAvatarActive()) {
+    downPos = null;
+    return;
+  }
+  downPos = [e.clientX, e.clientY];
+});
 canvas.addEventListener('pointerup', (e) => {
-  if (!downPos || Math.hypot(e.clientX - downPos[0], e.clientY - downPos[1]) > 6) return;
+  if (isAvatarActive()) {
+    downPos = null;
+    return;
+  }
+  if (!downPos) return;
+  const moved = Math.hypot(e.clientX - downPos[0], e.clientY - downPos[1]) > 6;
+  downPos = null;
+  if (moved) return;
+  if (tryPickCrew(e)) return;
   const id = pick(e);
   if (id) selectPart(id);
 });
 canvas.addEventListener('pointermove', (e) => {
+  if (isAvatarActive()) {
+    tooltip.classList.add('hidden');
+    canvas.style.cursor = 'grab';
+    return;
+  }
   if (e.pointerType !== 'mouse') return;
   const id = pick(e);
   if (id) {
@@ -725,9 +769,181 @@ document.getElementById('info-close').onclick = () => {
   applyMode();   // restaura materiais sem o destaque
 };
 
+let avatarLookDX = 0;
+let avatarLookDY = 0;
+let avatarMoveVector = { x: 0, z: 0, fast: false };
+const avatarUI = createAvatarUI(document.body, {
+  onMoveVector(vector) {
+    avatarMoveVector = vector;
+  },
+  onLook(dx, dy) {
+    avatarLookDX += dx;
+    avatarLookDY += dy;
+  },
+  onToggleView() {
+    avatarController?.toggleView();
+  },
+  onExit() {
+    exitAvatar();
+  },
+  onPick() {
+    const hit = pickAtCenter(10);
+    if (hit && hit.distance <= 10) selectPart(hit.partId);
+  },
+  onPointerLock() {
+    if (document.pointerLockElement === canvas) {
+      document.exitPointerLock?.();
+      return;
+    }
+    const request = canvas.requestPointerLock?.();
+    if (request && typeof request.catch === 'function') {
+      request.catch((error) => console.warn('Pointer Lock não disponível:', error));
+    }
+  },
+});
+
+function exitAvatar() {
+  if (!avatarController) return;
+  if (avatarController.getState().mode === 'avatar') avatarController.exit();
+  avatarController.dispose();
+  avatarController = null;
+  avatarMoveVector = { x: 0, z: 0, fast: false };
+  avatarLookDX = 0;
+  avatarLookDY = 0;
+}
+
+function crewSpawn(member) {
+  const spot = member?.spot;
+  if (!spot || spot.zone !== 'main-deck' || Math.abs(spot.y - 20) > 0.01) return null;
+  return { ...spot, yaw: spot.rotY };
+}
+
+function defaultCrewMember(spawn) {
+  const candidates = (registry.crewMembers || [])
+    .map((member) => ({ member, spawn: crewSpawn(member) }))
+    .filter(({ member, spawn }) => member.group && spawn &&
+      isAvatarWalkable(spawn.x, spawn.z, 0.35));
+  candidates.sort((a, b) =>
+    Math.hypot(a.spawn.x - spawn.x, a.spawn.z - spawn.z) -
+    Math.hypot(b.spawn.x - spawn.x, b.spawn.z - spawn.z));
+  return candidates[0]?.member || null;
+}
+
+function enterAvatar(spawn = NAV_SPAWNS[0], member = null) {
+  if (isAvatarActive()) return false;
+  const selectedMember = member || defaultCrewMember(spawn);
+  const selectedSpawn = member ? crewSpawn(member) : spawn;
+  if (!selectedMember?.group || !selectedSpawn ||
+      !isAvatarWalkable(selectedSpawn.x, selectedSpawn.z, 0.35)) {
+    console.warn('Avatar não entrou: tripulante ou spawn não caminhável no convés principal.');
+    return false;
+  }
+
+  if (avatarController) {
+    avatarController.dispose();
+    avatarController = null;
+  }
+  avatarController = createAvatarController({
+    camera,
+    controls,
+    canvas,
+    nav: {
+      NAV_SPAWNS,
+      resolveMove: resolveAvatarMove,
+      getZoneName: getAvatarZoneName,
+    },
+    ui: avatarUI,
+    avatar: selectedMember.group,
+    setAvatarPose: ({ speed, phase, dt, firstPerson }) => {
+      selectedMember.group.userData.setPose?.({ speed, phase, dt });
+      selectedMember.group.userData.setFirstPerson?.(firstPerson);
+    },
+    getShipTransform: () => {
+      ship.updateWorldMatrix(true, false);
+      return {
+        position: ship.getWorldPosition(new THREE.Vector3()),
+        quaternion: ship.getWorldQuaternion(new THREE.Quaternion()),
+      };
+    },
+    onEnter: () => {
+      avatarRestore = {
+        mode: app.mode,
+        life: app.life,
+        cut: chkCutEl.checked,
+        cutPosition: document.getElementById('cut-pos').value,
+        cutDisabled: chkCutEl.disabled,
+        cutPositionDisabled: document.getElementById('cut-pos').disabled,
+        lifeDisabled: document.getElementById('chk-people').disabled,
+      };
+      flight = null;
+      app.mode = 'real';
+      app.life = true;
+      document.getElementById('chk-people').checked = true;
+      document.getElementById('chk-people').disabled = true;
+      chkCutEl.checked = false;
+      chkCutEl.disabled = true;
+      document.getElementById('cut-pos').disabled = true;
+      applyCut();
+      applyMode();
+    },
+    onExit: () => {
+      // arbitragem Muse: devolve o tripulante ao posto original (o grupo
+      // era teleportado ao spawn e ficava deslocado após sair do avatar)
+      const spot = selectedMember.spot;
+      if (spot) {
+        selectedMember.group.position.set(spot.x, spot.y, spot.z);
+        selectedMember.group.rotation.y = spot.rotY;
+      }
+      if (!avatarRestore) return;
+      app.mode = avatarRestore.mode;
+      app.life = avatarRestore.life;
+      document.getElementById('chk-people').checked = app.life;
+      document.getElementById('chk-people').disabled = avatarRestore.lifeDisabled;
+      chkCutEl.checked = avatarRestore.cut;
+      chkCutEl.disabled = avatarRestore.cutDisabled;
+      document.getElementById('cut-pos').value = avatarRestore.cutPosition;
+      document.getElementById('cut-pos').disabled = avatarRestore.cutPositionDisabled;
+      camera.near = 0.5;
+      camera.updateProjectionMatrix();
+      avatarRestore = null;
+      applyCut();
+      applyMode();
+    },
+    onPick(partId) {
+      if (partId) selectPart(partId);
+    },
+    pickAtCenter,
+  });
+  avatarController.enter(selectedSpawn);
+  return avatarController.getState().mode === 'avatar';
+}
+
+function tryPickCrew(event) {
+  const members = registry.crewMembers || [];
+  if (!members.length || !registry.lifeGroup?.visible || app.mode !== 'real') return false;
+  pointer.x = (event.clientX / innerWidth) * 2 - 1;
+  pointer.y = -(event.clientY / innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hit = raycaster.intersectObjects(members.map(({ group }) => group), true)[0];
+  if (!hit) return false;
+  const member = members.find(({ group }) => {
+    let object = hit.object;
+    while (object && object !== group) object = object.parent;
+    return object === group;
+  });
+  if (!member || !crewSpawn(member)) return false;
+  return enterAvatar(undefined, member);
+}
+
+const avatarButton = document.getElementById('btn-avatar');
+avatarButton.onclick = () => {
+  if (isAvatarActive()) exitAvatar();
+  else enterAvatar();
+};
+
 // ---------- controles da interface ----------
-document.getElementById('mode-real').onclick = () => { app.mode = 'real'; applyMode(); };
-document.getElementById('mode-xray').onclick = () => { app.mode = 'xray'; applyMode(); };
+document.getElementById('mode-real').onclick = () => { exitAvatar(); app.mode = 'real'; applyMode(); };
+document.getElementById('mode-xray').onclick = () => { exitAvatar(); app.mode = 'xray'; applyMode(); };
 const flareBtn = document.getElementById('btn-flare');
 flareBtn.onclick = () => {
   app.flareOn = !app.flareOn;
@@ -766,6 +982,7 @@ const OP_MODES = {
 };
 document.querySelectorAll('#op-modes button').forEach((b) => {
   b.onclick = () => {
+    exitAvatar();
     document.querySelectorAll('#op-modes button').forEach((x) => x.classList.toggle('active', x === b));
     app.opMode = b.dataset.op;
     document.getElementById('op-desc').textContent = OP_MODES[b.dataset.op];
@@ -778,7 +995,7 @@ document.querySelectorAll('#op-modes button').forEach((b) => {
 });
 document.getElementById('chk-labels').onchange = (e) => { app.labels = e.target.checked; updateLabels(); };
 document.getElementById('chk-flow').onchange = (e) => { app.flow = e.target.checked; };
-document.getElementById('chk-people').onchange = (e) => { app.life = e.target.checked; applyMode(); };
+document.getElementById('chk-people').onchange = (e) => { exitAvatar(); app.life = e.target.checked; applyMode(); };
 // corte lateral: plano de clipping em z, só no navio (água/céu/rótulos fora)
 function applyCut() {
   const on = document.getElementById('chk-cut').checked;
@@ -790,14 +1007,21 @@ function applyCut() {
     if (o.userData.origMaterial) o.userData.origMaterial.clippingPlanes = on ? [cutPlane] : null;
   });
 }
-document.getElementById('chk-cut').onchange = applyCut;
-canvas.addEventListener('pointerdown', () => document.getElementById('tooltip').classList.add('hidden'));
+document.getElementById('chk-cut').onchange = () => { exitAvatar(); applyCut(); };
+canvas.addEventListener('pointerdown', () => {
+  if (!isAvatarActive()) document.getElementById('tooltip').classList.add('hidden');
+});
 document.getElementById('btn-reset').onclick = () => {
+  exitAvatar();
   const d = innerWidth < innerHeight ? 560 : 340;
   camera.position.set(d * .62, d * .30, d * .74); controls.target.set(0, 26, 0);
 };
-document.getElementById('cut-pos').oninput = applyCut;
+document.getElementById('cut-pos').oninput = () => { exitAvatar(); applyCut(); };
 
+addEventListener('pagehide', () => {
+  exitAvatar();
+  avatarUI.destroy();
+}, { once: true });
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
@@ -857,7 +1081,19 @@ function animate() {
       focusMarker.sprite.material.opacity = Math.min(1, left / 1200);
     }
   }
-  controls.update();
+  if (isAvatarActive()) {
+    avatarMoveVector = avatarUI.getMoveVector();
+    avatarController.update(dt, {
+      moveX: avatarMoveVector.x,
+      moveZ: avatarMoveVector.z,
+      lookDX: avatarLookDX,
+      lookDY: avatarLookDY,
+      fast: avatarMoveVector.fast,
+    });
+    avatarLookDX = 0;
+    avatarLookDY = 0;
+  }
+  if (!isAvatarActive()) controls.update();
   const mooringVisible = app.mode === 'xray' && app.activeSystems.has('mooring');
   if (registry.mooringGroup) registry.mooringGroup.visible = mooringVisible;
   for (const mesh of registry.pickables) if (mesh.userData.system === 'mooring') mesh.visible = mooringVisible;
