@@ -1,0 +1,251 @@
+/* Avatar UI — Fase 1C (issue #25). Coherent with css/style.css tokens. */
+
+.avatar-ui {
+  position: fixed;
+  inset: 0;
+  /* Below topbar (20) / info-panel (16) / systems-panel (15) so panels and
+     the mobile bottom-sheet stay clickable while the avatar UI is visible;
+     the full-screen zones only capture touches over the canvas itself. */
+  z-index: 12;
+  pointer-events: none;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--text, #eaf4ff);
+  --avatar-panel: rgba(6, 22, 38, 0.86);
+  --avatar-line: rgba(110, 190, 255, 0.22);
+  --avatar-accent: #22d3ee;
+  --avatar-muted: #9db9d4;
+  --avatar-radius: 14px;
+}
+
+.avatar-ui.avatar-visible {
+  pointer-events: none; /* only children that need it */
+}
+
+.avatar-ui.avatar-hidden {
+  display: none !important;
+}
+
+/* Full-screen zones for pointer capture (left = move, right = look) */
+.avatar-zone-left,
+.avatar-zone-right {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  touch-action: none;
+  pointer-events: auto;
+}
+
+.avatar-zone-left {
+  left: 0;
+}
+
+.avatar-zone-right {
+  right: 0;
+}
+
+/* Floating joystick */
+.avatar-joystick {
+  position: absolute;
+  width: 112px;
+  height: 112px;
+  margin-left: -56px;
+  margin-top: -56px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+  z-index: 2;
+}
+
+.avatar-joystick.avatar-joystick-active {
+  opacity: 1;
+}
+
+.avatar-joystick-base {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(6, 22, 38, 0.55);
+  border: 2px solid var(--avatar-line);
+  box-shadow: 0 0 18px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(8px);
+}
+
+.avatar-joystick-stick {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 48px;
+  height: 48px;
+  margin-left: -24px;
+  margin-top: -24px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, rgba(34, 211, 238, 0.85), rgba(14, 116, 144, 0.9));
+  border: 2px solid rgba(234, 244, 255, 0.35);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+  transform: translate(0, 0);
+  will-change: transform;
+}
+
+/* Crosshair + single proximity label */
+.avatar-crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  margin-top: -14px;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0.55;
+  transition: opacity 0.15s ease, color 0.15s ease;
+  color: var(--avatar-muted);
+}
+
+.avatar-crosshair.avatar-crosshair-active {
+  opacity: 1;
+  color: var(--avatar-accent);
+}
+
+.avatar-crosshair svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.avatar-crosshair-label {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 22px);
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 3;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(4, 16, 30, 0.78);
+  border: 1px solid var(--avatar-line);
+  color: var(--text, #eaf4ff);
+  max-width: min(240px, 70vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.avatar-crosshair-label.avatar-label-visible {
+  opacity: 1;
+}
+
+/* HUD: zone name (discreet) */
+.avatar-zone-name {
+  position: absolute;
+  left: 50%;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 4;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--avatar-muted);
+  background: var(--avatar-panel);
+  border: 1px solid var(--avatar-line);
+  border-radius: 999px;
+  padding: 6px 14px;
+  backdrop-filter: blur(10px);
+  max-width: min(280px, 80vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.avatar-zone-name.avatar-zone-visible {
+  opacity: 1;
+}
+
+/* Control buttons — below the topbar so they never fight its actions */
+.avatar-controls {
+  position: absolute;
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  top: calc(84px + env(safe-area-inset-top, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 5;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.avatar-btn {
+  font: inherit;
+  color: var(--text, #eaf4ff);
+  background: var(--avatar-panel);
+  border: 1px solid var(--avatar-line);
+  border-radius: 999px;
+  padding: 9px 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  min-height: 40px;
+  min-width: 44px;
+  text-align: center;
+}
+
+.avatar-btn:hover,
+.avatar-btn:focus-visible {
+  border-color: var(--avatar-accent);
+  outline: none;
+}
+
+.avatar-btn.avatar-btn-active {
+  background: linear-gradient(135deg, #0e7490, #155e75);
+  color: #fff;
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.4);
+}
+
+.avatar-btn-exit {
+  border-color: rgba(255, 122, 26, 0.45);
+  color: #ffb27a;
+}
+
+.avatar-btn-exit:hover,
+.avatar-btn-exit:focus-visible {
+  border-color: #ff7a1a;
+}
+
+.avatar-btn-pl {
+  display: none;
+}
+
+.avatar-btn-pl.avatar-pl-supported {
+  display: block;
+}
+
+/* Narrow screens: keep buttons reachable, no horizontal overflow */
+@media (max-width: 420px) {
+  .avatar-controls {
+    right: calc(8px + env(safe-area-inset-right, 0px));
+    top: calc(76px + env(safe-area-inset-top, 0px));
+    gap: 6px;
+  }
+  .avatar-btn {
+    padding: 8px 11px;
+    font-size: 11.5px;
+  }
+  .avatar-zone-name {
+    font-size: 11px;
+    padding: 5px 11px;
+    max-width: min(200px, 56vw);
+  }
+}
