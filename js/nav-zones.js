@@ -13,8 +13,8 @@ export const NAV_ZONES = Object.freeze([
   { id: 'starboard-side', name: 'Convés Principal', y: DECK_Y, minX: -108, maxX: 60, minZ: 15.2, maxZ: 20.0 },
 ].map((zone) => Object.freeze(zone)));
 
-// Obstáculos AABB/círculo: projeção conservadora no plano XZ.
-// As margens incluem volume de equipamento e folga operacional, não só a malha.
+// Obstáculos AABB/círculo: projeções dos footprints no plano XZ.
+// O clearance do avatar é aplicado separadamente por isWalkable().
 export const NAV_OBSTACLES = Object.freeze([
   // Derrick e abertura do moonpool: envelope estrutural no nível do convés.
   { id: 'derrick-moonpool', minX: -5.5, maxX: 21.5, minZ: -14.5, maxZ: 14.5 },
@@ -95,8 +95,8 @@ export const NAV_OBSTACLES = Object.freeze([
 
 export const NAV_CONNECTORS = Object.freeze([]);
 export const NAV_SPAWNS = Object.freeze([
-  // Spawns fora de equipamento: (30,-10) cairia dentro do pipe deck e
-  // (-78,-2) na borda do skid de cimento; recuados para convés livre.
+  // Spawns em piso livre. O ponto de popa fica no setor aft, após o gargalo
+  // físico formado pelos racks, skids e tanques; não é colocado sobre cargas.
   { id: 'spawn-mid-port', name: 'Convés Principal', x: 25, y: DECK_Y, z: -10, yaw: 0, zoneId: 'forward-deck' },
   { id: 'spawn-mid-starboard', name: 'Convés Principal', x: 30, y: DECK_Y, z: 10, yaw: 0, zoneId: 'forward-deck' },
   { id: 'spawn-aft-port', name: 'Convés Principal', x: -43, y: DECK_Y, z: 0.5, yaw: 0, zoneId: 'aft-deck' },
