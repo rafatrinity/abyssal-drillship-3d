@@ -224,3 +224,39 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   builders/catalog/ship sem cache-bust — URLs diferentes duplicam a
   instância do módulo (registry dividido). Agora todos os imports
   relativos carregam a mesma query de versão.
+
+### v3.1–v4.0.1 (2026-12-16, ciclos + auditoria visual do Rafael)
+- v3.2 subestrutura da torre aberta · v3.3 manifold skid aberto + ROV com
+  frame · v3.4 helideck refeito (H, rede, treliça, escada, DIFFS) ·
+  v3.5 baleeiras com casco afilado · v3.6 helideck fora da superestrutura
+  (cantilever) · v3.7 corte lateral do casco com slider · v3.8 janelas
+  acesas à noite + vidro físico, pixelRatio 1.5, ghost sem depthWrite ·
+  v3.9 defensas PSV-costado e cabeços (auditoria ChatGPT) · v4.0 windwall
+  bottle-neck na torre (pesquisa Gemini modo Tarefa) · v4.0.1 mapa
+  emissivo só das janelas acesas.
+
+### v4.1.0 iluminação noturna do helideck CAP 437 (2026-12-16, ciclo automático)
+- Roadmap #2 concluído: perímetro verde de 16 esferas soltas (espaçamento
+  ~5,4 m, fora da norma) → 32 luzes em `InstancedMesh` ao longo das
+  arestas do octógono (~2,4 m ≤ 3 m, perfil baixo); TD/PM amarelo
+  iluminado (16 segmentos embutidos) e H verde iluminado, obrigatórios
+  para voo noturno offshore desde 2018; 2 status lights vermelhas no
+  bordo interno, apagadas em operação normal (piscam 120/min só em
+  emergência). Emissivo sobe à noite via `registry.heliLampMats`
+  (sem PointLight novo, sem bloom — custo mobile). Peça
+  `helideck-markings` renomeada p/ "Iluminação do helideck (CAP 437)"
+  com classificação DOCUMENTADO/HIPÓTESE.
+- Gemini Hydrogen 503; 3.8 Flash pesquisou (`docs/research/
+  gemini-helideck-cap437.md`) e o Muse conferiu em fontes CAP 437:
+  aceitos perímetro ≤3 m, TD/PM amarelo/H verde, status 120/min e
+  floodlight secundário (ofusca); contestada a altura ≤25 cm do Gemini
+  (fonte CAP 437: ≤15 cm) e o PointLight central sugerido (emissivo
+  basta, como no resto do modo noite).
+  - Revisão do diff pelo Gemini 3.5 Flash (`docs/research/
+    gemini-review-helideck-v41.md`; 3.8 Flash timeout, Flash-Lite 503):
+    aceitos z-fighting da travessa do H (encurtada p/ 1,78 m),
+    boundingSphere/Box dos InstancedMesh (picking/foco) e status light
+    mais baixa (1,27 m → 0,81 m); Muse ainda achou as faixas do H
+    embutidas dentro do H pintado (topo abaixo da tinta) e as elevou.
+    Contestado o "memory leak" do registry: builder roda uma vez, mesmo
+    padrão de deckLampMats/navLampMats.

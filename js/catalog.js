@@ -21,6 +21,7 @@ export const registry = {
   deckLampMats: [],      // materiais emissivos dos floodlights (modo noite)
   deckLampPos: [],       // posições dos floodlights p/ PointLights no main
   navLampMats: [],       // materiais das luzes de navegação (brilho noturno)
+  heliLampMats: [],      // materiais emissivos da iluminação do helideck (CAP 437)
   glowSprites: [],       // halos aditivos visíveis à noite (bloom barato)
 };
 
