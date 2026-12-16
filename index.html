@@ -24,7 +24,7 @@
     <div class="brand-mark">⚓</div>
     <div>
       <h1>NS ABISSAL</h1>
-      <p>Navio sonda de perfuração ultraprofunda · gêmeo visual interativo</p>
+      <p>Navio sonda ultraprofundo · <span id="version">v0.8</span> · gêmeo visual interativo</p>
     </div>
   </div>
   <div class="top-actions">
@@ -52,6 +52,15 @@
     <label class="check"><input type="checkbox" id="chk-labels" checked> Rótulos das peças</label>
     <label class="check"><input type="checkbox" id="chk-flow" checked> Fluxo animado</label>
     <label class="check"><input type="checkbox" id="chk-people" checked> Tripulação e vida marinha</label>
+    <div class="op-mode">
+      <span>Modo operacional</span>
+      <div class="segmented small" id="op-modes">
+        <button data-op="drilling">Perfuração</button>
+        <button data-op="testing" class="active">Teste de poço</button>
+        <button data-op="eds">EDS</button>
+      </div>
+      <p id="op-desc" class="hint">Well test ativo: poço produzindo para o separador e queimando no boom a sotavento.</p>
+    </div>
   </div>
   </div>
 </aside>

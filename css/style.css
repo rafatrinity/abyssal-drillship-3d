@@ -116,3 +116,6 @@ input[type=range]{width:100%;accent-color:var(--flare)}
   #info-panel{bottom:66px;max-height:40vh;padding:14px}
   #info-title{font-size:16px}
 }
+
+.op-mode{margin-top:10px;display:grid;gap:6px}
+.op-mode>span{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}

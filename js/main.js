@@ -279,6 +279,22 @@ function setSystemsCollapsed(collapsed) {
 }
 systemsToggle.onclick = () => setSystemsCollapsed(!systemsPanel.classList.contains('collapsed'));
 if (innerWidth <= 820) setSystemsCollapsed(true);   // no celular começa recolhido
+const OP_MODES = {
+  drilling: 'Perfuração ativa: lama circulando, top drive girando, flare só nos pilotos.',
+  testing: 'Well test ativo: poço produzindo para o separador e queimando no boom a sotavento.',
+  eds: 'EDS — desconexão de emergência: gavetas cisalhantes fecham o poço e o LMRP se desconecta do BOP.',
+};
+document.querySelectorAll('#op-modes button').forEach((b) => {
+  b.onclick = () => {
+    document.querySelectorAll('#op-modes button').forEach((x) => x.classList.toggle('active', x === b));
+    document.getElementById('op-desc').textContent = OP_MODES[b.dataset.op];
+    const wantFlare = b.dataset.op === 'testing';
+    if (wantFlare !== app.flareOn) document.getElementById('btn-flare').click();
+    if (b.dataset.op === 'eds') flyTo([70, -120, 90], [8, -160, 0]);
+    if (b.dataset.op === 'drilling') flyTo([120, 70, 150], [8, 30, 0]);
+    if (b.dataset.op === 'testing') flyTo([-90, 55, 120], [-25, 24, 10]);
+  };
+});
 document.getElementById('chk-labels').onchange = (e) => { app.labels = e.target.checked; updateLabels(); };
 document.getElementById('chk-flow').onchange = (e) => { app.flow = e.target.checked; };
 document.getElementById('chk-people').onchange = (e) => { app.life = e.target.checked; applyMode(); };
