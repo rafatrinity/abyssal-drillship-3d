@@ -119,3 +119,5 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   - v2.0.2: cache-bust estendido a todos os imports relativos (o rótulo
     novo não aparecia porque drilling.js vinha do cache do navegador;
     query uniforme para não duplicar instâncias de módulo/registry).
+  - v2.0.3: sequência do EDS em tempo real (dt global limitado a 0,05
+    atrasava a animação em fps baixo e o rótulo não chegava a aparecer).

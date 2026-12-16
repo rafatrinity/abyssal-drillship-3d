@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { registry } from './catalog.js?v=2.0.2';
+import { registry } from './catalog.js?v=2.0.3';
 
 // ---------- materiais base (PBR) ----------
 export const M = {
