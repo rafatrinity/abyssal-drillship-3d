@@ -291,7 +291,7 @@ document.querySelectorAll('#op-modes button').forEach((b) => {
     const wantFlare = b.dataset.op === 'testing';
     if (wantFlare !== app.flareOn) document.getElementById('btn-flare').click();
     if (b.dataset.op === 'eds') flyTo([70, -120, 90], [8, -160, 0]);
-    if (b.dataset.op === 'drilling') flyTo([120, 70, 150], [8, 30, 0]);
+    if (b.dataset.op === 'drilling') flyTo([190, 95, 230], [8, 25, 0]);
     if (b.dataset.op === 'testing') flyTo([-90, 55, 120], [-25, 24, 10]);
   };
 });
@@ -347,6 +347,11 @@ function animate() {
     if (flight.t >= 1) flight = null;
   }
   controls.update();
+  if (app.mode === 'real') {
+    const under = camera.position.y < 2;
+    scene.fog = new THREE.Fog(under ? 0x06283d : 0x9fc6dd, under ? 60 : 700, under ? 520 : 2600);
+    scene.background = under ? new THREE.Color(0x06283d) : null;
+  }
   renderer.render(scene, camera);
 }
 
