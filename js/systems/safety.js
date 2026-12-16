@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label } from '../builders.js?v=3.5.1';
-import { registerPart, registry } from '../catalog.js?v=3.5.1';
-import { DECK_Y } from '../ship.js?v=3.5.1';
+import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label } from '../builders.js?v=3.6.0';
+import { registerPart, registry } from '../catalog.js?v=3.6.0';
+import { DECK_Y } from '../ship.js?v=3.6.0';
 
 // =====================================================================
 // SEGURANÇA — firewater, deluge, detecção, ESD e abandono

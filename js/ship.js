@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=3.5.1';
-import { registerPart, registry } from './catalog.js?v=3.5.1';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=3.6.0';
+import { registerPart, registry } from './catalog.js?v=3.6.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 10000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -112,7 +112,7 @@ export function buildShip(scene) {
   }
 
   // ---------- superestrutura / acomodações (proa) ----------
-  const accom = new THREE.Group();
+  const accom = new THREE.Group(); accom.position.x = -10;
   const winMat = new THREE.MeshStandardMaterial({ map: windowTexture(22, 6), roughness: .55, metalness: .1 });
   accom.add(prism(chamfer(34,36,5), 21, winMat, 88, DECK_Y, 0));
   accom.add(prism(chamfer(36,38,5.5), 1.2, M.steelDark, 88, DECK_Y + 21, 0));
@@ -146,7 +146,7 @@ export function buildShip(scene) {
   });
 
   // helideck: octógono com rede, treliça, H correto e DIFFS
-  const heli = new THREE.Group();
+  const heli = new THREE.Group(); heli.position.x = 6;
   const heliMat = new THREE.MeshStandardMaterial({ color: 0x1e6b3c, roughness: .92, metalness: .08,
     map: plateTexture({ seed: 91, plates: 6, contrast: .18, seam: .5, streaks: 8 }) });
   const heliDeck = cyl(13, 12.4, 1.1, heliMat, 104, DECK_Y + 15.5, 0, 8); heliDeck.rotation.y = Math.PI/8; heli.add(heliDeck);
@@ -493,7 +493,7 @@ export function buildShip(scene) {
   });
 
   // helicóptero no helideck
-  const heli2 = new THREE.Group(); heli2.position.set(104, DECK_Y + 17.6, 0); heli2.rotation.y = -.5;
+  const heli2 = new THREE.Group(); heli2.position.set(110, DECK_Y + 17.6, 0); heli2.rotation.y = -.5;
   const heliBody = sphere(2.6, M.white, 0, 1.6, 0); heliBody.scale.set(2.1, 1, 1); heli2.add(heliBody);
   heli2.add(box(3.4, 1.7, 4.4, M.glass, 3.4, 1.9, 0));
   heli2.add(pipeBetween([-4.6, 2.2, 0], [-11.5, 3.1, 0], .55, M.white));

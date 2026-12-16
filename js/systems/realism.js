@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere } from '../builders.js?v=3.5.1';
-import { registerPart, registry } from '../catalog.js?v=3.5.1';
-import { DECK_Y } from '../ship.js?v=3.5.1';
+import { M, box, cyl, sphere } from '../builders.js?v=3.6.0';
+import { registerPart, registry } from '../catalog.js?v=3.6.0';
+import { DECK_Y } from '../ship.js?v=3.6.0';
 
 // REALISMO FASE 2 — marcações reais de convés/helideck, faixa de flutuação, espuma
 export function buildRealism(scene) {
@@ -33,7 +33,7 @@ export function buildRealism(scene) {
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2;
     const lamp = sphere(.22, new THREE.MeshStandardMaterial({ color: 0x1d5c2e, emissive: 0x2eff7a, emissiveIntensity: .7 }),
-      104 + Math.cos(a) * 12.3, heliY + .15, Math.sin(a) * 12.3, 10);
+      110 + Math.cos(a) * 12.3, heliY + .15, Math.sin(a) * 12.3, 10);
     tdpc.add(lamp);
   }
   registerPart(tdpc, { id: 'helideck-markings', system: 'safety', name: 'Marcações do helideck (CAP 437)',
