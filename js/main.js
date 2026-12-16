@@ -6,6 +6,7 @@ import { SYSTEMS, registry, partMeta } from './catalog.js';
 import { buildShip } from './ship.js';
 import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js';
 import { buildDrilling } from './systems/drilling.js';
+import { buildPowerDp } from './systems/power-dp.js';
 
 const app = {
   mode: 'real',                       // 'real' | 'xray'
@@ -77,6 +78,7 @@ grid.position.y = -34; grid.visible = false; scene.add(grid);
 const ship = buildShip(scene);
 const flare = buildFlare(scene);
 const drilling = buildDrilling(scene);
+const powerDp = buildPowerDp(scene);
 
 // partículas de fluxo (esferas brilhantes correndo pelas tubulações)
 const flowParticles = [];
@@ -290,7 +292,7 @@ function animate() {
   ship.position.y = Math.sin(t * .5) * .35 * sway;
   ship.rotation.z = Math.sin(t * .34) * .0045 * sway;
   ship.rotation.x = Math.sin(t * .27 + 1) * .0035 * sway;
-  for (const grp of [flare, drilling]) {
+  for (const grp of [flare, drilling, powerDp]) {
     grp.position.y = ship.position.y;
     grp.rotation.z = ship.rotation.z;
     grp.rotation.x = ship.rotation.x;
