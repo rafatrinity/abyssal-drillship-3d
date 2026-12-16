@@ -19,7 +19,7 @@ import { buildCuttings } from './systems/cuttings.js?v=5.3.1';
 import { buildRealism } from './systems/realism.js?v=5.3.1';
 import { buildMgsDual } from './systems/mgs-dual.js?v=5.3.1';
 import { buildInterior } from './systems/interior.js?v=5.3.1';
-import { finalizeRenderBatches } from './builders.js?v=5.3.1';
+import { finalizeRenderBatches, initRustTextures } from './builders.js?v=5.3.1';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js?v=5.3.1';
 
 const app = {
@@ -41,6 +41,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = .62;
 renderer.localClippingEnabled = true;
+initRustTextures(renderer);   // issue #14: KTX2 opt-in (?textures=ktx2), fallback JPG por mapa
 const cutPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
 
 const scene = new THREE.Scene();
