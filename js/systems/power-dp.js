@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, label } from '../builders.js?v=5.3.1';
+import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label } from '../builders.js?v=5.3.1';
 import { registerPart, registry } from '../catalog.js?v=5.3.1';
 import { DECK_Y } from '../ship.js?v=5.3.1';
 
@@ -71,6 +71,282 @@ export function buildPowerDp(scene) {
     dimensions: '11 kV · bandejas ao longo do casco',
     standard: 'IEC 60092 · ABS/DNV',
   });
+
+  // ---------- auxiliares de Energia (issue #5) ----------
+  // Arranjo HIPÓTESE DE PROJETO, escolhido para não colidir com o que já
+  // existe: geradores x=38..72/z=±10,5, quadros x=55/z=±16,5, VFDs
+  // x=20/z=±14, tanques internos e lastro nos níveis inferiores.
+  // Emergência fica no convés principal (x≈50, z≈13,8, a ré das
+  // acomodações); combustível e caldeira ocupam o convés interno y=10 na
+  // linha de centro, acima dos geradores; ventilação corre em dutos
+  // laterais y≈16, acima dos quadros. Capacidades/autonomias NÃO são
+  // afirmadas: dependem de lista de cargas e balanço térmico (pendente).
+  const addFlow = (points, speed = .8) => {
+    const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', .06);
+    registry.flowPaths.push({ curve, system: 'power', speed });
+  };
+  const cylX = (group, r, len, mat, x, y, z, seg = 20) => {
+    const m = cyl(r, r, len, mat, x, y, z, seg); m.rotation.z = Math.PI / 2; group.add(m); return m;
+  };
+  const cylZ = (group, r, len, mat, x, y, z, seg = 20) => {
+    const m = cyl(r, r, len, mat, x, y, z, seg); m.rotation.x = Math.PI / 2; group.add(m); return m;
+  };
+
+  // gerador de emergência em abrigo ventilado sobre o convés principal
+  const emergency = new THREE.Group();
+  emergency.add(box(10.6, .45, 5.9, M.steelDark, 50, Y + .22, 13.8));              // skid/base
+  for (const px of [45.1, 54.9]) for (const pz of [11.1, 16.5])
+    emergency.add(box(.32, 5, .32, M.steelDark, px, Y + 2.7, pz));                 // montantes
+  emergency.add(box(10.9, .35, 6.2, M.white, 50, Y + 5.35, 13.8));                 // cobertura
+  for (const pz of [11.05, 16.55]) for (let i = 0; i < 5; i++) {                  // venezianas laterais
+    const slat = box(9.4, .16, .1, M.steel, 50, Y + 1.15 + i * .82, pz);
+    slat.rotation.x = pz > 13.8 ? .55 : -.55; emergency.add(slat);
+  }
+  emergency.add(box(.18, 3.4, 5.2, M.steelDark, 55.05, Y + 2.15, 13.8));           // painel de vante do abrigo
+  emergency.add(box(5.8, 2.5, 2.7, M.orange, 48.7, Y + 1.85, 13.8));               // motor diesel de emergência
+  for (let k = 0; k < 4; k++) emergency.add(box(.24, 2.15, 2.82, M.steelDark, 46.8 + k * 1.25, Y + 1.85, 13.8));
+  cylX(emergency, 1.22, 2.6, M.steelDark, 52.7, Y + 1.95, 13.8, 18);               // alternador
+  emergency.add(box(.75, 3.3, 4.3, M.steelDark, 45.55, Y + 2.15, 13.8));           // radiador
+  cylX(emergency, 1.28, .2, M.rubber, 45.05, Y + 2.15, 13.8, 24);                  // ventilador do radiador
+  cylX(emergency, .48, 1.7, M.steel, 48.2, Y + 3.55, 12.55, 14);                   // filtro de ar
+  cylX(emergency, .48, 1.7, M.steel, 48.2, Y + 3.55, 15.05, 14);
+  emergency.add(cyl(.78, .78, 2.7, M.pipeYellow, 54.15, Y + 1.8, 11.75, 18));      // tanque diário local
+  emergency.add(tubePath([[54.15, Y + 1.15, 11.75], [52.2, Y + .85, 12.3], [50.2, Y + 1.45, 12.75]], .11, M.pipeYellow, 24));
+  const emergencyFuelValve = valve(.2, M.pipeYellow); emergencyFuelValve.position.set(54.15, Y + 1.05, 11.75); emergency.add(emergencyFuelValve);
+  emergency.add(box(1.7, 1.25, 1.15, M.blue, 54.1, Y + 1.05, 15.85));              // baterias de partida
+  emergency.add(tubePath([[47.2, Y + 3.15, 14.7], [46.2, Y + 4.4, 15.9], [46.2, Y + 5.6, 16.1]], .3, M.steelDark, 24));
+  emergency.add(cyl(.56, .56, 2.3, M.steelDark, 46.2, Y + 6.75, 16.1, 16));        // silenciador
+  emergency.add(cyl(.3, .3, 2.1, M.steelDark, 46.2, Y + 8.85, 16.1, 12));          // chaminé própria
+  emergency.add(cyl(.06, .68, .75, M.steelDark, 46.2, Y + 10.25, 16.1, 16));       // chapéu de chuva
+  add(emergency, {
+    id: 'emergency-generator', system: 'power', name: 'Gerador de emergência',
+    brief: 'Fonte de emergência independente, em abrigo ventilado no convés principal, com tanque diário, baterias de partida e exaustão própria.',
+    detail: '<p>Se a geração principal cair, este conjunto parte automaticamente e alimenta cargas essenciais (iluminação de emergência, comunicações, bombas e controles definidos na lista de cargas), sem depender das praças principais.</p><p><b>REFERÊNCIA TÍPICA:</b> fonte de emergência separada da praça principal, com partida automática, tanque local e exaustão independente. <b>HIPÓTESE DE PROJETO:</b> posição no convés de boreste a ré das acomodações e envelope do abrigo. <b>PENDENTE DE VALIDAÇÃO:</b> potência, autonomia do tanque e tempo de partida — dependem da lista de cargas essenciais do NS Abissal.</p>',
+    material: 'Motor diesel, alternador síncrono, abrigo de aço com venezianas, silenciador de exaustão',
+    dimensions: 'Abrigo ~10,9 × 6,2 × 5,5 m (hipótese) · potência pendente de validação',
+    standard: 'IMO MODU Code · SOLAS II-1 (fonte de emergência, referência) · ABS/DNV Electrical',
+  });
+  g.add(label('Gerador de emergência', [50, Y + 9.2, 13.8], '#7cfc00', .82));
+
+  // quadro de emergência, transferência automática e UPS/baterias
+  const emergencyBoard = new THREE.Group();
+  emergencyBoard.add(box(2.4, 3.6, 4.8, M.steelDark, 57.2, Y + 1.8, 13.2));        // quadro de emergência
+  for (let i = 0; i < 3; i++)
+    emergencyBoard.add(box(.68, 3.15, .16, i === 1 ? M.yellow : M.blue, 56.48 + i * .72, Y + 1.8, 15.68));
+  const lampMat = new THREE.MeshStandardMaterial({ color: 0x123d16, emissive: 0x22cc55, emissiveIntensity: 1.4 });
+  for (let i = 0; i < 4; i++) emergencyBoard.add(sphere(.13, lampMat, 56.55 + i * .44, Y + 3.05, 15.82));
+  emergencyBoard.add(box(1.5, .85, .35, M.rubber, 57.2, Y + 2.25, 15.78));         // chave de transferência
+  emergencyBoard.add(box(2.2, 2.55, 2.1, M.blue, 57.2, Y + 1.28, 9.55));           // UPS/banco de baterias
+  for (let i = 0; i < 3; i++) emergencyBoard.add(box(1.85, .18, .08, M.steelDark, 57.2, Y + .75 + i * .62, 10.63));
+  emergencyBoard.add(tubePath([[54, Y + 2.1, 13.8], [55.2, Y + 2.1, 13.8], [56.1, Y + 2.3, 13.4], [56.05, Y + 1.9, 13.2]], .17, M.rubber, 24)); // alternador -> quadro
+  emergencyBoard.add(tubePath([[57.2, Y + .45, 14.7], [56.2, 14, 15.2], [55, 7, 15]], .16, M.rubber, 32)); // alimentação normal do quadro principal
+  emergencyBoard.add(tubePath([[57.2, Y + 1.8, 12.2], [57.2, Y + 1.55, 11.35], [57.2, Y + 1.35, 10.6]], .13, M.rubber, 20)); // quadro -> UPS/baterias
+  emergencyBoard.add(tubePath([[57.6, Y + 3.25, 12], [63, Y + 3.45, 11.6], [68, Y + 2.2, 8.5]], .15, M.rubber, 32)); // cargas essenciais/acomodações
+  add(emergencyBoard, {
+    id: 'emergency-switchboard', system: 'power', name: 'Quadro de emergência e transferência',
+    brief: 'Quadro que recebe o gerador de emergência, transfere as cargas essenciais e mantém UPS/baterias para controles e comunicações.',
+    detail: '<p>Em operação normal o barramento essencial é alimentado pela geração principal. Na perda de tensão, a transferência isola a falha, o gerador de emergência assume as cargas essenciais e o UPS cobre o intervalo sem piscar controles, DP de emergência e comunicações.</p><p><b>REFERÊNCIA TÍPICA:</b> transferência automática e alimentação ininterrupta das cargas críticas. <b>HIPÓTESE DE PROJETO:</b> posição ao lado do abrigo e rota de cabos até o quadro principal de boreste. <b>PENDENTE DE VALIDAÇÃO:</b> tensão do barramento essencial, seletividade e autonomia do UPS.</p>',
+    material: 'Quadro metálico, chave de transferência motorizada, UPS e baterias seladas',
+    dimensions: 'Quadro ~2,4 × 4,8 × 3,6 m · UPS ~2,2 × 2,1 × 2,6 m (hipótese)',
+    standard: 'IMO MODU Code · IEC 60092 · IEC 61439 (referência)',
+  });
+
+  // tratamento de combustível: purificadores/centrífugas, bombas e filtros
+  const fuelTreatment = new THREE.Group();
+  fuelTreatment.add(box(17.5, .18, 11.2, M.steelDark, 64.5, 10.12, 0));            // bandeja de contenção
+  for (const s of [-1, 1]) {
+    const z = s * 3.6;
+    fuelTreatment.add(box(3.2, .35, 3.1, M.steelDark, 70.5, 10.35, z));             // skid do purificador
+    fuelTreatment.add(cyl(.38, .98, 1.05, M.steelDark, 70.5, 11.05, z, 20));        // cone de descarga
+    fuelTreatment.add(cyl(.98, .98, 1.55, M.steel, 70.5, 12.35, z, 22));           // tambor centrífugo
+    fuelTreatment.add(cyl(.58, .58, 1.35, M.blue, 70.5, 13.8, z, 16));             // motor do purificador
+    const heater = cyl(.56, .56, 2.7, M.steel, 68, 11.85, s * 1.65, 18);           // aquecedor/filtro
+    fuelTreatment.add(heater);
+    fuelTreatment.add(cyl(.68, .68, .28, M.steelDark, 68, 13.32, s * 1.65, 18));
+    const pumpSkid = new THREE.Group(); pumpSkid.position.set(55.8, 10.25, s * 3.35);
+    pumpSkid.add(box(3.4, .32, 1.9, M.steelDark, 0, .16, 0));
+    cylZ(pumpSkid, .62, .75, M.blue, -.75, .95, 0, 18);                            // bomba de transferência
+    cylX(pumpSkid, .55, 1.65, M.steelDark, .75, .95, 0, 16);                       // motor elétrico
+    fuelTreatment.add(pumpSkid);
+    // Circuito completo, sem atalhos: riser do tanque interno -> sucção da
+    // bomba (face externa) -> descarga (face interna) -> aquecedor/filtro
+    // -> purificador -> tanque de serviço. A borra sai pela base do tambor.
+    fuelTreatment.add(tubePath([[64, 11.2, 0], [61.5, 11.15, s * 1.5], [58.2, 11.15, s * 4.25], [55.05, 11.2, s * 4.25], [55.05, 11.2, s * 3.78]], .16, M.pipeYellow, 36)); // sucção da bomba
+    fuelTreatment.add(tubePath([[55.05, 11.2, s * 2.92], [57, 11.35, s * 2.65], [64, 11.55, s * 2.15], [67.35, 11.65, s * 1.8], [68, 11.85, s * 1.65]], .14, M.pipeYellow, 36)); // descarga -> aquecedor/filtro
+    fuelTreatment.add(tubePath([[68, 13.05, s * 1.65], [69.2, 12.8, s * 2.6], [69.85, 12.45, s * 3.35]], .14, M.pipeYellow, 24)); // aquecedor/filtro -> purificador
+    fuelTreatment.add(tubePath([[70.5, 13.15, z], [67.8, 13.9, s * 4.35], [64.6, 14.25, s * 4.4]], .15, M.pipeYellow, 28)); // diesel limpo p/ serviço
+    fuelTreatment.add(tubePath([[70.5, 10.65, z], [71.8, 10.65, s * 1.5], [73, 10.8, s * .7]], .13, M.pipeRed, 24)); // borra p/ tanque de resíduos
+    const v = valve(.24, M.pipeYellow); v.position.set(64, 11.75, s * 2.15); fuelTreatment.add(v);
+  }
+  cylZ(fuelTreatment, 1.08, 5.2, M.steelDark, 73, 11.25, 0, 20);                    // tanque de borra/resíduos
+  fuelTreatment.add(box(1.5, .9, 4.4, M.steelDark, 73, 10.45, 0));
+  add(fuelTreatment, {
+    id: 'fuel-treatment', system: 'power', name: 'Purificadores e bombas de combustível',
+    brief: 'Dois purificadores centrífugos, aquecedores/filtros e bombas de transferência preparam o diesel antes dos tanques de serviço.',
+    detail: '<p>O diesel sobe pelo riser do tanque interno em x=64, é aspirado pelas bombas de transferência, passa pelos aquecedores/filtros aquecidos a vapor e só então entra nos purificadores centrífugos, que removem água e sólidos antes dos tanques de serviço; a borra vai para um tanque de resíduos. Tudo fica sobre bandeja de contenção para vazamentos.</p><p><b>REFERÊNCIA TÍPICA:</b> purificação centrífuga e transferência redundante em praça de combustível. <b>HIPÓTESE DE PROJETO:</b> skid no convés interno y=10, x≈56–73, com circuito riser → bomba → aquecedor/filtro → purificador → serviço desenhado e animado. <b>PENDENTE DE VALIDAÇÃO:</b> vazão, qualidade do combustível e capacidade de borra.</p>',
+    material: 'Centrífugas de aço inoxidável, bombas centrífugas/de engrenagem, filtros e aquecedores',
+    dimensions: '2 purificadores ~Ø2,0 × 4,2 m · 2 skids de bomba ~3,4 × 1,9 m (hipótese)',
+    standard: 'ISO 8217 (qualidade do combustível, referência) · MARPOL Anexo I · ABS/DNV Machinery',
+  });
+
+  // tanques de serviço/diário + coletores de alimentação e retorno
+  const fuelService = new THREE.Group();
+  for (const s of [-1, 1]) {
+    const z = s * 4.4;
+    cylX(fuelService, 1.65, 9, M.pipeYellow, 62.5, 12.45, z, 26);                   // tanque de serviço/diário
+    for (const px of [59.3, 65.7]) fuelService.add(box(1.1, 1.55, 2.7, M.steelDark, px, 10.75, z)); // selas
+    // Respiro roteado para área aberta a ré das acomodações (x=61..95):
+    // sobe do tanque, corre para ré em y=17,6, aproxima-se da linha de
+    // centro (z=±2, fora do pipe deck z=-6..-2,4 e do abrigo do gerador
+    // de emergência z=11..16,7), atravessa o convés em x=58,5 e termina
+    // em pescoço de ganso com corta-chamas acima de y=20,5.
+    fuelService.add(tubePath([[66.9, 13.9, z], [66.9, 17.6, z], [58.5, 17.6, z], [58.5, 17.6, s * 2], [58.5, 21.35, s * 2]], .16, M.pipe, 40));
+    fuelService.add(tubePath([[58.5, 21.35, s * 2], [58.5, 21.85, s * 1.65], [58.5, 21.5, s * 1.25], [58.5, 20.95, s * 1.25]], .16, M.pipe, 24)); // pescoço de ganso
+    fuelService.add(cyl(.34, .34, .5, M.steelDark, 58.5, 20.8, s * 1.25, 14));      // corta-chamas
+    fuelService.add(cyl(.3, .3, .35, M.steelDark, 58.5, Y + .15, s * 2, 12));        // flange de penetração do convés
+    fuelService.add(pipeBetween([58.35, 11.15, z + s * 1.35], [58.35, 13.75, z + s * 1.35], .09, M.pipe, 8)); // visor de nível
+    fuelService.add(tubePath([[60, 10.95, z], [60, 9.25, s * 2.1], [60, 8.45, 0]], .17, M.pipeYellow, 28)); // saída p/ coletor
+    fuelService.add(tubePath([[65, 13.9, z], [65, 10.4, s * 1.2], [65, 8.1, .75]], .12, M.pipe, 28));       // retorno/excesso
+    const v = valve(.26, M.pipeYellow); v.position.set(60, 9.65, s * 2.55); fuelService.add(v);
+  }
+  fuelService.add(pipeBetween([34, 8.45, 0], [74, 8.45, 0], .21, M.pipeYellow, 12)); // coletor de alimentação
+  // Coletor de retorno em y=8,1: abaixo das vigas do convés interno
+  // (y=8,65..9,75) e afastado do coletor de suprimento (y=8,45/z=0).
+  fuelService.add(pipeBetween([34, 8.1, .75], [74, 8.1, .75], .13, M.pipe, 10));     // coletor de retorno
+  for (const [x, z] of genPos) {
+    fuelService.add(tubePath([[x, 8.45, 0], [x, 7.15, z * .58], [x - 1.2, 4.9, z]], .13, M.pipeYellow, 28)); // suprimento
+    fuelService.add(tubePath([[x + .8, 4.9, z], [x + .8, 7, z * .58], [x + .8, 8.1, .75]], .11, M.pipe, 28)); // retorno do gerador
+    const v = valve(.2, M.pipeYellow); v.position.set(x, 7.35, z * .5); fuelService.add(v);
+    const vr = valve(.18, M.pipe); vr.position.set(x + .8, 7.2, z * .5); fuelService.add(vr);
+  }
+  add(fuelService, {
+    id: 'fuel-service-tanks', system: 'power', name: 'Tanques de serviço e alimentação dos geradores',
+    brief: 'Dois tanques de serviço/diário elevados alimentam, por coletores de ida e retorno, os seis geradores principais.',
+    detail: '<p>Depois de purificado, o diesel fica nos tanques de serviço e desce por gravidade/pressão para o coletor central; cada gerador tem ramal de suprimento e de retorno com válvulas de isolamento, e o excesso volta pelo coletor de retorno em y=8,1 (sob as vigas do convés interno) até os tanques. Os respiros correm para ré e saem no convés aberto em x=58,5, z=±2, com pescoço de ganso e corta-chamas, longe das acomodações e do abrigo do gerador de emergência.</p><p><b>REFERÊNCIA TÍPICA:</b> tanque de serviço/diário elevado com coletores de alimentação/retorno e respiro para área aberta com corta-chamas. <b>HIPÓTESE DE PROJETO:</b> tanques horizontais em x≈58–67, z=±4,4, y≈12,45, coletor de suprimento em y=8,45 e retorno em y=8,1. <b>PENDENTE DE VALIDAÇÃO:</b> volume útil, autonomia e consumo dos geradores.</p>',
+    material: 'Aço carbono revestido, tubulação de aço, válvulas de isolamento e visores de nível',
+    dimensions: '2 tanques horizontais ~9,0 × Ø3,3 m · coletor x=34–74 m (hipótese)',
+    standard: 'SOLAS II-2 (arranjos de combustível, referência) · MARPOL Anexo I · ABS/DNV Machinery',
+  });
+  g.add(label('Combustível tratado', [63, 17.6, 0], '#7cfc00', .82));
+
+  // caldeira auxiliar + economizador e rede térmica
+  const boiler = new THREE.Group();
+  cylX(boiler, 2.05, 8.5, M.steel, 37, 13.1, 0, 28);                                // corpo da caldeira
+  for (const px of [34.2, 39.8]) boiler.add(box(1.15, 1.55, 3.1, M.steelDark, px, 10.8, 0)); // selas
+  cylX(boiler, 1.05, 1.25, M.pipeRed, 32.25, 13.1, 0, 20);                          // queimador frontal
+  boiler.add(box(1.7, 1.15, 1.5, M.blue, 31.15, 11.15, 2.55));                      // skid de combustível do queimador
+  boiler.add(tubePath([[34, 8.45, 0], [32.6, 9.4, 1.2], [31.5, 10.7, 2.2], [31.15, 11.15, 2.55]], .12, M.pipeYellow, 24)); // coletor -> skid do queimador
+  boiler.add(tubePath([[31.8, 11.7, 2.1], [32.15, 12.55, .8], [32.25, 13.1, 0]], .12, M.pipeYellow, 20)); // skid -> queimador
+  boiler.add(box(2.45, 2.25, 2.45, M.steelDark, 34.5, 16.65, 0));                   // economizador de gases
+  boiler.add(cyl(.55, .55, 10.6, M.steelDark, 34.5, 22.35, 0, 16));                 // chaminé da caldeira
+  boiler.add(cyl(.78, .78, 2.2, M.steelDark, 34.5, 20.9, 0, 16));                   // silenciador
+  boiler.add(cyl(.06, .82, .8, M.steelDark, 34.5, 28.05, 0, 16));
+  boiler.add(cyl(.34, .34, 1.7, M.pipe, 39.6, 15.75, 0, 12));                       // saída de vapor
+  for (const sz of [-.55, .55]) boiler.add(cyl(.14, .14, 1.15, M.pipeRed, 40.65, 16.15, sz, 10)); // válvulas de segurança
+  boiler.add(tubePath([[39.6, 16.55, 0], [44, 15.95, -1.6], [58, 15.95, -1.6], [68, 13.65, -1.65]], .2, M.pipe, 40)); // vapor p/ aquecedor de bombordo
+  boiler.add(tubePath([[62, 15.95, -1.6], [64, 15.7, 0], [66.5, 14.6, 1.2], [68, 13.65, 1.65]], .14, M.pipe, 28));      // ramal de vapor p/ aquecedor de boreste
+  boiler.add(tubePath([[68, 11.25, -1.65], [56, 15.15, -2.35], [45.6, 14.35, -3.5]], .13, M.copper, 36)); // condensado de bombordo
+  boiler.add(tubePath([[68, 11.25, 1.65], [64, 13.8, 2.35], [58, 15.15, 1.2], [52, 15, -1.2], [45.6, 14.35, -3.5]], .13, M.copper, 40)); // condensado de boreste
+  boiler.add(tubePath([[58, 15.95, -1.6], [66, 17.2, -5.2], [72, 17.4, -7]], .15, M.pipe, 28)); // ramal hotelaria/HVAC
+  boiler.add(cyl(1.25, 1.25, 4.6, M.white, 44.5, 12.3, -4.2, 22));                  // desaerador/tanque de alimentação
+  const deaeratorDome = sphere(1.25, M.white, 44.5, 14.6, -4.2);
+  deaeratorDome.scale.y = .48; boiler.add(deaeratorDome);
+  for (const px of [43.2, 45.9]) {                                                  // bombas de alimentação redundantes
+    boiler.add(box(2.25, .32, 1.55, M.steelDark, px, 10.42, 3.65));
+    cylZ(boiler, .52, .65, M.blue, px - .55, 11.12, 3.65, 16);
+    cylX(boiler, .46, 1.35, M.steelDark, px + .55, 11.12, 3.65, 14);
+  }
+  // Água de alimentação sem atalho: desaerador -> coletor de sucção ->
+  // cada bomba (sucção/descarga nas faces do corpo) -> coletor de descarga ->
+  // bocal da caldeira. Nenhuma linha liga o desaerador direto à caldeira.
+  boiler.add(tubePath([[44.5, 10.2, -4.2], [44.5, 10.55, -1], [44.5, 10.75, 2.2]], .16, M.pipe, 28)); // desaerador -> coletor de sucção
+  for (const px of [43.2, 45.9]) {
+    boiler.add(tubePath([[44.5, 10.75, 2.2], [px - .55, 10.9, 2.75], [px - .55, 11.12, 3.3]], .13, M.pipe, 20));  // sucção da bomba
+    boiler.add(tubePath([[px - .55, 11.12, 4], [px - .55, 11.55, 5]], .13, M.pipe, 16));                          // descarga da bomba
+  }
+  boiler.add(tubePath([[45.35, 11.55, 5], [42.65, 11.55, 5], [40.8, 11.45, 3.4], [39.8, 11.35, -.8]], .16, M.pipe, 32)); // coletor de descarga -> caldeira
+  const steamValve = valve(.3, M.pipeRed); steamValve.position.set(44, 16.15, -1.6); boiler.add(steamValve);
+  add(boiler, {
+    id: 'auxiliary-boiler', system: 'power', name: 'Caldeira auxiliar e rede térmica',
+    brief: 'Caldeira auxiliar a diesel com economizador, desaerador e bombas de alimentação fornece vapor/água quente para combustível e hotelaria.',
+    detail: '<p>O vapor alimenta os dois aquecedores de combustível (bombordo e boreste), apoia HVAC/água quente das acomodações e mantém serviços térmicos quando a geração principal está reduzida; o condensado dos dois aquecedores retorna ao desaerador. A água de alimentação segue desaerador → bombas redundantes → caldeira, sem atalho direto, e o queimador recebe diesel do coletor pelo skid local. O economizador na saída de gases representa recuperação térmica e válvulas de segurança protegem o vaso.</p><p><b>REFERÊNCIA TÍPICA:</b> caldeira auxiliar com queimador, alimentação redundante e rede de vapor/condensado. <b>HIPÓTESE DE PROJETO:</b> pacote na linha de centro em x≈32–46, y=10–16, com chaminé própria em x=34,5/z=0. <b>PENDENTE DE VALIDAÇÃO:</b> capacidade térmica, pressão de vapor e balanço de consumidores.</p>',
+    material: 'Vaso de pressão de aço, queimador a diesel, tubulação de vapor isolada e retorno de condensado',
+    dimensions: 'Corpo ~8,5 × Ø4,1 m · chaminé até y≈28 m (hipótese) · capacidade pendente',
+    standard: 'SOLAS II-1 (caldeiras/alimentação, referência) · ASME BPVC · ABS/DNV Machinery',
+  });
+  g.add(label('Caldeira auxiliar', [37, 18.7, 0], '#7cfc00', .8));
+
+  // ventilação das praças de máquinas e combustível
+  const ventilation = new THREE.Group();
+  for (const s of [-1, 1]) {
+    const z = s * 16.2;
+    cylZ(ventilation, 1.35, 1.8, M.steel, 30, 14.15, z, 22);                        // ventilador de insuflamento
+    cylZ(ventilation, .62, 2.15, M.blue, 30, 14.15, z, 16);                         // motor do ventilador
+    ventilation.add(cyl(.86, .86, 7.6, M.steel, 30, 20.7, z, 18));                  // tomada de ar até o convés
+    ventilation.add(box(2.15, 1.25, 2.15, M.steelDark, 30, 24.75, z));              // caixa de venezianas
+    for (let i = 0; i < 4; i++) {
+      const slat = box(1.9, .13, .08, M.steel, 30, 24.32 + i * .3, z + s * 1.1);
+      slat.rotation.x = s * .55; ventilation.add(slat);
+    }
+    ventilation.add(box(44, 1.35, 1.55, M.steel, 52, 16.2, z));                     // duto principal x=30–74
+    ventilation.add(box(.55, 1.75, 1.95, M.pipeRed, 52, 16.2, z));                  // damper corta-fogo na antepara x=52
+    for (const px of [42, 58, 70]) {
+      ventilation.add(box(1.25, 6.9, 1.35, M.steel, px, 12.55, z));                 // ramais descendentes
+      ventilation.add(box(1.65, .55, 1.7, M.pipeRed, px, 9.35, z));                 // damper corta-fogo
+    }
+  }
+  add(ventilation, {
+    id: 'power-ventilation', system: 'power', name: 'Ventilação das praças de máquinas',
+    brief: 'Ventiladores e dutos laterais insuflam ar nas praças de geradores/combustível, com dampers corta-fogo nos ramais.',
+    detail: '<p>Motores diesel precisam de grande vazão de ar de combustão e remoção de calor. As tomadas ficam no convés, longe das exaustões, e os dutos correm acima dos quadros principais com ramais em x=42/58/70; dampers corta-fogo nos ramais e na penetração da antepara x=52 fecham em incêndio/ESD para não alimentar o fogo nem espalhar fumaça.</p><p><b>REFERÊNCIA TÍPICA:</b> ventilação mecânica redundante e dampers corta-fogo em praças de máquinas e penetrações de antepara. <b>HIPÓTESE DE PROJETO:</b> dutos em z=±16,2/y=16,2, x=30–74, com tomadas em x=30. <b>PENDENTE DE VALIDAÇÃO:</b> vazões, perdas de carga e lógica de fechamento por zona.</p>',
+    material: 'Dutos de aço galvanizado, ventiladores axiais/centrífugos, dampers corta-fogo',
+    dimensions: '2 dutos ~44 × 1,35 × 1,55 m · tomadas Ø1,72 m (hipótese)',
+    standard: 'SOLAS II-2 · IMO MODU Code · ABS/DNV Machinery (referência)',
+  });
+
+  // Fluxos auxiliares — auditoria linha desenhada × fluxo: toda linha de
+  // processo desenhada acima tem addFlow system='power' no sentido físico.
+  // Rotas contínuas são um único caminho (riser→bomba→aquecedor→
+  // purificador→serviço; retorno do gerador→coletor→tanque; desaerador→
+  // bomba→caldeira) para não multiplicar partículas sem necessidade.
+  for (const s of [-1, 1]) {
+    const z = s * 4.4;
+    addFlow([[64, 11.2, 0], [61.5, 11.15, s * 1.5], [58.2, 11.15, s * 4.25], [55.05, 11.2, s * 3.78], [55.05, 11.2, s * 2.92], [57, 11.35, s * 2.65], [64, 11.55, s * 2.15], [68, 11.85, s * 1.65], [68, 13.05, s * 1.65], [69.85, 12.45, s * 3.35], [70.5, 13.15, s * 3.6], [67.8, 13.9, s * 4.35], [64.6, 14.25, z]], .55); // tratamento completo
+    addFlow([[70.5, 10.65, s * 3.6], [71.8, 10.65, s * 1.5], [73, 10.8, s * .7]], .4); // borra -> tanque de resíduos
+    addFlow([[60, 10.95, z], [60, 9.25, s * 2.1], [60, 8.45, 0]], .65);               // tanque de serviço -> coletor
+    addFlow([[66.9, 13.9, z], [66.9, 17.6, z], [58.5, 17.6, z], [58.5, 17.6, s * 2], [58.5, 21.35, s * 2], [58.5, 21.85, s * 1.65], [58.5, 20.95, s * 1.25]], .35); // respiro -> pescoço de ganso
+    addFlow([[30, 24.4, s * 16.2], [30, 16.2, s * 16.2]], .75);                        // tomada de ar -> ventilador/duto
+    for (const px of [42, 58, 70])
+      addFlow([[30, 16.2, s * 16.2], [px, 16.2, s * 16.2], [px, 10.2, s * 16.2]], .75); // duto principal -> ramais
+  }
+  for (const [x, z] of genPos) {
+    const s = z > 0 ? 1 : -1;
+    addFlow([[60, 8.45, 0], [x, 8.45, 0], [x, 7.15, z * .58], [x - 1.2, 4.9, z]], .7);  // suprimento do gerador
+    addFlow([[x + .8, 4.9, z], [x + .8, 7, z * .58], [x + .8, 8.1, .75], [65, 8.1, .75], [65, 10.4, s * 1.2], [65, 13.9, s * 4.4]], .55); // retorno -> coletor -> tanque
+    addFlow([[x + 8, 5, z], [55, 6.4, s * 15]], 1);                                    // alternador -> quadro principal
+    addFlow([[x - 3, 6.1, z], [x - 3, 18, z + s * 2.5]], .8);                          // exaustão do gerador
+  }
+  addFlow([[34, 8.1, .75], [65, 8.1, .75]], .45);                                       // coletor de retorno (trecho de ré)
+  addFlow([[74, 8.1, .75], [65, 8.1, .75]], .45);                                       // coletor de retorno (trecho de vante)
+  // Emergência: em operação normal o quadro principal alimenta o quadro de
+  // emergência; o gerador de emergência só alimenta quadro -> cargas
+  // essenciais. Nunca há fluxo do gerador de emergência para o principal.
+  addFlow([[54.15, Y + 1.15, 11.75], [52.2, Y + .85, 12.3], [50.2, Y + 1.45, 12.75]], .5); // tanque diário -> motor
+  addFlow([[47.2, Y + 3.15, 14.7], [46.2, Y + 4.4, 15.9], [46.2, Y + 9.9, 16.1]], .8);     // exaustão de emergência
+  addFlow([[55, 7, 15], [56.2, 14, 15.2], [57.2, Y + .45, 14.7], [57.2, Y + 2.1, 13.2]], 1); // alimentação normal
+  addFlow([[52.7, Y + 2, 13.8], [54, Y + 2.1, 13.8], [56.05, Y + 1.9, 13.2], [57.2, Y + 2.1, 13.2]], 1.1); // gerador -> quadro
+  addFlow([[57.2, Y + 2.1, 13.2], [57.6, Y + 3.25, 12], [63, Y + 3.45, 11.6], [68, Y + 2.2, 8.5]], 1);       // quadro -> cargas essenciais
+  addFlow([[57.2, Y + 1.8, 12.2], [57.2, Y + 1.55, 11.35], [57.2, Y + 1.35, 10.6]], .6);   // quadro -> UPS
+  // Caldeira: combustível do queimador, vapor, condensado, alimentação e gases.
+  addFlow([[60, 8.45, 0], [34, 8.45, 0], [32.6, 9.4, 1.2], [31.15, 11.15, 2.55], [31.8, 11.7, 2.1], [32.25, 13.1, 0]], .6); // coletor -> skid -> queimador
+  addFlow([[39.6, 16.55, 0], [44, 15.95, -1.6], [58, 15.95, -1.6], [68, 13.65, -1.65]], .85); // vapor -> aquecedor de bombordo
+  addFlow([[62, 15.95, -1.6], [64, 15.7, 0], [66.5, 14.6, 1.2], [68, 13.65, 1.65]], .8);       // vapor -> aquecedor de boreste
+  addFlow([[68, 11.25, -1.65], [56, 15.15, -2.35], [45.6, 14.35, -3.5]], .6);                  // condensado de bombordo
+  addFlow([[68, 11.25, 1.65], [64, 13.8, 2.35], [58, 15.15, 1.2], [52, 15, -1.2], [45.6, 14.35, -3.5]], .6); // condensado de boreste
+  addFlow([[58, 15.95, -1.6], [66, 17.2, -5.2], [72, 17.4, -7]], .7);                          // vapor hotelaria/HVAC
+  for (const px of [43.2, 45.9])
+    addFlow([[44.5, 10.2, -4.2], [44.5, 10.75, 2.2], [px - .55, 10.9, 2.75], [px - .55, 11.12, 3.65], [px - .55, 11.55, 5], [42.65, 11.55, 5], [40.8, 11.45, 3.4], [39.8, 11.35, -.8]], .65); // desaerador -> bomba -> caldeira
+  addFlow([[37, 15.2, 0], [34.5, 17.8, 0], [34.5, 27.6, 0]], .8);                              // gases -> economizador -> chaminé
 
   // ---------- sensores e referências DP ----------
   const sensors = new THREE.Group();
