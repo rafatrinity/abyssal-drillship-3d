@@ -40,3 +40,13 @@ com abas/conversas próprias no navegador da VM, trabalhando em paralelo.
   o que foi contestado e o veredito).
 - Pesquisas e revisões brutas: `docs/research/`.
 - Decisões duráveis e correções factuais: memória do Muse + issues do GitHub.
+
+## Bibliotecas e referências (não fazer do zero)
+- Texturas PBR CC0: Poly Haven (polyhaven.com / api.polyhaven.com,
+  crédito visível) e ambientCG (ambientcg.com).
+- Chamas: THREE.Fire (github.com/mattatz/THREE.Fire, MIT) e
+  VolumetricFire (github.com/yomotsu/VolumetricFire).
+- Água/céu: Water/Sky dos addons oficiais do three.js.
+- Modelos CC0: Poly Haven models, Kenney (kenney.nl).
+- Referências reais: docs/research/imagens-reais-referencia.md;
+  ficha Aquila: deepwater.com/documents/RigSpecs/Deepwater%20Aquila.pdf.
