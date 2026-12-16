@@ -1,24 +1,24 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=4.3.0';
-import { Water } from 'three/addons/objects/Water.js?v=4.3.0';
-import { Sky } from 'three/addons/objects/Sky.js?v=4.3.0';
-import { SYSTEMS, registry, partMeta } from './catalog.js?v=4.3.0';
-import { buildShip } from './ship.js?v=4.3.0';
-import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=4.3.0';
-import { buildDrilling } from './systems/drilling.js?v=4.3.0';
-import { buildPowerDp } from './systems/power-dp.js?v=4.3.0';
-import { buildSafety } from './systems/safety.js?v=4.3.0';
-import { buildMud } from './systems/mud.js?v=4.3.0';
-import { buildFlareLiquids } from './systems/flare-liquids.js?v=4.3.0';
-import { buildFgr } from './systems/fgr.js?v=4.3.0';
-import { buildMooringInstruments } from './systems/mooring-instruments.js?v=4.3.0';
-import { buildBallast } from './systems/ballast.js?v=4.3.0';
-import { buildDeckLogistics } from './systems/deck-logistics.js?v=4.3.0';
-import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=4.3.0';
-import { buildCuttings } from './systems/cuttings.js?v=4.3.0';
-import { buildRealism } from './systems/realism.js?v=4.3.0';
-import { buildMgsDual } from './systems/mgs-dual.js?v=4.3.0';
-import { buildInterior } from './systems/interior.js?v=4.3.0';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=4.4.0';
+import { Water } from 'three/addons/objects/Water.js?v=4.4.0';
+import { Sky } from 'three/addons/objects/Sky.js?v=4.4.0';
+import { SYSTEMS, registry, partMeta } from './catalog.js?v=4.4.0';
+import { buildShip } from './ship.js?v=4.4.0';
+import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=4.4.0';
+import { buildDrilling } from './systems/drilling.js?v=4.4.0';
+import { buildPowerDp } from './systems/power-dp.js?v=4.4.0';
+import { buildSafety } from './systems/safety.js?v=4.4.0';
+import { buildMud } from './systems/mud.js?v=4.4.0';
+import { buildFlareLiquids } from './systems/flare-liquids.js?v=4.4.0';
+import { buildFgr } from './systems/fgr.js?v=4.4.0';
+import { buildMooringInstruments } from './systems/mooring-instruments.js?v=4.4.0';
+import { buildBallast } from './systems/ballast.js?v=4.4.0';
+import { buildDeckLogistics } from './systems/deck-logistics.js?v=4.4.0';
+import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=4.4.0';
+import { buildCuttings } from './systems/cuttings.js?v=4.4.0';
+import { buildRealism } from './systems/realism.js?v=4.4.0';
+import { buildMgsDual } from './systems/mgs-dual.js?v=4.4.0';
+import { buildInterior } from './systems/interior.js?v=4.4.0';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const app = {
@@ -51,12 +51,13 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x9fc6dd, 700, 2600);
 
 const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, .5, 6000);
-camera.position.set(215, 96, 255);
+const fitDist = innerWidth < innerHeight ? 560 : 340;
+camera.position.set(fitDist * .62, fitDist * .30, fitDist * .74);
 
 const controls = new OrbitControls(camera, canvas);
 controls.target.set(0, 26, 0);
 controls.enableDamping = true; controls.dampingFactor = .06;
-controls.maxPolarAngle = Math.PI * .55;
+controls.maxPolarAngle = Math.PI * .52;
 controls.minDistance = 18; controls.maxDistance = 950;
 
 // ---------- céu, sol, oceano ----------
@@ -704,6 +705,10 @@ function applyCut() {
   });
 }
 document.getElementById('chk-cut').onchange = applyCut;
+document.getElementById('btn-reset').onclick = () => {
+  const d = innerWidth < innerHeight ? 560 : 340;
+  camera.position.set(d * .62, d * .30, d * .74); controls.target.set(0, 26, 0);
+};
 document.getElementById('cut-pos').oninput = applyCut;
 
 addEventListener('resize', () => {

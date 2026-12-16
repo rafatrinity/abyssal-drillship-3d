@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { registry } from './catalog.js?v=4.3.0';
+import { registry } from './catalog.js?v=4.4.0';
 
 // ---------- texturas procedurais (canvas, sem assets externos) ----------
 // HIPÓTESE visual: variação sutil de chapa/pintura. O mapa é quase-branco e
@@ -291,7 +291,7 @@ export function label(text, pos, color = '#ffffff', scale = 1) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(text, 256, 48);
   const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: true }));
   sp.position.set(pos[0], pos[1], pos[2]);
   sp.scale.set(16.5 * scale, 3.1 * scale, 1);
   sp.renderOrder = 40;
