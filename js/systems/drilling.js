@@ -275,5 +275,159 @@ export function buildDrilling(scene) {
   flow([[DX + 1.5, SEABED + 24, 0], [DX + 1.5, -60, 0], [DX + 1.5, FLOOR, 0], [DX + 10, Y + 7, 12], [DX + 4, Y + 10.5, 4]], 1); // retorno pelo riser
 
   flow([[DX + 12, Y + 8, -8], [DX, FLOOR + 2, 1.15], [DX, -60, 1.15], [DX, SEABED + 26, 1.15]], .9); // boost desce e injeta na base
+  // ---------- CMC (coroa): hastes, acumulador, circuito ----------
+  // Fatia da issue #2. Inventário em c29c14d: a compensação de heave v0.4 e o
+  // top drive já estão em ship.js (bloco/top drive seguem
+  //   y = baseY+34+sin(t·0,22)·7−sin(t·0,5)·0,9
+  // e o casco heaveia sin(t·0,5)·0,9 em main.js). O CMC lá é só
+  //   cyl(1.1, 1.1, 9) em (DX±5,6, topY−3, 0), topY = DECK_Y+78.
+  // Não redesenhar esses barris nem o top drive. Serviço/loop do top drive
+  // fica para outra fatia: o mesh animado não é alcançável daqui.
+  {
+    const topY = Y + 78;                 // 98 — igual a ship.js
+    const cylX = [DX - 5.6, DX + 5.6];   // 2,4 e 13,6
+    const cylTop = (topY - 3) + 4.5;     // 99,5
+    const ROD_BASE = cylTop + 0.12;      // 99,62 — acima do barril, no furo da gaxeta
+    const TOP0 = 103.7;                  // ponta da haste com stroke 0 (placa ≥0,33 m acima da coroa)
+    const HEAVE = 0.9;                   // main.js / termo −sin do bloco
+    const RACK_Z = -8.15;
+    const HYD_Y = 92.2;
+    const HX = 14.15, HZ = -9.55;
+    const chrome = new THREE.MeshStandardMaterial({ color: 0xd5dde4, roughness: .2, metalness: .94 });
+    const oilMat = new THREE.MeshStandardMaterial({
+      color: 0xffb15a, emissive: 0xff7a18, emissiveIntensity: .9, roughness: .4, metalness: .12,
+    });
+    const cmc = new THREE.Group();
+
+    const glandGeo = new THREE.TorusGeometry(.62, .12, 8, 24);
+    const bandGeo = new THREE.TorusGeometry(.39, .03, 6, 18);
+    cylX.forEach((cx) => {
+      const gland = new THREE.Mesh(glandGeo, M.steelDark);
+      gland.rotation.x = Math.PI / 2; gland.position.set(cx, cylTop + .2, 0);
+      gland.castShadow = true; gland.receiveShadow = true; cmc.add(gland);
+      for (const sz of [-1, 1]) {
+        // trilho estrutural — não conduz fluido (não entra no circuito)
+        cmc.add(pipeBetween([cx, 100.1, sz * 1.52], [cx, 105.6, sz * 1.52], .075, M.steel));
+      }
+      const pad = box(.62, .5, .42, M.steelDark, cx, HYD_Y, -1.46);
+      cmc.add(pad);
+      cmc.add(pipeBetween([cx, HYD_Y, -1.25], [cx, HYD_Y, -1.02], .09, M.pipeYellow)); // penetra a parede do barril (z=-1,1)
+    });
+
+    const rods = cylX.map((cx) => {
+      const rod = cyl(.42, .42, 1, chrome, cx, 101.5, 0, 20);
+      rod.userData.noBatch = true; cmc.add(rod); return rod;
+    });
+    const plates = cylX.map((cx) => {
+      const plate = box(.95, .32, 2.5, M.steelDark, cx, TOP0, 0);
+      plate.userData.noBatch = true; cmc.add(plate); return plate;
+    });
+
+    const rackX0 = DX - 2.5 * 1.05;
+    cmc.add(box(7.15, .3, 1.5, M.steelDark, DX, 91.22, RACK_Z));
+    cmc.add(box(7.15, .14, 1.5, M.steelDark, DX, 94.95, RACK_Z));
+    for (const px of [4.55, 11.45]) for (const pz of [-8.77, -7.53]) {
+      cmc.add(pipeBetween([px, 91.37, pz], [px, 94.9, pz], .055, M.steel));
+    }
+    // apoio do rack nas pernas da treliça (a y≈91,4/94,8 as pernas de ré estão
+    // em x≈4,6/11,4, z≈-3,4/-3,2) — sem isto o rack flutuava ao lado da torre
+    for (const px of [4.55, 11.45]) {
+      cmc.add(pipeBetween([px, 91.4, -7.53], [px, 91.4, -3.44], .07, M.steel));
+      cmc.add(pipeBetween([px, 94.8, -7.53], [px, 94.8, -3.22], .07, M.steel));
+    }
+    for (let i = 0; i < 6; i++) {
+      const x = rackX0 + i * 1.05;
+      cmc.add(cyl(.34, .34, 3.05, M.steel, x, 92.895, RACK_Z, 16));
+      const cap = sphere(.34, M.steel, x, 94.52, RACK_Z); cap.scale.y = .48; cmc.add(cap);
+      const band = new THREE.Mesh(bandGeo, M.yellow);
+      band.rotation.x = Math.PI / 2; band.position.set(x, 93.55, RACK_Z);
+      band.castShadow = true; cmc.add(band);
+      cmc.add(pipeBetween([x, HYD_Y, RACK_Z + .34], [x, HYD_Y, -6.96], .07, M.pipeYellow));
+    }
+    cmc.add(pipeBetween([cylX[0], HYD_Y, -6.85], [cylX[1], HYD_Y, -6.85], .11, M.pipeYellow));
+    cylX.forEach((cx) => {
+      cmc.add(pipeBetween([cx, HYD_Y, -6.85], [cx, HYD_Y, -1.67], .11, M.pipeYellow));
+      const v = valve(.28); v.position.set(cx, HYD_Y, -4.35); cmc.add(v);
+    });
+
+    // unidade de fluido no drill floor (entrega NOV: bombas no nível do convés),
+    // a ré da torre e fora do moonpool 26×12,5 (z do skid ≤ −8,85; boca |z|≤6,25)
+    cmc.add(box(2.75, .16, 1.4, M.steelDark, HX, FLOOR + .08, HZ));
+    const tank = cyl(.46, .46, 1.65, M.white, HX - .15, FLOOR + .78, HZ, 18);
+    tank.rotation.z = Math.PI / 2; cmc.add(tank);
+    for (const sz of [-.28, .28]) {
+      cmc.add(cyl(.22, .22, .5, M.blue, HX + .95, FLOOR + .4, HZ + sz, 12));
+    }
+    const hv = valve(.26); hv.position.set(HX - 1.32, FLOOR + .78, HZ); cmc.add(hv);
+    cmc.add(pipeBetween([HX, FLOOR + .9, HZ], [HX, HYD_Y, HZ], .1, M.pipeYellow)); // desce até dentro do tanque do skid
+    cmc.add(pipeBetween([HX, HYD_Y, HZ], [HX, HYD_Y, -6.85], .1, M.pipeYellow));
+    cmc.add(pipeBetween([HX, HYD_Y, -6.85], [cylX[1], HYD_Y, -6.85], .1, M.pipeYellow));
+
+    const _q = new THREE.Vector3();
+    const asPoly = (raw) => {
+      const pts = raw.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
+      const cum = [0];
+      for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
+      return { pts, cum };
+    };
+    const yS = HYD_Y + .28;
+    const loopPort = asPoly([[cylX[0], yS, -1.55], [cylX[0], yS, -6.85], [DX, yS, -6.85]]);
+    const loopStb = asPoly([[cylX[1], yS, -1.55], [cylX[1], yS, -6.85], [DX, yS, -6.85]]);
+    const charge = asPoly([
+      [HX + .22, FLOOR + 1.5, HZ], [HX + .22, yS, HZ], [HX + .22, yS, -6.85], [cylX[1], yS, -6.85],
+    ]);
+    const slug = () => {
+      const m = sphere(.14, oilMat, HX, FLOOR, HZ);
+      m.userData.noBatch = true; cmc.add(m); return m;
+    };
+    const slugs = { port: slug(), stb: slug(), up: [slug(), slug()] };
+    const slugAt = (mesh, poly, u) => {
+      const total = poly.cum[poly.cum.length - 1];
+      let d = Math.min(Math.max(u, 0), 1) * total;
+      if (d >= total) d = total - 1e-4;
+      let i = 0;
+      while (i < poly.pts.length - 2 && d > poly.cum[i + 1]) i++;
+      const span = poly.cum[i + 1] - poly.cum[i];
+      const f = span < 1e-8 ? 0 : (d - poly.cum[i]) / span;
+      _q.copy(poly.pts[i]).lerp(poly.pts[i + 1], f);
+      mesh.position.copy(_q);
+    };
+    // Circuito fechado: o óleo oscila. registry.flowPaths é sentido único e,
+    // no modo realista, só desenha o flare — não representa este vai-e-vem.
+    const tick = (t, dt, app) => {
+      // slugs só onde os demais fluxos de perfuração aparecem: raio-X com o
+      // sistema ativo e fluxo ligado (no realista só o flare tem partículas)
+      const slugsVisible = !!app && app.flow && app.mode === 'xray'
+        && app.activeSystems?.has('drilling') && !registry.edsActive;
+      for (const s of [slugs.port, slugs.stb, ...slugs.up]) s.visible = slugsVisible;
+      const stroke = -Math.sin(t * .5) * HEAVE;     // recolhe quando o casco sobe
+      const top = TOP0 + stroke;
+      const len = top - ROD_BASE;
+      for (const rod of rods) { rod.scale.y = len; rod.position.y = ROD_BASE + len * .5; }
+      for (const plate of plates) plate.position.y = top + .14;
+      const u = .5 + .5 * Math.sin(t * .5);         // rumo às garrafas na recolhida
+      slugAt(slugs.port, loopPort, u);
+      slugAt(slugs.stb, loopStb, u);
+      const cu = (t * .12) % 1;                     // bomba de carga: skid → acumulador
+      slugAt(slugs.up[0], charge, cu);
+      slugAt(slugs.up[1], charge, (cu + .47) % 1);
+    };
+    tick(0);
+    registry.animated.push(tick);
+
+    add(cmc, meta('cmc', 'Compensador de coroa (CMC)',
+      'Cilindros no topo da torre, com hastes, acumulador de nitrogênio e unidade de fluido no drill floor, para isolar o gancho do heave.',
+      '<p>Quando o navio sobe na onda, as hastes recolhem e o óleo sai do cilindro para o acumulador; na descida o gás devolve o óleo. A ideia é manter o gancho quase parado em relação ao fundo enquanto a torre sobe e desce.</p>'
+      + '<p><b>DOCUMENTADO</b> — catálogo NOV de Crown Mounted Compensation, escopo de entrega: dois cilindros compensadores, acumulador de fluido/gás, unidade de fluido com bombas no nível do convés e gabinete de controle em zona segura. O gabinete não está modelado.</p>'
+      + '<p><b>REFERÊNCIA TÍPICA</b> — folheto Shaffer de CMC: dois cilindros verticais de compressão e curso de 25 ft na faixa de 600 mil libras de compensação. Não é a capacidade do NS Abissal. Nenhum rating em kips foi escolhido para este navio.</p>'
+      + '<p><b>HIPÓTESE DE PROJETO</b> — os barris amarelos já na torre (centros em x = 8±5,6 m, y = 95 m, Ø 2,2 × 9 m) continuam sendo os cilindros; esta peça acrescenta haste, gaxeta, placa de topo, trilhos, seis garrafas e o skid. O curso animado é ±0,9 m, o mesmo seno do heave do casco e do termo de compensação do bloco viajante: mar calmo do modelo, não o curso de catálogo. Contagem, diâmetro e a faixa amarela das garrafas não vêm de folheto. Os dois trilhos por cilindro são leitura visual da coluna guia; o eixo da torre já está ocupado pela coroa e pela coluna de perfuração.</p>'
+      + '<p><b>PENDENTE DE VALIDAÇÃO</b> — modelo e carga dinâmica; pré-carga de nitrogênio; se o bloco de coroa (caixa vermelha, fixa na torre) deveria deslocar com as hastes; rota real da tubulação.</p>'
+      + '<p>As esferas âmbar do circuito fechado vão ao acumulador quando a haste recolhe e voltam quando ela estende. Na linha do skid sobem sempre, no sentido da bomba de carga.</p>',
+      'Cilindros hidráulicos, hastes de aço cromado, garrafas de aço, tubulação de alta pressão',
+      '2 cilindros já na torre · curso animado ±0,9 m · 6 garrafas Ø 0,68 × 3,05 m (hipótese visual)',
+      'API Spec 4F (torre) — norma de produto do CMC pendente de validação'));
+    g.add(label('Compensador CMC', [DX + 9, 97, -12], '#00e5ff', .85));
+  }
+
   return g;
 }
