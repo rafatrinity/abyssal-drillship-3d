@@ -251,10 +251,8 @@ for (const [key, sys] of Object.entries(SYSTEMS)) {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <emissive_fragment>',
       `#include <emissive_fragment>
-#ifdef USE_BATCHING_COLOR
-  totalEmissiveRadiance *= vBatchColor;
-#elif defined( USE_COLOR )
-  totalEmissiveRadiance *= vColor;
+#if defined( USE_BATCHING_COLOR ) || defined( USE_INSTANCING_COLOR )
+  totalEmissiveRadiance *= vColor.rgb;
 #endif`
     );
   };
