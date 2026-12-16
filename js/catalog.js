@@ -9,7 +9,7 @@ export const SYSTEMS = {
   mooring:    { name: 'Ancoragem auxiliar', sub: 'Guinchos, âncoras e amarras', color: 0xffe600, css: '#ffe600', status: 'casca' },
   power:      { name: 'Energia', sub: 'Geradores 11 kV, quadros, VFDs e cabos', color: 0x7CFC00, css: '#7cfc00', status: 'detalhado' },
   mud:        { name: 'Lama e processo', sub: 'Tanques, bombas, MGS e tratamento', color: 0xb26bff, css: '#b26bff', status: 'planejado' },
-  safety:     { name: 'Segurança / ESD', sub: 'Deluge, cortina d’água, baleeiras', color: 0xff3355, css: '#ff3355', status: 'parcial' },
+  safety:     { name: 'Segurança / ESD', sub: 'Firewater, detecção, ESD, abandono', color: 0xff3355, css: '#ff3355', status: 'detalhado' },
 };
 
 export const registry = {
