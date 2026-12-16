@@ -73,9 +73,125 @@ export function buildMud(scene) {
     'Aço carbono / inoxidável',
     'Skids de convés típicos'));
 
+  // SILOS DE GRANEL E UNIDADE DE CIMENTO — acessórios e interligações.
+  // Os três silos cilíndricos já são modelados em ship.js (x=-24,
+  // z=-13/-7/13, r=3,1, cúpula até Y+14,1); aqui entram filtros de topo,
+  // descarga pneumática, skid de preparação e linhas de água/pasta.
+  const siloX = -24;
+  const siloZ = [-13, -7, 13];
+
+  const bulkFilters = new THREE.Group();
+  for (const z of siloZ) {
+    bulkFilters.add(cyl(.82, .82, 1.8, M.white, siloX, Y + 15.0, z, 16));
+    bulkFilters.add(cyl(.98, .98, .22, M.steel, siloX, Y + 16.0, z, 16));
+    bulkFilters.add(sphere(.78, M.steel, siloX, Y + 16.18, z));
+    bulkFilters.add(cyl(.16, .16, 1.05, M.pipe, siloX, Y + 16.72, z, 10));
+    bulkFilters.add(cyl(.34, .34, .16, M.yellow, siloX, Y + 17.28, z, 12));
+    bulkFilters.add(pipeBetween([siloX, Y + 14.1, z], [siloX, Y + 14.2, z], .13, M.pipe));
+  }
+  add(bulkFilters, meta('bulk-silo-filters', 'Filtros de respiro dos silos de granel',
+    'Filtros de topo dos silos de barita/cimento: o ar deslocado no enchimento pneumático sai sem arrastar pó.',
+    '<p>Os três silos existentes em ship.js são preservados; os filtros assentam acima das cúpulas (topo em Y+14,1). Arranjo e dimensões são <b>HIPÓTESE DE PROJETO</b>, a validar com o fornecedor do sistema de granel.</p>',
+    'Aço carbono pintado, elementos filtrantes',
+    '3 filtros de topo · dimensões conceituais',
+    'HIPÓTESE DE PROJETO · validar com fornecedor / API aplicável'));
+
+  // Coletor pneumático elevado em z=5, Y+8,2: passa acima do tanque de
+  // água produzida (topo Y+6,4), fora do skid FGR (z=-6..2), do estoque
+  // de risers (z=8..18,2) e do guindaste de convés (x=-38, z=18,5).
+  const bulkHeader = new THREE.Group();
+  const branchPaths = [];
+  for (const z of siloZ) {
+    const branch = [
+      [-28.2, Y + 1.1, z],
+      [-28.2, Y + 8.2, z],
+      [-28.2, Y + 8.2, 5],
+    ];
+    branchPaths.push(branch);
+    bulkHeader.add(pipeBetween([siloX - 3.05, Y + 1.1, z], [-28.2, Y + 1.1, z], .13, M.steel));
+    bulkHeader.add(tubePath(branch, .13, M.steel, 28));
+    const branchValve = valve(.42, M.yellow);
+    branchValve.position.set(-28.2, Y + 8.2, z + (z < 5 ? 1.2 : -1.2));
+    bulkHeader.add(branchValve);
+  }
+  const headerPath = [[-28.2, Y + 8.2, 5], [-44, Y + 8.2, 5], [-60, Y + 8.2, 5], [-70.8, Y + 8.2, 5]];
+  bulkHeader.add(tubePath(headerPath, .18, M.pipe, 36));
+  const headerValve = valve(.48, M.yellow);
+  headerValve.position.set(-44, Y + 8.2, 5);
+  bulkHeader.add(headerValve);
+  // Queda do coletor até a moega/misturador do skid de cimento.
+  const cementFeedPath = [[-70.8, Y + 8.2, 5], [-70.8, Y + 5.6, 2.4], [-70.8, Y + 5.1, 0]];
+  bulkHeader.add(tubePath(cementFeedPath, .16, M.pipe, 20));
+  const feedValve = valve(.42, M.yellow);
+  feedValve.position.set(-70.8, Y + 5.6, 2.4);
+  bulkHeader.add(feedValve);
+  add(bulkHeader, meta('bulk-pneumatic-header', 'Coletor pneumático dos silos de granel',
+    'Ramais de descarga dos três silos reunidos num coletor elevado que alimenta a unidade de cimento.',
+    '<p>Transferência pneumática de barita/cimento seco. O coletor elevado em z=5 evita o estoque de risers, o guindaste de convés e o skid FGR. Roteamento e diâmetros são <b>HIPÓTESE DE PROJETO</b>; o envelope de movimentação do pórtico de risers ainda precisa ser validado.</p>',
+    'Tubulação de aço carbono, válvulas de isolamento',
+    '3 ramais + coletor elevado · dimensões conceituais',
+    'HIPÓTESE DE PROJETO · validar segregação e envelope do pórtico'));
+
+  // Skid de cimento em x=-72, z=0 (12×7 m => x=-78..-66, z=-3,5..3,5):
+  // livre do estoque de risers (z≥8), do FGR (x=-59,5..-44,5, z=-6..2),
+  // dos skips de cascalho (z=-18,8) e do pipe deck de popa (z=-13..-7).
+  const cement = new THREE.Group();
+  const cx = -72, cz = 0;
+  cement.add(box(12, .55, 7, M.steelDark, cx, Y + .28, cz));
+  cement.add(box(4.2, 3.4, 3.8, M.white, cx - 2.6, Y + 2.25, cz));
+  cement.add(cyl(1.55, 1.05, 2.6, M.steel, cx + 1.2, Y + 2.0, cz, 18));
+  cement.add(cyl(.38, .38, 2.2, M.yellow, cx + 1.2, Y + 3.9, cz, 12));
+  cement.add(box(2.2, 2.5, 1.5, M.blue, cx + 4.0, Y + 1.55, cz - 1.7));
+  cement.add(box(1.5, 2.2, .28, M.steel, cx + 4.0, Y + 1.8, cz - .82));
+  cement.add(pipeBetween([cx - 2.6, Y + 4.0, cz], [cx - 2.6, Y + 5.1, cz], .22, M.pipe));
+  cement.add(pipeBetween([cx - 2.6, Y + 5.1, cz], [cx - 1.2, Y + 5.1, cz], .22, M.pipe));
+  cement.add(cyl(.55, .55, 1.4, M.yellow, cx + 4.0, Y + 3.5, cz - 1.7, 12));
+  add(cement, meta('cement-unit', 'Unidade de preparação de cimento',
+    'Skid conceitual com moega, misturador, bomba de transferência e painel local.',
+    '<p>O cimento seco recebido dos silos é dosado e misturado com água; a bomba envia a pasta para a linha de descarga. Não representa uma unidade de cimentação de poço completa nem substitui bombas de alta pressão, manifold ou linhas de tratamento. Dimensões e capacidade: <b>HIPÓTESE DE PROJETO</b>.</p>',
+    'Estrutura em aço, misturador e bomba',
+    'Skid conceitual ~12 × 7 m · capacidade não especificada',
+    'HIPÓTESE DE PROJETO · dimensões/capacidade a validar com fornecedor'));
+  g.add(label('Unidade de cimento', [cx, Y + 8.6, cz], '#b26bff', .85));
+
+  // Linhas em grupo próprio (não reusar o grupo do skid): água de mistura
+  // com origem esquemática em x=-81 e descarga de pasta elevada em z=-7,5
+  // até a queda vertical em x=-43, z=-5, sobre o primeiro mud pit
+  // (x=-51..-41, z=-15,5..-2,5, topo y≈6,9), fora do FGR e dos risers.
+  const cementLines = new THREE.Group();
+  const waterLine = [
+    [-81, Y + 1.25, -4.8], [-79, Y + 1.25, -4.8], [-77, Y + 1.25, -2.5],
+    [-74.5, Y + 1.25, -1], [-70.8, Y + 1.25, 0],
+  ];
+  cementLines.add(tubePath(waterLine, .12, M.blue, 24));
+  const waterValve = valve(.34, M.yellow);
+  waterValve.position.set(-77, Y + 1.25, -2.5);
+  cementLines.add(waterValve);
+  const cementDischarge = [
+    [-68, Y + 2.2, -1.7], [-64, Y + 2.2, -3], [-61, Y + 5.2, -6],
+    [-58, Y + 8.2, -7.5], [-50, Y + 8.2, -7.5], [-43, Y + 8.2, -5],
+    [-43, 7.3, -5],
+  ];
+  cementLines.add(tubePath(cementDischarge, .16, M.yellow, 48));
+  cementLines.add(pipeBetween([-43, 7.3, -5], [-43, 6.95, -5], .22, M.yellow));
+  const dischargeValve = valve(.4, M.yellow);
+  dischargeValve.position.set(-64, Y + 2.2, -3);
+  cementLines.add(dischargeValve);
+  add(cementLines, meta('cement-transfer-lines', 'Linhas de água e descarga de pasta de cimento',
+    'Alimentação de água do misturador e descarga elevada até a borda do primeiro mud pit.',
+    '<p>A linha azul representa a água de mistura, com origem esquemática em x=-81 (<b>PENDENTE DE VALIDAÇÃO</b>: ainda não conectada a uma rede de utilidades modelada). A linha amarela representa a pasta preparada e termina num bocal acima do primeiro tanque de lama (topo aproximado em y=6,9). Roteamento: <b>HIPÓTESE DE PROJETO</b>.</p>',
+    'Tubulação de aço; identificação cromática esquemática',
+    'Roteamento conceitual · descarga termina em y=7,3',
+    'HIPÓTESE DE PROJETO · validar segregação e destino operacional'));
+
   const flow = (pts, speed = 1) => registry.flowPaths.push({
     curve: new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', .06),
     system: 'mud', speed });
+  for (const branch of branchPaths) flow(branch, .45);
+  flow(headerPath, .5);
+  flow(cementFeedPath, .5);
+  flow(waterLine, .65);
+  flow(cementDischarge, .55);
   flow([[12, Y + 6, 12], [2, Y + 8.6, -4], [-12, Y + 7.4, -12], [-20, Y + 5.4, -14]], 1);
   flow([[-20, 7, -9], [-28, 6.4, 2], [-28, 6.4, 8]], .9);
   flow([[-28, 6.4, 8], [-6, 8, 6], [4, Y + 4, 3], [5.4, Y + 34, 1.6]], 1.2);
