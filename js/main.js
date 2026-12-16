@@ -1,21 +1,21 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=2.0.3';
-import { Water } from 'three/addons/objects/Water.js?v=2.0.3';
-import { Sky } from 'three/addons/objects/Sky.js?v=2.0.3';
-import { SYSTEMS, registry, partMeta } from './catalog.js?v=2.0.3';
-import { buildShip } from './ship.js?v=2.0.3';
-import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=2.0.3';
-import { buildDrilling } from './systems/drilling.js?v=2.0.3';
-import { buildPowerDp } from './systems/power-dp.js?v=2.0.3';
-import { buildSafety } from './systems/safety.js?v=2.0.3';
-import { buildMud } from './systems/mud.js?v=2.0.3';
-import { buildFlareLiquids } from './systems/flare-liquids.js?v=2.0.3';
-import { buildFgr } from './systems/fgr.js?v=2.0.3';
-import { buildMooringInstruments } from './systems/mooring-instruments.js?v=2.0.3';
-import { buildBallast } from './systems/ballast.js?v=2.0.3';
-import { buildDeckLogistics } from './systems/deck-logistics.js?v=2.0.3';
-import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=2.0.3';
-import { buildCuttings } from './systems/cuttings.js?v=2.0.3';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=2.0.4';
+import { Water } from 'three/addons/objects/Water.js?v=2.0.4';
+import { Sky } from 'three/addons/objects/Sky.js?v=2.0.4';
+import { SYSTEMS, registry, partMeta } from './catalog.js?v=2.0.4';
+import { buildShip } from './ship.js?v=2.0.4';
+import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=2.0.4';
+import { buildDrilling } from './systems/drilling.js?v=2.0.4';
+import { buildPowerDp } from './systems/power-dp.js?v=2.0.4';
+import { buildSafety } from './systems/safety.js?v=2.0.4';
+import { buildMud } from './systems/mud.js?v=2.0.4';
+import { buildFlareLiquids } from './systems/flare-liquids.js?v=2.0.4';
+import { buildFgr } from './systems/fgr.js?v=2.0.4';
+import { buildMooringInstruments } from './systems/mooring-instruments.js?v=2.0.4';
+import { buildBallast } from './systems/ballast.js?v=2.0.4';
+import { buildDeckLogistics } from './systems/deck-logistics.js?v=2.0.4';
+import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=2.0.4';
+import { buildCuttings } from './systems/cuttings.js?v=2.0.4';
 
 const app = {
   mode: 'real',                       // 'real' | 'xray'

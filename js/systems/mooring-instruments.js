@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, label } from '../builders.js?v=2.0.3';
-import { registerPart, registry } from '../catalog.js?v=2.0.3';
-import { DECK_Y } from '../ship.js?v=2.0.3';
+import { M, box, cyl, sphere, pipeBetween, tubePath, label } from '../builders.js?v=2.0.4';
+import { registerPart, registry } from '../catalog.js?v=2.0.4';
+import { DECK_Y } from '../ship.js?v=2.0.4';
 
 // ANCORAGEM AUXILIAR + INSTRUMENTAÇÃO DO WELL TEST
 const Y = DECK_Y;

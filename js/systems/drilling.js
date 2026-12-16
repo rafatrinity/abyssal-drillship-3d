@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, lattice, label, person } from '../builders.js?v=2.0.3';
-import { registerPart, registry } from '../catalog.js?v=2.0.3';
-import { DECK_Y } from '../ship.js?v=2.0.3';
+import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, lattice, label, person } from '../builders.js?v=2.0.4';
+import { registerPart, registry } from '../catalog.js?v=2.0.4';
+import { DECK_Y } from '../ship.js?v=2.0.4';
 
 // =====================================================================
 // SISTEMA DE PERFURAÇÃO — drill floor, riser, tensionadores, BOP/LMRP,
@@ -178,7 +178,7 @@ export function buildDrilling(scene) {
   // 0–1,6 s gaveta cisalhante fecha · 1,6–2,2 s conector abre ·
   // 2,2–6,2 s recoil subamortecido (anti-recoil) até 8 m no modelo.
   const edsLabel = label('EDS · LMRP desconectado', [DX + 15, SEABED + 22, 0], '#ff3355', .9);
-  edsLabel.visible = false;
+  edsLabel.visible = false; g.add(edsLabel);
   const EDS_LIFT = 8, EDS_TOTAL = 6.2;
   let edsT = 0, lastLift = -1, lastT = null;
   const clamp01 = (v) => Math.min(1, Math.max(0, v));

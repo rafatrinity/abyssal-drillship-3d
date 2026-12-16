@@ -121,3 +121,4 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
     query uniforme para não duplicar instâncias de módulo/registry).
   - v2.0.3: sequência do EDS em tempo real (dt global limitado a 0,05
     atrasava a animação em fps baixo e o rótulo não chegava a aparecer).
+  - v2.0.4: rótulo do EDS não era adicionado à cena (faltava g.add).

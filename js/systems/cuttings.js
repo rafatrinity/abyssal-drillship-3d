@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label, person, railing } from '../builders.js?v=2.0.3';
-import { registerPart, registry } from '../catalog.js?v=2.0.3';
-import { DECK_Y } from '../ship.js?v=2.0.3';
+import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label, person, railing } from '../builders.js?v=2.0.4';
+import { registerPart, registry } from '../catalog.js?v=2.0.4';
+import { DECK_Y } from '../ship.js?v=2.0.4';
 
 // MANEJO DE CASCALHOS — calha das peneiras, transportador helicoidal,
 // secador, skips com contenção (zero discharge para OBM/SBM) e rota de
