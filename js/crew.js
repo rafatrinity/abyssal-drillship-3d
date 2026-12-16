@@ -63,6 +63,22 @@ function cylGeo(rt, rb, h, seg = 12) {
   if (!geoCache.has(key)) geoCache.set(key, new THREE.CylinderGeometry(rt, rb, h, seg));
   return geoCache.get(key);
 }
+function torusGeo(r, tube) {
+  const key = `tor|${r}|${tube}`;
+  if (!geoCache.has(key)) geoCache.set(key, new THREE.TorusGeometry(r, tube, 6, 14, Math.PI));
+  return geoCache.get(key);
+}
+function visorGeo() {
+  if (!geoCache.has('visor'))
+    geoCache.set('visor', new THREE.CylinderGeometry(.145, .145, .13, 12, 1, true, -0.9, 1.8));
+  return geoCache.get('visor');
+}
+function visorMat() {
+  if (!matCache.has('visor'))
+    matCache.set('visor', new THREE.MeshStandardMaterial({
+      color: 0xb3e5fc, transparent: true, opacity: .35, roughness: .15, side: THREE.DoubleSide }));
+  return matCache.get('visor');
+}
 function mesh(geo, material, x = 0, y = 0, z = 0) {
   const m = new THREE.Mesh(geo, material);
   m.position.set(x, y, z);
@@ -83,7 +99,6 @@ export function buildCrewMember(profileId, opts = {}) {
 
   const group = new THREE.Group();
   group.name = crewId;
-  group.userData.noBatchSubtree = true;
   const body = pivot(0, 0, 0, group); // bob da marcha sem mover a origem
 
   // quadris + tronco (pivô na cintura, y=0,94)
@@ -129,16 +144,14 @@ export function buildCrewMember(profileId, opts = {}) {
     const brim = mesh(cylGeo(.16, .165, .025, 16), mat(profile.helmet, .45), .015, .145, 0);
     brim.scale.set(1.1, 1, 1); helmet.add(brim);
     if (profile.visor) { // viseira transparente à frente (+x)
-      const visor = new THREE.Mesh(
-        new THREE.CylinderGeometry(.145, .145, .13, 12, 1, true, -0.9, 1.8),
-        new THREE.MeshStandardMaterial({ color: 0xb3e5fc, transparent: true, opacity: .35, roughness: .15, side: THREE.DoubleSide }));
+      const visor = new THREE.Mesh(visorGeo(), visorMat());
       visor.position.set(.01, .1, 0); visor.rotation.y = Math.PI / 2;
       helmet.add(visor);
     }
     // óculos de proteção + proteção auricular
     const goggles = mesh(boxGeo(.05, .045, .17), mat(0x263238, .3), .1, .14, 0);
     helmet.add(goggles);
-    for (const s of [-1, 1]) {
+    if (!profile.headset) for (const s of [-1, 1]) { // com headset, as conchas dele fazem o papel
       const muff = mesh(cylGeo(.05, .05, .04, 10), mat(0xff8f00, .7), 0, .13, s * .125);
       muff.rotation.x = Math.PI / 2; helmet.add(muff);
     }
@@ -147,8 +160,10 @@ export function buildCrewMember(profileId, opts = {}) {
     hair.scale.set(1.02, .82, .95); helmet.add(hair);
   }
   if (profile.headset) {
-    const bandTop = mesh(new THREE.TorusGeometry(.12, .016, 6, 14, Math.PI), mat(0x212121, .6), 0, .14, 0);
-    bandTop.rotation.y = Math.PI / 2; helmet.add(bandTop);
+    if (!profile.helmet) { // arco só sem capacete; com capacete o headset é montado nele
+      const bandTop = mesh(torusGeo(.12, .016), mat(0x212121, .6), 0, .14, 0);
+      bandTop.rotation.y = Math.PI / 2; helmet.add(bandTop);
+    }
     for (const s of [-1, 1]) {
       const cup = mesh(cylGeo(.045, .045, .035, 10), mat(0x212121, .6), 0, .13, s * .12);
       cup.rotation.x = Math.PI / 2; helmet.add(cup);
@@ -192,7 +207,8 @@ export function buildCrewMember(profileId, opts = {}) {
     crewId, profileId, role: opts.role || profile.label, name: opts.name || profile.label,
     parts: { head, helmet, torso, armL, armR, forearmL, forearmR, legL, legR, shinL, shinR },
     setFirstPerson(hidden) { head.visible = !hidden; },
-    setPose({ speed = 0, phase = 0, dt = 0 } = {}) {
+    setPose(pose) {
+      const { speed = 0, phase = 0, dt = 0 } = pose || {};
       const v = Number.isFinite(speed) ? Math.max(0, Math.min(speed, 6)) : 0;
       const ph = Number.isFinite(phase) ? phase : 0;
       idleTime += Number.isFinite(dt) ? Math.max(0, Math.min(dt, .25)) : 0;
@@ -206,8 +222,9 @@ export function buildCrewMember(profileId, opts = {}) {
       forearmL.rotation.z = .25 * amp + Math.max(0, Math.sin(ph)) * .3 * amp;
       forearmR.rotation.z = .25 * amp + Math.max(0, -Math.sin(ph)) * .3 * amp;
       body.position.y = Math.abs(Math.cos(ph)) * .035 * amp;
-      torso.rotation.z = .07 * amp + Math.sin(idleTime * 1.6 + ph) * .012 * (1 - amp); // respiração idle
-      head.rotation.z = -.05 * amp;
+      // rotação +z inclina o topo p/ -x; marcha inclina p/ frente (+x) => sinal negativo
+      torso.rotation.z = -.07 * amp + Math.sin(idleTime * 1.6 + ph) * .012 * (1 - amp); // respiração idle
+      head.rotation.z = .05 * amp; // compensa a inclinação do tronco
       armL.rotation.x = Math.sin(idleTime * 1.6) * .02 * (1 - amp);
       armR.rotation.x = -Math.sin(idleTime * 1.6) * .02 * (1 - amp);
     },
