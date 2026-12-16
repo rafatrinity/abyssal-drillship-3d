@@ -402,7 +402,6 @@ export function buildFlare(scene) {
   flow([[8, Y + 10.5, 4], [-4, Y + 9, 13], [TEST_X, Y + 5.6, 16], [TEST_X - 7, Y + 5, 16], [TEST_X - 10, Y + 5, 15]]);           // poço→separador
   flow([[TEST_X - 9.8, Y + 8, 15], [TEST_X - 20, Y + 9.4, 15.8], [TEST_X - 27, Y + 8.4, 15.8]]);                                     // gás→KO
   flow([[TEST_X - 27, Y + 12.2, 15.8], [TEST_X - 33, Y + 9.5, 16.8], [TEST_X - 20, Y + 11, 18.8], [2, Y + 11.2, 19.2], [24, Y + 12.4, 19.6]]); // KO→header
-  flow([[24, Y + 13.4, 19.6], [26.5, Y + 18.6, 38], [29.4, Y + 23.2, 55], [30, Y + 27.6, 59.2]], 1.25);
   // Fluxos demonstrativos para as linhas de óleo/atomização e o ramal do bordo oposto.
   flow([[16, Y + 11.6, 19.4], [20, Y + 10.4, 8], [22, Y + 10.4, -8], [24, Y + 12.4, -19.6]]);
   for (const side of [1, -1]) {
