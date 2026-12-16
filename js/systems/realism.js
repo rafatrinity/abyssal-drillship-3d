@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere } from '../builders.js?v=3.3.0';
-import { registerPart, registry } from '../catalog.js?v=3.3.0';
-import { DECK_Y } from '../ship.js?v=3.3.0';
+import { M, box, cyl, sphere } from '../builders.js?v=3.4.0';
+import { registerPart, registry } from '../catalog.js?v=3.4.0';
+import { DECK_Y } from '../ship.js?v=3.4.0';
 
 // REALISMO FASE 2 — marcações reais de convés/helideck, faixa de flutuação, espuma
 export function buildRealism(scene) {
@@ -29,8 +29,6 @@ export function buildRealism(scene) {
 
   // helideck CAP 437: círculo TDPC branco, H amarelo, luzes de perímetro verdes
   const heliY = Y + 16.05;
-  const tdpc = new THREE.Mesh(new THREE.TorusGeometry(6.2, .5, 6, 48), paint(0xf2b705));
-  tdpc.rotation.x = Math.PI / 2; tdpc.position.set(104, heliY, 0); g.add(tdpc);
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2;
     const lamp = sphere(.22, new THREE.MeshStandardMaterial({ color: 0x1d5c2e, emissive: 0x2eff7a, emissiveIntensity: .7 }),

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=3.3.0';
-import { registerPart, registry } from './catalog.js?v=3.3.0';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=3.4.0';
+import { registerPart, registry } from './catalog.js?v=3.4.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 10000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -145,24 +145,42 @@ export function buildShip(scene) {
     standard: 'IMO MODU Code · SOLAS',
   });
 
-  // helideck
+  // helideck: octógono com rede, treliça, H correto e DIFFS
   const heli = new THREE.Group();
-  const heliDeck = cyl(13, 13, .8, new THREE.MeshStandardMaterial({ color: 0x1e6b3c, roughness: .9, metalness: .1 }), 104, DECK_Y + 15.5, 0, 8); heli.add(heliDeck);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(8.6, .28, 8, 48), M.yellow);
-  ring.rotation.x = Math.PI / 2; ring.position.set(104, DECK_Y + 16, 0); heli.add(ring);
-  heli.add(box(6.5, .25, 1.1, M.white, 104, DECK_Y + 16, 0));
-  heli.add(box(1.1, .25, 6.5, M.white, 104, DECK_Y + 16, 0));
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    heli.add(pipeBetween([104 + Math.cos(a) * 12.4, DECK_Y + 15.2, Math.sin(a) * 12.4],
-      [96 + Math.cos(a) * 6, DECK_Y + 6, Math.sin(a) * 9], .22, M.steelDark));
-  }
+  const heliMat = new THREE.MeshStandardMaterial({ color: 0x1e6b3c, roughness: .92, metalness: .08,
+    map: plateTexture({ seed: 91, plates: 6, contrast: .18, seam: .5, streaks: 8 }) });
+  const heliDeck = cyl(13, 12.4, 1.1, heliMat, 104, DECK_Y + 15.5, 0, 8); heliDeck.rotation.y = Math.PI/8; heli.add(heliDeck);
+  heli.add(cyl(13.4, 13.4, .35, M.steelDark, 104, DECK_Y + 14.85, 0, 8)).children;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(6.2, .5, 4, 64), M.yellow);
+  ring.rotation.x = Math.PI / 2; ring.scale.z = .18; ring.position.set(104, DECK_Y + 16.12, 0); heli.add(ring);
+  // H branco 4,0 x 3,0 m, traço 0,75 (CAP 437)
+  heli.add(box(.75, .14, 4, M.white, 102.9, DECK_Y + 16.12, 0));
+  heli.add(box(.75, .14, 4, M.white, 105.1, DECK_Y + 16.12, 0));
+  heli.add(box(2.2, .14, .75, M.white, 104, DECK_Y + 16.12, 0));
+  // rede de segurança inclinada no perímetro + postes
+  const netMat = new THREE.MeshStandardMaterial({ color: 0x9fb4bd, roughness: .7, metalness: .5, transparent: true, opacity: .45, side: THREE.DoubleSide });
+  const net = new THREE.Mesh(new THREE.CylinderGeometry(14.6, 13.1, 1.5, 8, 1, true), netMat);
+  net.rotation.y = Math.PI/8; net.position.set(104, DECK_Y + 15.6, 0); heli.add(net);
+  for (let i = 0; i < 16; i++) { const a = i/16*Math.PI*2;
+    heli.add(pipeBetween([104+Math.cos(a)*13.1, DECK_Y+15, Math.sin(a)*13.1],
+      [104+Math.cos(a)*14.6, DECK_Y+16.3, Math.sin(a)*14.6], .07, M.steel)); }
+  // treliça de suporte + escada de acesso
+  for (let i = 0; i < 8; i++) { const a = (i/8)*Math.PI*2 + Math.PI/8;
+    heli.add(pipeBetween([104+Math.cos(a)*12.2, DECK_Y+15, Math.sin(a)*12.2],
+      [98+Math.cos(a)*5, DECK_Y+5.5, Math.sin(a)*8], .26, M.steelDark));
+    heli.add(pipeBetween([104+Math.cos(a)*12.2, DECK_Y+15, Math.sin(a)*12.2],
+      [104+Math.cos(a+.78)*12.2, DECK_Y+11.5, Math.sin(a+.78)*12.2], .14, M.steel)); }
+  for (let i=0;i<7;i++) heli.add(box(2.2,.18,.9,M.yellow,93.5-i*.9,DECK_Y+14.6-i*1.35,7.5));
+  // monitores de espuma DIFFS
+  for (const a of [.6,2.5,4.4]) { const mx=104+Math.cos(a)*11.6, mz=Math.sin(a)*11.6;
+    heli.add(cyl(.32,.4,1.5,M.pipeRed,mx,DECK_Y+16.7,mz,10));
+    heli.add(pipeBetween([mx,DECK_Y+17.4,mz],[mx-Math.cos(a)*1.6,DECK_Y+17.9,mz-Math.sin(a)*1.6],.18,M.pipeRed)); }
   add(heli, {
     id: 'helideck', system: 'safety', name: 'Helideck',
     brief: 'Heliponto octogonal para helicópteros pesados (S-92/AW139), com rede de segurança e combate a incêndio por espuma.',
     detail: '<p>Diâmetro útil ~26 m, capacidade ~12 t. Sistemas DIFFS de espuma, luzes de perímetro e círculo de toque pintados em amarelo.</p>',
     material: 'Aço/alumínio antiderrapante, rede de aço inoxidável',
-    dimensions: 'Ø 26 m · 12 t',
+    dimensions: 'Octógono Ø 26 m (D-value) · 12 t · H 4×3 m',
     standard: 'CAP 437 · IMO MODU Code',
   });
 
