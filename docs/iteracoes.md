@@ -65,3 +65,10 @@ Revisão completa em `docs/research/gemini-review-v01.md`. Veredito do Muse:
 - Ciclo 2: perfuração detalhada (drill floor, tensionadores, riser, BOP/LMRP, fundo, ROV, fluxo de lama).
 - Ciclo 4: energia + DP (geradores, quadros 11 kV, VFDs, cabos, sensores, footprint).
 - Ciclo 5: segurança (firewater, monitores, detecção/ESD, baleeiras de queda livre).
+
+## v0.3–v1.0 (2026-12-16, deploy contínuo)
+v0.3 lama · v0.4 heave/CMC + desareiador/HX · v0.5 queimador de líquidos
+(código ChatGPT → avaliação Gemini → integração) · v0.6 FGR · v0.7 ancoragem
++ instrumentação · v0.8 modo operacional · v0.9 fix painel/cache ·
+v1.0 azul profundo submerso. Verificação visual no navegador a cada marco;
+bug do seletor operacional achado e corrigido no mesmo ciclo.
