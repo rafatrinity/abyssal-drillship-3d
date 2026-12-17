@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere } from '../builders.js?v=5.8.0';
-import { registerPart, registry } from '../catalog.js?v=5.8.0';
-import { DECK_Y } from '../ship.js?v=5.8.0';
+import { M, box, cyl, sphere } from '../builders.js?v=5.8.1';
+import { registerPart, registry } from '../catalog.js?v=5.8.1';
+import { DECK_Y } from '../ship.js?v=5.8.1';
 
 // CLIMA (issue #9 / roadmap realismo): chuva inclinada pelo vento, spray
 // do mar junto à linha d'água e convés molhado com poças junto aos
@@ -73,7 +73,7 @@ export function buildWeather(scene) {
       }`,
     fragmentShader: `
       uniform vec3 uColor; uniform float uIntensity; varying float vFade;
-      void main() { gl_FragColor = vec4(uColor, 0.34 * uIntensity * vFade); }`,
+      void main() { gl_FragColor = vec4(uColor, 0.42 * uIntensity * vFade); }`,
   }));
   rain.frustumCulled = false; rain.visible = false; rain.renderOrder = 8;
   g.add(rain);
@@ -117,7 +117,7 @@ export function buildWeather(scene) {
         p.x += aDir.x * cycle * 2.2 + cycle * ${WIND[0].toFixed(1)} * 0.35;
         p.z += aDir.y * cycle * 2.2 + cycle * ${WIND[1].toFixed(1)} * 0.35;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_PointSize = clamp((5.0 + 22.0 * cycle) * uPixelRatio * 60.0 / -mv.z, 1.0, 42.0);
+        gl_PointSize = clamp((8.0 + 34.0 * cycle) * uPixelRatio * 60.0 / -mv.z, 1.0, 42.0);
         vAlpha = (1.0 - cycle) * smoothstep(0.0, 0.12, cycle);
         gl_Position = projectionMatrix * mv;
       }`,
@@ -125,7 +125,7 @@ export function buildWeather(scene) {
       uniform float uIntensity; varying float vAlpha;
       void main() {
         float d = length(gl_PointCoord - 0.5);
-        float a = smoothstep(0.5, 0.08, d) * 0.30 * uIntensity * vAlpha;
+        float a = smoothstep(0.5, 0.08, d) * 0.52 * uIntensity * vAlpha;
         if (a < 0.004) discard;
         gl_FragColor = vec4(vec3(0.90, 0.96, 1.0), a);
       }`,
@@ -135,10 +135,10 @@ export function buildWeather(scene) {
 
   // ---------- poças: reflexo molhado junto às bordas/imbornais ----------
   const puddleMat = new THREE.MeshStandardMaterial({
-    color: 0x2c4256, roughness: 0.06, metalness: 0.1,
+    color: 0x1d2f40, roughness: 0.06, metalness: 0.1,
     transparent: true, opacity: 0, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    envMapIntensity: 1.6,
+    envMapIntensity: 1.1,
   });
   const puddles = new THREE.Group(); g.add(puddles);
   const puddleSpots = [];
@@ -206,7 +206,7 @@ export function buildWeather(scene) {
     rainUniforms.uColor.value.setHex(app.night ? 0x8fb4cc : 0xcfe4f2);
     sprayUniforms.uTime.value = t;
     sprayUniforms.uIntensity.value = intensity;
-    puddleMat.opacity = 0.52 * intensity;
+    puddleMat.opacity = 0.68 * intensity;
     for (const ring of rings) {
       const c = (t * 0.9 + ring.userData.phase) % 1;
       ring.visible = true;

@@ -491,3 +491,8 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   publicado neste ciclo (mexeu em UI).
 - Próxima fila: onda 3 restante (#4 ancoragem, #10/#14 assets KTX2,
   #11 FGR) e roadmap (LOD, chamas THREE.Fire/VolumetricFire).
+- Verificação visual v5.8.0 no site publicado: badge ok (cache exigiu
+  ?v=), chuva inclinada visível e some ao desligar, sem erros; porém
+  spray indistinguível na linha d'água e poças pouco evidentes na vista
+  geral (claras demais no voo de busca). v5.8.1 reforça spray
+  (alpha/tamanho), chuva e poças mais escuras/opacas.
