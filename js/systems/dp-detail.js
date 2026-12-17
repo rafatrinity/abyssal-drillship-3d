@@ -167,6 +167,88 @@ export function buildDpDetail(scene) {
     headingArrow.rotation.y = Math.sin(t * .07) * .06;
   });
 
+  // ---------- footprint de posição DP (issue #3) ----------
+  // Complementa o footprint no fundo do mar (dp-footprint, power-dp.js),
+  // sem duplicá-lo: aqui os limites normal/alerta/alarme + excursão.
+  // Diagrama no plano d'água ao lado da rosa (138, -58), espelhado em
+  // z=+58: anéis centrados no navio (raio 30 m) ficariam sob o casco
+  // (228 m). Raios esquemáticos de excursão do ponto de referência.
+  const footprint = new THREE.Group(); footprint.userData.noBatchSubtree = true;
+  footprint.position.set(138, .7, 58);
+  const flatRing = (r, color, opacity) => {
+    const m = new THREE.Mesh(new THREE.RingGeometry(r - .45, r, 64),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.castShadow = false; m.receiveShadow = false;
+    footprint.add(m); return m;
+  };
+  flatRing(12, 0x22c55e, .95);                                                  // normal
+  flatRing(22, 0xfacc15, .9);                                                   // alerta
+  flatRing(30, 0xef4444, .95);                                                  // alarme
+  const sector = new THREE.Mesh(new THREE.CircleGeometry(30, 48, -Math.PI / 3, 2 * Math.PI / 3),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: .1, side: THREE.DoubleSide, depthWrite: false }));
+  sector.rotation.x = -Math.PI / 2; sector.castShadow = false; sector.receiveShadow = false;
+  footprint.add(sector);                                                        // setor de proa (+x)
+  const excursion = sphere(.9, new THREE.MeshBasicMaterial({ color: 0xffffff }), 8, .5, 0);
+  excursion.castShadow = false; excursion.receiveShadow = false;
+  footprint.add(excursion);
+  add(footprint, {
+    id: 'dp-footprint-limits', system: 'dp', name: 'Footprint DP — limites de excursão',
+    brief: 'Anéis de excursão do ponto de referência: verde normal (12 m), amarelo alerta (22 m), vermelho alarme (30 m), com setor de proa e ponto de excursão animado.',
+    detail: '<p>O footprint resume quanto o navio pode sair do ponto sem comprometer a operação: dentro do anel verde a perfuração segue; no amarelo a tripulação prepara desconexão; no vermelho, desconecta-se o riser antes de danificá-lo. O setor azul marca a faixa de rumo preferencial com a proa ao mar e o ponto branco percorre uma excursão típica dentro do limite normal.</p><p><b>REFERÊNCIA TÍPICA:</b> limites de excursão/alerta/alarme por operação (ASOG) em DP. <b>HIPÓTESE VISUAL:</b> raios de 12/22/30 m e diagrama deslocado ao lado do navio para leitura; os limites reais dependem de lâmina d\'água, riser e estudo de capacidade DP.</p>',
+    material: '— (visualização no plano d\'água)',
+    dimensions: 'Raios esquemáticos 12/22/30 m · setor de proa 120°',
+    standard: 'IMO MSC.1/Circ.1580 · IMCA M103',
+  });
+  const footprintLabel = label('Footprint DP · 12/22/30 m', [138, 6, 58], '#38bdf8', .85);
+  g.add(footprintLabel);
+
+  // ---------- cenário de falha DP3: perda de uma praça (issue #3) ----------
+  // Praças reais (power-dp.js): geradores x=38/55/72 em z=±10,5 — uma
+  // praça por bordo, separadas pela antepara longitudinal z=0. Volumes
+  // translúcidos sobre cada praça; a perdida (vermelho) e a remanescente
+  // (verde) alternam a cada 6 s pela fase de t (sincronizado com o
+  // overlay em power-dp.js, mesma fórmula).
+  const failure = new THREE.Group(); failure.userData.noBatchSubtree = true;
+  const lostMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, emissive: 0xef4444, emissiveIntensity: .55, transparent: true, opacity: .38, depthWrite: false });
+  const keptMat = new THREE.MeshStandardMaterial({ color: 0x14532d, emissive: 0x22c55e, emissiveIntensity: .45, transparent: true, opacity: .34, depthWrite: false });
+  const roomVolumes = [-1, 1].map((s) => {
+    const v = box(52, 7, 11, keptMat, 55, 4.5, s * 10.5);
+    v.castShadow = false; v.receiveShadow = false; failure.add(v); return v;
+  });
+  const bulkhead = box(54, 8, .6, new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xfacc15, emissiveIntensity: .35, transparent: true, opacity: .28, depthWrite: false }), 55, 4.5, 0);
+  bulkhead.castShadow = false; bulkhead.receiveShadow = false; failure.add(bulkhead);
+  const banner = box(52, 2, 1, new THREE.MeshStandardMaterial({ color: 0x111827, emissive: 0x38bdf8, emissiveIntensity: .4, transparent: true, opacity: .88 }), 55, 10.5, 0);
+  banner.castShadow = false; banner.receiveShadow = false; failure.add(banner);
+  add(failure, {
+    id: 'dp3-failure-scenario', system: 'dp', name: 'Cenário de falha DP3 — perda de uma praça',
+    brief: 'Uma praça de máquinas perdida (vermelho) e a outra mantendo posição (verde), separadas pela antepara A-60; os lados alternam a cada 6 s.',
+    detail: '<p>DP3 exige que nem incêndio nem alagamento de uma praça tirem o navio de posição: as duas praças (bombordo e boreste, geradores em z=±10,5) são separadas por antepara classe A-60 e rotas independentes, e a remanescente assume geração e propulsão dentro do footprint, com alarme e possível suspensão da perfuração.</p><p><b>DOCUMENTADO:</b> separação física e redundância após pior falha simples são o coração da classe DP3. <b>HIPÓTESE VISUAL:</b> volumes translúcidos e alternância de 6 s são didáticos; capacidade pós-falha real exige estudo WCF.</p>',
+    material: '— (visualização sobre as praças reais)',
+    dimensions: 'Volumes 52 × 7 × 11 m sobre geradores x=38..72, z=±10,5',
+    standard: 'IMO MSC.1/Circ.1580 · DNV DYNPOS-AUTRO (DP3) · SOLAS II-2 (A-60)',
+  });
+  const failureLabel = label('Falha DP3 — praça perdida', [55, 14.5, 0], '#ff3355', .85);
+  g.add(failureLabel);
+  const vizMeshes = [];
+  for (const grp of [footprint, failure]) grp.traverse((o) => { if (o.isMesh) vizMeshes.push(o); });
+  footprint.visible = false; failure.visible = false;
+  footprintLabel.visible = false; failureLabel.visible = false;
+  registry.animated.push((t, _dt, app) => {
+    const show = Boolean(app && app.mode === 'xray' && app.activeSystems?.has('dp'));
+    footprint.visible = show; failure.visible = show;
+    footprintLabel.visible = show && Boolean(app?.labels);
+    failureLabel.visible = show && Boolean(app?.labels);
+    if (!show) return;
+    // applyMode() troca materiais por fluorescente/fantasma; a semântica
+    // verde/amarelo/vermelho desta visualização é reimposta a cada frame.
+    for (const m of vizMeshes) if (m.userData.origMaterial) m.material = m.userData.origMaterial;
+    excursion.position.set(Math.cos(t * .35) * 8, .5, Math.sin(t * .7) * 4);
+    const lostSide = Math.floor(t / 6) % 2;                                     // 0: bombordo perdida · 1: boreste
+    roomVolumes[0].material = lostSide === 0 ? lostMat : keptMat;
+    roomVolumes[1].material = lostSide === 1 ? lostMat : keptMat;
+    banner.material.emissiveIntensity = .35 + Math.abs(Math.sin(t * 2.2)) * .45;
+  });
+
   // ---------- fluxos de sinal (para a sala de controle em power-dp.js) ----------
   flow([[78, Y + 3.4, -14], [84, Y + 14, -8], [86.4, 44, -10]], .8);              // MRU -> computador A
   flow([[72, Y + 30.6, 18.5], [82, Y + 27, 12], [86.4, 44.5, 10]], .8);           // vento -> computador C

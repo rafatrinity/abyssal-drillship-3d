@@ -647,5 +647,45 @@ export function buildPowerDp(scene) {
   for (const s of [-1, 1])
     flow([[86.4, 44, s * 10], [68, 28, s * 10], [40, 9, s * 14], [20, 4.5, s * 14]], 'dp', 1.1);   // comando DP -> VFDs
 
+  // ---------- overlay de falha DP3 na energia (issue #3) ----------
+  // Mesmo cenário de dp-detail.js (dp3-failure-scenario), visto pelo
+  // sistema Energia: marcador sobre a praça perdida sincronizado pela
+  // mesma fase de 6 s de t. Volumes ligeiramente maiores que os de
+  // dp-detail.js para não haver z-fighting se DP e Energia estiverem
+  // ativos ao mesmo tempo. Praças reais: geradores x=38/55/72, z=±10,5.
+  const failureOverlay = new THREE.Group(); failureOverlay.userData.noBatchSubtree = true;
+  const lostMatP = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, emissive: 0xef4444, emissiveIntensity: .55, transparent: true, opacity: .32, depthWrite: false });
+  const keptMatP = new THREE.MeshStandardMaterial({ color: 0x14532d, emissive: 0x22c55e, emissiveIntensity: .45, transparent: true, opacity: .28, depthWrite: false });
+  const overlayVolumes = [-1, 1].map((s) => {
+    const v = box(53, 7.6, 11.6, keptMatP, 55, 4.5, s * 10.5);
+    v.castShadow = false; v.receiveShadow = false; failureOverlay.add(v); return v;
+  });
+  const overlayBanner = box(52, 2, 1, new THREE.MeshStandardMaterial({ color: 0x111827, emissive: 0xef4444, emissiveIntensity: .4, transparent: true, opacity: .88 }), 55, 12.6, 0);
+  overlayBanner.castShadow = false; overlayBanner.receiveShadow = false; failureOverlay.add(overlayBanner);
+  add(failureOverlay, {
+    id: 'dp3-power-failure-overlay', system: 'power', name: 'Falha DP3 — praça perdida (energia)',
+    brief: 'Praça de máquinas perdida em vermelho; a remanescente (verde) mantém geração 11 kV e posição. Lados alternam a cada 6 s.',
+    detail: '<p>Na perda de uma praça por incêndio ou alagamento, os geradores e o quadro do bordo sadio assumem as cargas essenciais e os propulsores, e o DP redistribui o empuxo dentro do footprint. A separação física A-60 e as rotas de cabos por bordo impedem que a falha se propague.</p><p><b>DOCUMENTADO:</b> redundância física após pior falha simples é exigência DP3. <b>HIPÓTESE VISUAL:</b> volumes translúcidos e alternância de 6 s são didáticos, sincronizados com o cenário no sistema DP.</p>',
+    material: '— (visualização sobre as praças reais)',
+    dimensions: 'Volumes 53 × 7,6 × 11,6 m sobre geradores x=38..72, z=±10,5',
+    standard: 'IMO MSC.1/Circ.1580 · DNV DYNPOS-AUTRO (DP3) · SOLAS II-2 (A-60)',
+  });
+  const overlayLabel = label('Praça perdida (DP3)', [55, 16.2, 0], '#ff3355', .85);
+  g.add(overlayLabel);
+  const overlayMeshes = [];
+  failureOverlay.traverse((o) => { if (o.isMesh) overlayMeshes.push(o); });
+  failureOverlay.visible = false; overlayLabel.visible = false;
+  registry.animated.push((t, _dt, app) => {
+    const show = Boolean(app && app.mode === 'xray' && app.activeSystems?.has('power'));
+    failureOverlay.visible = show;
+    overlayLabel.visible = show && Boolean(app?.labels);
+    if (!show) return;
+    for (const m of overlayMeshes) if (m.userData.origMaterial) m.material = m.userData.origMaterial;
+    const lostSide = Math.floor(t / 6) % 2;                                     // mesma fase de dp-detail.js
+    overlayVolumes[0].material = lostSide === 0 ? lostMatP : keptMatP;
+    overlayVolumes[1].material = lostSide === 1 ? lostMatP : keptMatP;
+    overlayBanner.material.emissiveIntensity = .35 + Math.abs(Math.sin(t * 2.2)) * .45;
+  });
+
   return g;
 }
