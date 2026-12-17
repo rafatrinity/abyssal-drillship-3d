@@ -99,7 +99,7 @@ export async function initRustTextures(renderer) {
   if (new URLSearchParams(location.search).get('textures') !== 'ktx2') return false;
   let loader = null, loaded = 0;
   try {
-    const { KTX2Loader } = await import('three/addons/loaders/KTX2Loader.js?v=5.10.1');
+    const { KTX2Loader } = await import('three/addons/loaders/KTX2Loader.js');
     loader = new KTX2Loader()
       .setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/basis/')
       .detectSupport(renderer);

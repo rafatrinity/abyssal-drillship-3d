@@ -25,23 +25,41 @@
 - Configuração idêntica à dos JPG: wrap repeat, repeat 14×3, anisotropy 8,
   diffuse sRGB, normal/rough lineares.
 
-## Conversão (pendente de ferramentas)
+## Conversão (assets gerados em 2026-12-17)
 
-Os assets `.ktx2` **ainda não foram gerados** — o ambiente atual não tem
-`toktx` (KTX-Software) nem ImageMagick.
+Os assets `.ktx2` **existem** em `assets/textures/`, gerados com o
+KTX-Software oficial **v4.4.2** (`toktx`, tarball Linux x86_64 do release
+no GitHub, SHA1 conferido) a partir dos JPG atuais, via PNG intermediário
+RGB (Pillow; o `rough`, originalmente 1 canal, foi expandido para RGB
+porque o three lê `roughnessMap` pelo canal G):
 
 ```sh
-node scripts/convert-textures.mjs
+toktx --t2 --encode uastc --genmipmap --assign_oetf srgb \
+  assets/textures/rusty_metal_04_diff_1k.ktx2 rusty_metal_04_diff_1k.png
+toktx --t2 --encode uastc --genmipmap --assign_oetf linear --assign_primaries none \
+  assets/textures/rusty_metal_04_nor_gl_1k.ktx2 rusty_metal_04_nor_gl_1k.png
+toktx --t2 --encode uastc --genmipmap --assign_oetf linear --assign_primaries none \
+  assets/textures/rusty_metal_04_rough_1k.ktx2 rusty_metal_04_rough_1k.png
 ```
 
-- Requer `magick`/`convert` (JPG→PNG) e `toktx` (PNG→KTX2 UASTC com
-  mipmaps), instalados manualmente; o script não baixa executáveis e para
-  com erro explícito se algo faltar, sem gerar arquivo.
-- OETF gravado no DFD por mapa: `diff` com `--assign_oetf srgb`;
-  `nor_gl` e `rough` com `--assign_oetf linear --assign_primaries none`,
-  para o `KTX2Loader` não decodificar mapa linear como sRGB. No loader, o
-  `colorSpace` também é explícito por mapa (sRGB × `NoColorSpace`).
-- Confira as flags com `toktx --help` da versão instalada antes da primeira
-  conversão real (sintaxe pode variar entre versões do KTX-Software).
-- Depois de gerar: testar `?textures=ktx2` no navegador (desktop + mobile),
-  comparar qualidade/peso com o JPG e só então decidir tornar padrão.
+`node scripts/convert-textures.mjs` faz o mesmo fluxo quando ImageMagick e
+`toktx` estão instalados (o script não baixa executáveis).
+
+| Mapa | JPG | KTX2 UASTC | DFD |
+|---|---:|---:|---|
+| `diff` | 938.338 B | 1.398.624 B | sRGB, primárias BT.709 |
+| `nor_gl` | 896.980 B | 1.398.624 B | linear, sem primárias |
+| `rough` | 686.008 B | 1.398.624 B | linear, sem primárias |
+| **Total** | **2.521.326 B** | **4.195.872 B** | |
+
+- 1024×1024, 11 níveis de mipmap, `ktx2check` OK nos três, magic KTX2
+  conferido. Sem supercompressão zstd (`KTX_SS_NONE`) por compatibilidade
+  do transcoder Basis do three 0.170.0 — por isso cada arquivo é maior que
+  o JPG: o ganho do UASTC é memória de GPU/upload e amostragem, não
+  download. Continua **opt-in** (`?textures=ktx2`); tornar padrão exige
+  teste visual desktop+mobile comparando qualidade e tempo de carga.
+- No loader, o `colorSpace` também é explícito por mapa (sRGB ×
+  `NoColorSpace`), além do OETF gravado no DFD.
+- O import dinâmico do `KTX2Loader` usa o specifier puro do importmap
+  (`three/addons/loaders/KTX2Loader.js`, sem `?v=`): query em specifier
+  mapeado pode não resolver no navegador.
