@@ -15,7 +15,23 @@ import { DECK_Y } from '../ship.js?v=5.11.2';
 
 const Y = DECK_Y;                 // convés principal
 const TEST_X = -14;               // área de teste a ré da torre, boreste
-const state = { flames: [], pilots: [], curtains: [], lights: [], smoke: null };
+const state = { flames: [], pilots: [], curtains: [], lights: [], smoke: null, panelLamps: [], tipLamps: [] };
+
+// Falha/reacendimento de piloto DETERMINÍSTICO (sem Math.random): ciclo de
+// 90 s por piloto, defasado de 15 s entre os 6 pilotos — um apaga por vez,
+// o sensor UV/IR acusa, a ignição reacende com rampa tremulante. A janela
+// de falha/reacendimento (3,4 s) é curta frente ao ciclo: o painel passa a
+// maior parte do tempo em verde, como numa instalação saudável.
+// Retorna intensidade 0..1 (0 = apagado, 0<k<1 = reacendendo).
+function pilotIntensity(t, idx) {
+  const phase = ((t + idx * 15) % 90 + 90) % 90;
+  if (phase >= 84 && phase < 86.2) return 0;                       // falha
+  if (phase >= 86.2 && phase < 87.4) {                             // reacendimento
+    const k = (phase - 86.2) / 1.2;
+    return k * (0.75 + 0.25 * Math.sin(t * 47 + idx * 9.1));
+  }
+  return 1;
+}
 
 function meta(id, name, brief, detail, material, dimensions, standard = 'API 521 / API 537 · ABS Drilling Systems') {
   return { id, system: 'flare', name, brief, detail, material, dimensions, standard };
@@ -113,8 +129,65 @@ export function buildFlare(scene) {
   const ko = new THREE.Group(); ko.position.set(TEST_X - 27, Y, 15.8);
   ko.add(verticalVessel(10.5, 1.85, M.white));
   ko.add(tubePath([[0, 12.2, 0], [-3, 12.6, .4], [-6, 10.4, .7], [-6, 8.2, .7]], .4, M.pipeYellow)); // saída do KO ligada fisicamente ao selo líquido
-  const koValve = valve(.45); koValve.position.set(1.8, .9, 2.1); ko.add(koValve);
-  ko.add(cyl(.16, .16, 3.4, M.pipe, 0, .4, 2.4));                                 // dreno
+  // Internos do KO drum (filhos registrados ANTES do pai): vaso Ø3,7×10,5 m,
+  // entrada lateral em (+2,04; 8,19), saída de gás no topo — tudo dentro do
+  // raio interno 1,85 m, visível no raio-X.
+  const koDeflector = new THREE.Group();
+  koDeflector.add(box(.14, 2.3, 2.3, M.steel, .95, 8.19, 0));                      // placa defletora frente à entrada
+  koDeflector.add(box(.6, .14, .14, M.steelDark, 1.3, 9.15, .8));                  // suportes à parede (canto r=1,82 < 1,85)
+  koDeflector.add(box(.6, .14, .14, M.steelDark, 1.3, 7.23, -.8));
+  const koInletNozzle = cyl(.34, .34, 1.1, M.pipe, 1.55, 8.19, 0, 14);
+  koInletNozzle.rotation.z = Math.PI / 2; koDeflector.add(koInletNozzle);          // bocal interno da entrada
+  ko.add(koDeflector);
+  registerPart(koDeflector, meta('ko-inlet-deflector', 'Defletor de entrada do KO drum',
+    'Placa interna que quebra o jato de entrada e força a primeira separação por impacto/gravidade.',
+    '<p>O gás entra tangencialmente e bate no defletor: as gotas maiores escorrem para o fundo e o gás sobe desacelerado. Sem defletor, o jato atravessaria o vaso e arrastaria líquido direto ao demister.</p><p><b>REFERÊNCIA TÍPICA:</b> interno padrão de scrubber (API 12J); dimensões cenográficas dentro do vaso Ø 3,7 m.</p>',
+    'Chapa de aço carbono / inox 316L', 'Placa 2,3 × 2,3 m frente ao bocal de entrada', 'API 12J · REFERÊNCIA TÍPICA'));
+  const koDemister = new THREE.Group();
+  koDemister.add(cyl(1.55, 1.55, .38, M.steel, 0, 9.72, 0, 28));                   // colchão de malha
+  const koDemRing = new THREE.Mesh(new THREE.TorusGeometry(1.58, .07, 8, 36), M.steelDark);
+  koDemRing.rotation.x = Math.PI / 2; koDemRing.position.y = 9.5; koDemRing.castShadow = true;
+  koDemister.add(koDemRing);                                                       // anel de suporte
+  for (let i = -2; i <= 2; i++) koDemister.add(box(2.9 - Math.abs(i) * .55, .07, .12, M.steelDark, 0, 9.47, i * .62)); // grade de apoio
+  ko.add(koDemister);
+  registerPart(koDemister, meta('ko-demister', 'Demister (extrator de névoa) do KO drum',
+    'Colchão de malha metálica no topo que coalesce a névoa fina antes da saída de gás.',
+    '<p>As microgotas colidem nos fios da malha, coalescem e gotejam de volta. É a última barreira contra líquido no queimador — demister entupido ou inundado é causa clássica de “chuva de óleo” no flare.</p><p><b>REFERÊNCIA TÍPICA:</b> malha de inox 316L sobre grade de apoio, abaixo da saída de gás.</p>',
+    'Malha de arame inox 316L, grade e anel em aço carbono', 'Ø 3,1 m × 0,38 m de colchão', 'API 12J · REFERÊNCIA TÍPICA'));
+  const koLiquidMat = new THREE.MeshStandardMaterial({ color: 0xd98a1f, transparent: true, opacity: .45, roughness: .25, depthWrite: false });
+  const koInventory = new THREE.Group();
+  const koLiquid = cyl(1.58, 1.58, 1.9, koLiquidMat, 0, 1.2, 0, 28);
+  koLiquid.userData.noBatch = true; koLiquid.castShadow = false;
+  koInventory.add(koLiquid);                                                       // inventário translúcido (nível ~2,15 m)
+  ko.add(koInventory);
+  registerPart(koInventory, meta('ko-liquid-inventory', 'Inventário líquido do KO drum',
+    'Líquido coletado no fundo do vaso (translúcido no modelo), drenado por nível para o tanque de drenos.',
+    '<p>Volume de retenção entre o nível baixo (selo contra passagem de gás) e o nível alto (alarme/trip). O nível exibido é <b>HIPÓTESE DE PROJETO</b> cenográfica — sem cálculo de tempo de residência.</p>',
+    'Hidrocarboneto líquido / água produzida (representação)', 'Nível ~2,15 m · Ø interno 3,16 m', 'API 12J · HIPÓTESE DE PROJETO'));
+  const koLevel = new THREE.Group();
+  koLevel.add(cyl(.09, .09, 3.2, M.glass, 1.42, 2.7, 1.68, 10));                   // visor tubular externo
+  koLevel.add(cyl(.055, .055, 2.5, koLiquidMat, 1.42, 1.55, 1.68, 8));             // coluna de líquido no visor
+  koLevel.add(pipeBetween([1.42, 4.3, 1.68], [.95, 4.3, 1.12], .07, M.pipe));      // tomadas ao vaso
+  koLevel.add(pipeBetween([1.42, 1.1, 1.68], [.95, 1.1, 1.12], .07, M.pipe));
+  koLevel.add(box(.55, .8, .4, M.steelDark, 1.95, 2.7, 1.95));                     // transmissor LT
+  koLevel.add(sphere(.09, new THREE.MeshStandardMaterial({ color: 0x22ff88, emissive: 0x0a6622 }), 1.95, 3.25, 2.17));
+  koLevel.add(tubePath([[1.95, 2.3, 1.95], [2.3, 1.2, 2.3], [2.3, .35, 2.3]], .045, M.rubber)); // cabo de sinal
+  ko.add(koLevel);
+  registerPart(koLevel, meta('ko-level-transmitter', 'Nível do KO drum — visor e LT',
+    'Visor tubular externo + transmissor de nível que comanda dreno automático e alarmes de nível alto/baixo.',
+    '<p>Nível alto inunda o demister e arrasta líquido ao flare; nível baixo perde o selo e o gás escapa pelo dreno. O LT comanda a válvula de dreno e gera alarmes/trip no painel do flare.</p><p><b>REFERÊNCIA TÍPICA:</b> câmara externa (bridle) com visor e LT; faixa cenográfica.</p>',
+    'Visor de vidro borossilicato, LT em inox 316', 'Faixa visual ~1,1–4,3 m', 'ISA 5.1 · REFERÊNCIA TÍPICA'));
+  const koDrain = new THREE.Group();
+  koDrain.add(pipeBetween([.75, .75, .95], [2.15, .75, 2.05], .15, M.pipeRed));    // saída do fundo/saia
+  const koDrainValve = valve(.34); koDrainValve.position.set(2.3, .75, 2.2); koDrain.add(koDrainValve);
+  const koDrainAct = actuator(.4); koDrainAct.position.set(2.3, 1.35, 2.2); koDrain.add(koDrainAct);
+  koDrain.add(tubePath([[2.45, .75, 2.35], [3.1, .55, 2.9], [3.1, .3, 3.4]], .14, M.pipeRed)); // p/ tanque de drenos (sem furar o convés)
+  const koDrainFlange = flange(.26); koDrainFlange.position.set(3.1, .3, 3.45); koDrainFlange.rotation.x = Math.PI / 2; koDrain.add(koDrainFlange);
+  ko.add(koDrain);
+  registerPart(koDrain, meta('ko-drain', 'Dreno automático do KO drum',
+    'Válvula atuada por nível que escoa o líquido coletado para o tanque de drenos.',
+    '<p>Abre por nível alto e fecha por nível baixo, mantendo o selo líquido do fundo. Falha fechada inunda o vaso; falha aberta manda gás para o tanque de drenos — por isso atuador com posição de falha definida.</p><p><b>REFERÊNCIA TÍPICA:</b> rota cenográfica até a área do tanque de drenos.</p>',
+    'Aço carbono, válvula esfera atuada pneumaticamente', 'Ø visual 0,3 m', 'API 521 · REFERÊNCIA TÍPICA'));
   add(ko, meta('ko-drum', 'Scrubber / KO drum (vaso knockout)',
     'Vaso vertical que retira as últimas gotas de líquido do gás antes do queimador, protegendo a chama e o convés.',
     '<p>Líquido arrastado para o flare apaga a chama, gera fumaça e pode “chover” óleo queimando sobre o navio. O KO drum desacelera o gás, condensa e coleta esse líquido no fundo, com demister no topo e dreno automático por nível.</p><p>É item obrigatório do sistema de flare em qualquer instalação offshore.</p>',
@@ -126,6 +199,54 @@ export function buildFlare(scene) {
   const seal = new THREE.Group(); seal.position.set(TEST_X - 33, Y, 16.5);
   seal.add(verticalVessel(6.5, 1.35, M.blue));
   seal.add(tubePath([[2.6, 7.6, 0], [6, 9.8, .5], [9.5, 10.6, 1]], .42, M.pipeYellow));
+  // Internos do selo (filhos antes do pai): vaso Ø2,7×6,5 m; a saída do KO
+  // chega pelo topo no eixo (mundo -47, Y+8,2, 16,5) e o dip leg mergulha
+  // no inventário — é esse mergulho que forma o sifão anti-flashback.
+  const sealDipLeg = new THREE.Group();
+  sealDipLeg.add(cyl(.34, .34, 6.6, M.pipeYellow, 0, 4.9, 0, 16));                 // dip leg y 1,6–8,2
+  const sealSparger = new THREE.Mesh(new THREE.TorusGeometry(.52, .11, 10, 28), M.pipeYellow);
+  sealSparger.rotation.x = Math.PI / 2; sealSparger.position.y = 1.72; sealSparger.castShadow = true;
+  sealDipLeg.add(sealSparger);                                                     // anel sparger submerso
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    sealDipLeg.add(pipeBetween([Math.cos(a) * .3, 1.72, Math.sin(a) * .3], [Math.cos(a) * .72, 1.58, Math.sin(a) * .72], .055, M.steelDark));
+  }
+  seal.add(sealDipLeg);
+  registerPart(sealDipLeg, meta('seal-dip-leg', 'Dip leg e sparger do selo líquido',
+    'Tubo de mergulho com anel sparger: o gás borbulha pelo líquido e a chama não consegue retornar.',
+    '<p>A profundidade de mergulho define a pressão que o selo suporta sem deixar o gás passar “a seco”. O sparger distribui o borbulhamento e evita golfadas. Se o nível cair abaixo da boca do dip leg, o selo se perde — daí o controle de nível e a reposição.</p><p><b>REFERÊNCIA TÍPICA:</b> arranjo clássico de liquid seal drum (API 521/537); mergulho cenográfico.</p>',
+    'Aço carbono, sparger em inox 316', 'Dip leg Ø 0,68 m · mergulho ~1,0 m', 'API 521 / API 537 · REFERÊNCIA TÍPICA'));
+  const sealLiquidMat = new THREE.MeshStandardMaterial({ color: 0x2e7fc2, transparent: true, opacity: .42, roughness: .2, depthWrite: false });
+  const sealInventory = new THREE.Group();
+  const sealLiquid = cyl(1.13, 1.13, 2.45, sealLiquidMat, 0, 1.48, 0, 28);
+  sealLiquid.userData.noBatch = true; sealLiquid.castShadow = false;
+  sealInventory.add(sealLiquid);                                                   // inventário translúcido (nível ~2,7 m)
+  seal.add(sealInventory);
+  registerPart(sealInventory, meta('seal-liquid-inventory', 'Inventário do selo líquido',
+    'Coluna de líquido (translúcida no modelo) que forma a barreira anti-flashback e anti-entrada de ar.',
+    '<p>Nível controlado automaticamente: evaporação e arraste são compensados pela reposição. Nível exibido é <b>HIPÓTESE DE PROJETO</b> cenográfica.</p>',
+    'Água/glicol ou óleo de selo (representação)', 'Nível ~2,7 m · Ø interno 2,26 m', 'API 521 · HIPÓTESE DE PROJETO'));
+  const sealLevel = new THREE.Group();
+  sealLevel.add(cyl(.09, .09, 3.4, M.glass, 1.08, 2.5, 1.18, 10));                 // indicador externo
+  sealLevel.add(cyl(.055, .055, 2.3, sealLiquidMat, 1.08, 1.55, 1.18, 8));
+  sealLevel.add(pipeBetween([1.08, 4.2, 1.18], [.72, 4.2, .78], .07, M.pipe));
+  sealLevel.add(pipeBetween([1.08, .85, 1.18], [.72, .85, .78], .07, M.pipe));
+  sealLevel.add(box(.5, .75, .38, M.steelDark, 1.55, 2.5, 1.45));                  // LT do selo
+  sealLevel.add(sphere(.085, new THREE.MeshStandardMaterial({ color: 0x22ff88, emissive: 0x0a6622 }), 1.55, 3.02, 1.66));
+  seal.add(sealLevel);
+  registerPart(sealLevel, meta('seal-level-indicator', 'Indicador e LT de nível do selo',
+    'Visor externo + transmissor que vigiam o nível do selo e comandam a reposição.',
+    '<p>Nível baixo = selo perdido (risco de flashback e entrada de ar no header); nível alto = contrapressão excessiva no header. Alarmes e reposição automática mantêm a faixa.</p><p><b>REFERÊNCIA TÍPICA:</b> câmara externa com visor e LT.</p>',
+    'Vidro borossilicato, LT em inox 316', 'Faixa visual ~0,85–4,2 m', 'ISA 5.1 · REFERÊNCIA TÍPICA'));
+  const sealMakeup = new THREE.Group();
+  sealMakeup.add(tubePath([[.72, .85, .78], [1.6, .6, -.6], [2.6, .55, -4.2], [3.0, .8, -7.6], [3.0, 1.15, -8.1]], .1, M.blue)); // reposição vinda da área do tanque de drenos
+  const sealMakeupValve = valve(.26, M.blue); sealMakeupValve.position.set(1.85, .62, -1.7); sealMakeup.add(sealMakeupValve);
+  const sealCheck = cyl(.17, .24, .55, M.steelDark, 2.35, .58, -3.1, 12); sealCheck.rotation.x = Math.PI / 2.4; sealMakeup.add(sealCheck); // retenção
+  seal.add(sealMakeup);
+  registerPart(sealMakeup, meta('seal-makeup', 'Reposição (make-up) do selo líquido',
+    'Linha com válvula de controle e retenção que repõe o líquido evaporado/arrastado do selo.',
+    '<p>Alimentada a partir da área do tanque de drenos, abre por nível baixo e fecha na faixa normal. A retenção impede retorno de gás pela linha de reposição.</p><p><b>HIPÓTESE DE PROJETO:</b> rota cenográfica rente ao convés.</p>',
+    'Aço carbono / Cu-Ni, válvula de controle', 'Ø visual 0,2 m', 'API 521 · HIPÓTESE DE PROJETO'));
   add(seal, meta('liquid-seal', 'Selo líquido (liquid seal drum)',
     'Barreira de líquido que impede o retorno de chama (flashback) e a entrada de ar no header do flare.',
     '<p>Um nível controlado de líquido forma um “sifão” industrial: o gás borbulha e passa, mas a chama não consegue voltar pela tubulação nem o ar entrar e formar mistura explosiva dentro do header. Junto com a purga contínua de gás inerte/combustível, mantém o sistema seguro 24h.</p>',
@@ -187,8 +308,98 @@ export function buildFlare(scene) {
       '<p>Rota conceitual de água associada ao queimador. Não é a tubulação da cortina d’água, que possui conjunto próprio.</p><p><b>HIPÓTESE DE PROJETO:</b> vazão e pressão não especificadas.</p>',
       'Cu-Ni/inox, referência típica para serviço com água do mar', 'Rota aproximada de 40 m · diâmetro visual 0,30 m',
       'NFPA 15 / API 537 · HIPÓTESE DE PROJETO'));
-    // passarela de manutenção + guarda-corpo
-    boom.add(pipeBetween([25.8, Y + 14.6, s * 20], [30.8, Y + 25, s * 56], .07, M.yellow));
+    // --- base, contraventamento, passarela apoiada e abraçadeiras ---
+    // Eixo real do boom base->ponta; lateral horizontal p/ fora (+x nos dois bordos).
+    const boomAxis = new THREE.Vector3(tip[0] - base[0], tip[1] - base[1], tip[2] - base[2]);
+    const boomDir = boomAxis.clone().normalize();
+    const boomSide = new THREE.Vector3(boomAxis.z, 0, -boomAxis.x).normalize();
+    if (boomSide.x < 0) boomSide.negate();
+    const boomPoint = (t, sideOff = 0, upOff = 0) => new THREE.Vector3(
+      base[0] + boomAxis.x * t + boomSide.x * sideOff,
+      base[1] + boomAxis.y * t + upOff,
+      base[2] + boomAxis.z * t + boomSide.z * sideOff);
+    const arr = (v) => [v.x, v.y, v.z];
+    const boomBase = new THREE.Group();
+    boomBase.add(box(7.2, .55, 7.2, M.steelDark, 24, Y + .28, s * 19.6));          // placa de base
+    for (const dx of [-3.1, 3.1]) for (const dz of [-3.1, 3.1])
+      boomBase.add(cyl(.17, .17, .85, M.steel, 24 + dx, Y + .75, s * 19.6 + dz, 10)); // chumbadores
+    for (const dx of [-2.2, 2.2]) {                                                // enrijecedores do pedestal
+      const gusset = box(.28, 4.6, 2.6, M.steelDark, 24 + dx, Y + 2.6, s * 19.6);
+      gusset.rotation.x = s * .42; boomBase.add(gusset);
+    }
+    const slewRing = cyl(2.7, 2.9, .85, M.steel, 24, Y + 12.55, s * 19.6, 24);     // anel de giro sobre o pedestal
+    boomBase.add(slewRing);
+    for (const dx of [-1.55, 1.55])
+      boomBase.add(box(.45, 2.5, 3.4, M.steelDark, 24 + dx, Y + 13.9, s * 19.6));  // bochechas da articulação
+    const hingePin = cyl(.34, .34, 3.9, M.steel, 24, Y + 14.3, s * 19.6, 14);
+    hingePin.rotation.z = Math.PI / 2; boomBase.add(hingePin);                     // pino de articulação (eixo x)
+    boom.add(boomBase);
+    registerPart(boomBase, meta(`flare-boom-base-${sideName}`, `Base e articulação do boom — ${sideName}`,
+      'Placa de base com chumbadores, pedestal enrijecido, anel de giro e pino de articulação da lança.',
+      '<p>A base transfere o momento de tombamento da lança de ~40 m (peso próprio + vento + empuxo da chama) para a estrutura do convés. O pino permite içar/abaixar o boom para manutenção do queimador.</p><p><b>HIPÓTESE DE PROJETO:</b> arranjo cenográfico sobre o pedestal existente.</p>',
+      'Aço estrutural, pino em aço-liga', 'Placa 7,2 × 7,2 m · anel Ø 5,4 m', 'API 537 · HIPÓTESE DE PROJETO'));
+    const boomBracing = new THREE.Group();
+    boomBracing.add(box(2.4, .8, 2.4, M.steelDark, 17.8, Y + .4, s * 16.2));       // bloco de ancoragem no convés
+    boomBracing.add(pipeBetween([17.8, Y + .8, s * 16.2], arr(boomPoint(.42, 0, -.6)), .11, M.steelDark)); // contraventamento principal
+    boomBracing.add(pipeBetween([21.2, Y + .6, s * 16.8], arr(boomPoint(.3, -1.1, -.5)), .09, M.steelDark));
+    boomBracing.add(pipeBetween([26.8, Y + .6, s * 22.4], arr(boomPoint(.3, 1.1, -.5)), .09, M.steelDark));
+    boomBracing.add(pipeBetween(arr(boomPoint(.42, 0, -.6)), [24, Y + 19, s * 19.6], .09, M.steelDark)); // tirante ao mastro do pedestal
+    boom.add(boomBracing);
+    registerPart(boomBracing, meta(`flare-boom-bracing-${sideName}`, `Contraventamento do boom — ${sideName}`,
+      'Tirantes e escoras que travam a lança contra vento, balanço do navio e vibração da chama.',
+      '<p>Sem contraventamento, a lança treliçada oscilaria e fadigaria as tubulações de gás/óleo. As escoras ligam a treliça ao pedestal e a um bloco de ancoragem no convés.</p><p><b>HIPÓTESE DE PROJETO:</b> geometria cenográfica ancorada em pontos reais do convés/pedestal.</p>',
+      'Cabos/barras de aço estrutural', 'Vãos de 12–20 m', 'API 537 · HIPÓTESE DE PROJETO'));
+    const walkway = new THREE.Group();
+    const bays = 9, deckPts = [], railTopPts = [], railMidPts = [];
+    for (let i = 0; i <= bays; i++) {
+      const t = i / bays;
+      const halfW = (3.6 + (1.5 - 3.6) * t) / 2;                                   // meia-largura da treliça
+      const deckC = boomPoint(t, halfW + .85, -.15);                               // centro da passarela
+      deckPts.push(deckC);
+      // suporte horizontal treliça->passarela + escora diagonal (nada flutuando)
+      walkway.add(pipeBetween(arr(boomPoint(t, halfW * .55, -.1)), arr(boomPoint(t, halfW + 1.35, -.28)), .07, M.steelDark));
+      walkway.add(pipeBetween(arr(boomPoint(t, halfW * .4, -halfW * .85)), arr(boomPoint(t, halfW + 1.3, -.3)), .06, M.steelDark));
+      const postBase = boomPoint(t, halfW + 1.38, -.05);
+      walkway.add(pipeBetween(arr(postBase), arr(postBase.clone().add(new THREE.Vector3(0, 1.1, 0))), .045, M.yellow));
+      railTopPts.push(postBase.clone().add(new THREE.Vector3(0, 1.1, 0)));
+      railMidPts.push(postBase.clone().add(new THREE.Vector3(0, .58, 0)));
+      if (i < bays) {                                                              // piso segmentado seguindo a inclinação
+        const t2 = (i + 1) / bays, halfW2 = (3.6 + (1.5 - 3.6) * t2) / 2;
+        const deckC2 = boomPoint(t2, halfW2 + .85, -.15);
+        const segLen = deckC.distanceTo(deckC2);
+        const plank = box(segLen + .06, .12, 1.15, M.steelDark);
+        plank.position.copy(deckC).add(deckC2).multiplyScalar(.5);
+        plank.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), deckC2.clone().sub(deckC).normalize());
+        walkway.add(plank);
+        const toe = box(segLen + .06, .16, .05, M.yellow);
+        toe.position.copy(plank.position).addScaledVector(boomSide, .58); toe.position.y += .1;
+        toe.quaternion.copy(plank.quaternion); walkway.add(toe);                   // rodapé (toe plate)
+      }
+    }
+    for (let i = 0; i < bays; i++) {
+      walkway.add(pipeBetween(arr(railTopPts[i]), arr(railTopPts[i + 1]), .05, M.yellow));
+      walkway.add(pipeBetween(arr(railMidPts[i]), arr(railMidPts[i + 1]), .04, M.yellow));
+    }
+    boom.add(walkway);
+    registerPart(walkway, meta(`flare-boom-walkway-${sideName}`, `Passarela de manutenção do boom — ${sideName}`,
+      'Passarela inclinada com piso segmentado, suportes/escoras à treliça, guarda-corpo e rodapé.',
+      '<p>Permite acesso ao queimador para inspeção de pilotos, sensores e bocal sem guindaste. Cada vão é apoiado por suporte horizontal e escora diagonal ligados aos montantes da treliça.</p><p><b>HIPÓTESE DE PROJETO:</b> largura/arranjo cenográficos; guarda-corpo com trilhos superior/intermediário e toe plate.</p>',
+      'Grade de aço galvanizado, guarda-corpo amarelo de segurança', 'Largura ~1,15 m · ~40 m inclinados', 'IMO MODU Code · HIPÓTESE DE PROJETO'));
+    const clamps = new THREE.Group();
+    for (const t of [.18, .38, .58, .78, .93]) {
+      for (const [upOff, sideOff, r] of [[1.0, 0, .58], [.42, -.95, .3], [.42, .95, .28]]) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(r, .065, 8, 24), M.steelDark);
+        ring.position.copy(boomPoint(t, sideOff, upOff));
+        ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), boomDir);
+        ring.castShadow = true; clamps.add(ring);                                  // abraçadeira da linha
+        clamps.add(pipeBetween(arr(boomPoint(t, sideOff, upOff - r)), arr(boomPoint(t, sideOff * .4, -.4)), .05, M.steelDark)); // cinta à treliça
+      }
+    }
+    boom.add(clamps);
+    registerPart(clamps, meta(`flare-boom-clamps-${sideName}`, `Abraçadeiras das linhas do boom — ${sideName}`,
+      'Anéis e cintas que fixam as linhas de gás, óleo e atomização à treliça ao longo da lança.',
+      '<p>Espaçamento regular para conter vibração induzida pela chama/vento e permitir expansão térmica axial sem flambar as linhas.</p><p><b>HIPÓTESE DE PROJETO:</b> posições cenográficas sobre as rotas reais das três linhas.</p>',
+      'Aço carbono galvanizado', '5 estações × 3 linhas por boom', 'API 537 · HIPÓTESE DE PROJETO'));
     add(boom, meta(`flare-boom-${sideName}`, `Boom do queimador — ${sideName}`,
       `Lança treliçada de ~40 m que projeta o queimador para fora do casco, afastando chama e radiação do navio.`,
       `<p>O comprimento do boom é definido pelo cálculo de radiação térmica (API 521): na vazão máxima, o fluxo de calor no convés e nas acomodações deve ficar abaixo dos limites para pessoas e equipamentos. Por isso há um boom em cada bordo — queima-se sempre a sotavento.</p><p>Sobre a treliça correm três linhas: gás (amarela), óleo do queimador (vermelha) e água de atomização/cortina (azul).</p>`,
@@ -202,17 +413,60 @@ export function buildFlare(scene) {
     tipBody.rotation.x = s * .5; burner.add(tipBody);
     const coanda = cyl(1.05, .62, 1.5, M.inconel, 0, 3.1, s * .9, 20);            // bocal Coanda
     coanda.rotation.x = s * .5; burner.add(coanda);
-    for (let i = 0; i < 3; i++) {                                                  // 3 pilotos 24h
+    // Manifold de gás piloto + 3 pilotos individuais (filhos antes do pai).
+    const pilotManifold = new THREE.Group();
+    const manifoldRing = new THREE.Mesh(new THREE.TorusGeometry(1.38, .13, 10, 32), M.copper);
+    manifoldRing.rotation.x = Math.PI / 2; manifoldRing.position.y = -.95; manifoldRing.castShadow = true;
+    pilotManifold.add(manifoldRing);
+    pilotManifold.add(pipeBetween([-1.38, -.95, 0], [-2.6, -2.6, -s * 1.2], .11, M.copper)); // alimentação descendo o boom
+    const pilotValve = valve(.2, M.copper); pilotValve.position.set(-1.9, -1.7, -s * .55); pilotManifold.add(pilotValve);
+    burner.add(pilotManifold);
+    registerPart(pilotManifold, meta(`flare-pilot-manifold-${sideName}`, `Manifold de gás piloto — ${sideName}`,
+      'Anel distribuidor em cobre que alimenta os 3 pilotos a partir da linha de gás combustível do boom.',
+      '<p>Gás combustível limpo e regulado, com válvula de isolamento. Piloto sem alimentação é a falha mais comum — por isso redundância de 3 pilotos por queimador.</p><p><b>REFERÊNCIA TÍPICA:</b> arranjo cenográfico; pressão/vazão não especificadas.</p>',
+      'Cobre / inox 316', 'Anel Ø 2,76 m', 'API 537 · REFERÊNCIA TÍPICA'));
+    for (let i = 0; i < 3; i++) {                                                  // 3 pilotos 24h individuais
       const a = (i / 3) * Math.PI * 2;
       const px = Math.cos(a) * 1.15, pz = Math.sin(a) * 1.15;
-      burner.add(pipeBetween([px, -.6, pz], [px, 2.9, pz + s * .7], .09, M.copper));
+      const pilot = new THREE.Group();
+      pilot.add(pipeBetween([px * 1.2, -.95, pz * 1.2], [px, -.6, pz], .07, M.copper));   // alimentação do manifold
+      pilot.add(pipeBetween([px, -.6, pz], [px, 2.9, pz + s * .7], .09, M.copper));       // tubo do piloto
+      pilot.add(cyl(.16, .2, .5, M.inconel, px, 2.95, pz + s * .72, 12));                 // bocal do piloto
+      pilot.add(cyl(.06, .06, .85, M.white, px + .3, 2.55, pz + s * .62, 8));             // eletrodo cerâmico
+      pilot.add(pipeBetween([px + .3, 2.95, pz + s * .62], [px + .08, 3.18, pz + s * .72], .025, M.steel)); // ponta do eletrodo
+      pilot.add(tubePath([[px + .3, 2.15, pz + s * .62], [px + .55, .6, pz + s * .3], [px * 1.2, -.8, pz * 1.2]], .035, M.rubber)); // cabo de ignição
+      const sensorMat = new THREE.MeshStandardMaterial({ color: 0x22ff88, emissive: 0x0a6622 });
+      const sensorBody = cyl(.11, .13, .7, M.steelDark, px * 1.32, 2.45, pz * 1.32 + s * .55, 10);
+      sensorBody.rotation.z = -.5; pilot.add(sensorBody);                                 // sensor UV/IR
+      const sensorLens = sphere(.09, sensorMat, px * 1.22, 2.78, pz * 1.22 + s * .66);
+      sensorLens.userData.noBatch = true; pilot.add(sensorLens);
       const pilotFlame = sphere(.3, new THREE.MeshBasicMaterial({ color: 0x66ccff, transparent: true, opacity: .9 }), px, 3.25, pz + s * .78);
       pilotFlame.userData.noBatch = true;
       pilotFlame.scale.set(.7, 1.7, .7);
-      burner.add(pilotFlame); state.pilots.push(pilotFlame);
-      burner.add(cyl(.07, .07, 1.1, M.steelDark, px * 1.25, 2.6, pz * 1.25 + s * .6, 8)); // sensor UV/IR
+      pilot.add(pilotFlame);
+      burner.add(pilot);
+      registerPart(pilot, meta(`flare-pilot-${sideName}-${i + 1}`, `Piloto ${i + 1} do queimador — ${sideName}`,
+        'Piloto individual 24h com alimentação em cobre, eletrodo de ignição e sensor UV/IR próprio.',
+        '<p>Chama azul permanente que acende o gás do teste instantaneamente. O sensor UV/IR confirma a chama; se apagar, o painel de ignição reacende pelo eletrodo automaticamente (animação determinística de falha/reacendimento no modelo).</p><p><b>REFERÊNCIA TÍPICA:</b> 3 pilotos por tip, tubo em cobre/inox e bocal em Inconel.</p>',
+        'Tubo de cobre, bocal Inconel, eletrodo cerâmico', 'Altura ~3,9 m a partir da base do tip', 'API 537 · BP GIS 22-201 · REFERÊNCIA TÍPICA'));
+      state.pilots.push({ mesh: pilotFlame, sensorMat, idx: state.pilots.length });
     }
-    burner.add(box(1.5, 2.1, .8, M.yellow, -1.8, -.4, 0));                         // painel de ignição
+    const tipPanel = new THREE.Group();
+    tipPanel.add(box(1.5, 2.1, .8, M.yellow, -1.8, -.4, 0));                       // caixa de ignição no tip
+    tipPanel.add(box(1.3, 1.7, .08, M.steelDark, -1.8, -.3, .44));                 // porta
+    tipPanel.add(sphere(.09, new THREE.MeshStandardMaterial({ color: 0xff2222, emissive: 0xaa0000 }), -1.8, .28, .5)); // E-stop
+    for (let i = 0; i < 3; i++) {                                                  // lâmpada por piloto deste bordo (animada)
+      const tipLampMat = new THREE.MeshStandardMaterial({ color: 0x22ff88, emissive: 0x0a6622 });
+      const tipLamp = sphere(.07, tipLampMat, -2.15 + i * .35, -.35, .5);
+      tipLamp.userData.noBatch = true; tipPanel.add(tipLamp);
+      state.tipLamps.push({ mat: tipLampMat, pilotIdx: state.pilots.length - 3 + i });
+    }
+    tipPanel.add(tubePath([[-1.8, -1.45, 0], [-2.4, -2.8, -s * 1.1]], .06, M.rubber)); // cabo descendo o boom
+    burner.add(tipPanel);
+    registerPart(tipPanel, meta(`flare-tip-ignition-box-${sideName}`, `Caixa de ignição do tip — ${sideName}`,
+      'Caixa local com transformador de ignição, lâmpadas de status dos pilotos e parada de emergência.',
+      '<p>Gera a faísca dos eletrodos e reporta o estado de cada piloto ao painel principal. Fica junto ao queimador para cabos de alta tensão curtos.</p><p><b>HIPÓTESE DE PROJETO:</b> arranjo cenográfico.</p>',
+      'Gabinete inox 316L IP66', '1,5 × 2,1 m', 'API 537 · HIPÓTESE DE PROJETO'));
     add(burner, meta(`flare-tip-${sideName}`, `Queimador (flare tip) — ${sideName}`,
       'Ponta do queimador em Inconel com 3 pilotos acesos 24h, sensores UV/IR e ignição automática.',
       '<p>Os pilotos queimam gás combustível continuamente — são o “fósforo permanente” que acende o gás do teste instantaneamente. Sensores ultravioleta/infravermelho confirmam a chama e reacendem automaticamente se um piloto apagar.</p><p>O bocal tipo Coanda usa o efeito de arraste de ar para queima sem fumaça; água atomizada ajuda a queimar o óleo do teste com mínima emissão.</p><p>A chama modelada (camadas com ruído, núcleo branco-amarelado, línguas laranja/vermelhas, base azulada curta e fagulhas) é <b>REFERÊNCIA TÍPICA</b> visual de flare de teste; comprimento e inclinação pelo vento são <b>HIPÓTESE DE PROJETO</b> ligados ao controle de vazão, sem cálculo de radiação (API 521) por trás do desenho.</p>',
@@ -318,10 +572,34 @@ export function buildFlare(scene) {
   // ---------- painel de ignição/controle + cabos ----------
   // Reposicionado para (17, Y, 17.5) para liberar corredor limpo de 2,30 m a boreste (issue #50).
   const panel = new THREE.Group(); panel.position.set(17, Y, 17.5);
+  // Detalhe do painel (posição e cabos do PR #57 preservados): plinto até o
+  // convés (antes flutuava 0,4 m), porta, mímico, seletores, E-stop, prensa-cabos.
+  panel.add(box(3.6, .42, 1.25, M.steelDark, 0, .21, 0));                          // plinto apoiado no convés
   panel.add(box(3.4, 2.6, 1, M.steelDark, 0, 1.7, 0));
+  panel.add(box(3.7, .14, 1.35, M.yellow, 0, 3.08, .08));                          // cobertura/sunshade
+  panel.add(box(3.06, 2.34, .07, M.steel, 0, 1.72, .52));                          // porta
   panel.add(box(3, 1.7, .12, M.glass, 0, 1.95, .55));
-  for (let i = 0; i < 5; i++)
-    panel.add(sphere(.09, new THREE.MeshStandardMaterial({ color: i ? 0x22ff88 : 0xffaa00, emissive: i ? 0x0a6622 : 0x664400 }), -1.2 + i * .6, 1.05, .56));
+  for (const hy of [.85, 2.55]) panel.add(cyl(.06, .06, .42, M.steelDark, -1.58, hy, .55, 8)); // dobradiças
+  panel.add(pipeBetween([1.38, 1.45, .62], [1.38, 1.95, .62], .045, M.steelDark)); // maçaneta
+  // mímico do processo na porta (linhas finas: header -> booms -> pilotos)
+  panel.add(box(2.5, .05, .03, M.yellow, 0, 2.42, .62));
+  panel.add(box(.05, .62, .03, M.yellow, -1.05, 2.12, .62));
+  panel.add(box(.05, .62, .03, M.yellow, 1.05, 2.12, .62));
+  panel.add(box(1.7, .3, .03, M.white, 0, 2.72, .62));                             // placa de identificação
+  for (let i = 0; i < 5; i++) {                                                    // lâmpadas de status (animadas)
+    const lampMat = new THREE.MeshStandardMaterial({ color: 0x22ff88, emissive: 0x0a6622 });
+    const lamp = sphere(.09, lampMat, -1.2 + i * .6, 1.05, .6);
+    lamp.userData.noBatch = true; panel.add(lamp); state.panelLamps.push(lampMat);
+  }
+  for (let i = 0; i < 3; i++) {                                                    // chaves seletoras boreste/bombordo/ignição
+    const selector = cyl(.11, .11, .1, M.steelDark, -.85 + i * .85, .68, .58, 12);
+    selector.rotation.x = Math.PI / 2; panel.add(selector);
+    const knob = box(.07, .3, .07, M.yellow, -.85 + i * .85, .72, .66);
+    knob.rotation.z = (i - 1) * .6; panel.add(knob);
+  }
+  panel.add(cyl(.16, .2, .14, M.pipeRed, 1.32, .68, .6, 14));                      // E-stop cogumelo
+  for (let i = 0; i < 4; i++)
+    panel.add(cyl(.09, .11, .3, M.rubber, -1.2 + i * .8, .42, .35, 10));           // prensa-cabos inferiores
   // Cabo de comando contorna por dentro (z<18) a base do suporte do header
   // (x 18,9–21,1, z 18,0–20,2, y Y–Y+0,5) e só sobe após x=21,1 — revisão PR #57.
   panel.add(tubePath([[0, .5, 0], [2.5, .35, -.1], [4.5, .6, 0], [6, 2.5, 1.6], [7, 11, 2.2]], .09, M.rubber));   // cabo de comando
@@ -669,7 +947,27 @@ export function buildFlare(scene) {
     }
     for (const { light, side } of state.lights)
       light.intensity = on && side === app.burnSide ? (2600 + Math.sin(t * 19) * 500 + Math.sin(t * 31) * 300) * (.3 + f) : 0;
-    state.pilots.forEach((p, i) => { const s = .9 + Math.sin(t * 13 + i * 2.1) * .18; p.scale.set(.7 * s, 1.7 * s, .7 * s); });
+    // pilotos: tremulação + falha/reacendimento determinístico; sensor e
+    // lâmpada do painel acompanham (verde=aceso, âmbar=reacendendo, vermelho=apagado)
+    let anyPilotOut = false, anyPilotRelight = false;
+    for (const p of state.pilots) {
+      const k = pilotIntensity(t, p.idx); p.k = k;
+      if (k === 0) anyPilotOut = true; else if (k < 1) anyPilotRelight = true;
+      const flick = .9 + Math.sin(t * 13 + p.idx * 2.1) * .18;
+      p.mesh.visible = k > 0;
+      p.mesh.scale.set(.7 * flick * Math.max(k, .001), 1.7 * flick * Math.max(k, .001), .7 * flick * Math.max(k, .001));
+      const c = k === 0 ? 0xff2222 : k < 1 ? 0xffaa00 : 0x22ff88;
+      p.sensorMat.color.setHex(c); p.sensorMat.emissive.setHex(k === 0 ? 0xaa0000 : k < 1 ? 0x664400 : 0x0a6622);
+    }
+    state.panelLamps.forEach((m, i) => {
+      if (i === 0) { const c = anyPilotOut ? 0xff2222 : anyPilotRelight ? 0xffaa00 : 0x22ff88;
+        m.color.setHex(c); m.emissive.setHex(anyPilotOut ? 0xaa0000 : anyPilotRelight ? 0x664400 : 0x0a6622); }
+    });
+    for (const { mat, pilotIdx } of state.tipLamps) {                              // lâmpada individual de cada piloto no tip
+      const k = state.pilots[pilotIdx]?.k ?? 1;
+      mat.color.setHex(k === 0 ? 0xff2222 : k < 1 ? 0xffaa00 : 0x22ff88);
+      mat.emissive.setHex(k === 0 ? 0xaa0000 : k < 1 ? 0x664400 : 0x0a6622);
+    }
     state.curtains.forEach((c) => { c.visible = on; c.material.opacity = .1 + f * .1; });
 
     const showInstruments=app.mode==='xray' && app.activeSystems?.has('flare');
