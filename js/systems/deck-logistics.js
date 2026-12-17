@@ -86,8 +86,9 @@ export function buildDeckLogistics(scene) {
   // defensas com metadados do sistema mooring e carretéis de cabo sobressalente
   // no convés, sem duplicar geometria nos mesmos pontos.
   const fenders = new THREE.Group();
-  // defensas adicionais um pouco deslocadas (não coincidem com -84/-52/-20 de ship.js)
-  for (const fx of [-68, -36, -4]) {
+  // defensas adicionais um pouco deslocadas (não coincidem com -84/-52/-20 de ship.js);
+  // -28 em vez de -4: a proa do PSV termina em x≈-10 no mundo (revisão Gemini PR #54)
+  for (const fx of [-68, -36, -28]) {
     const f = sphere(2.4, M.rubber, fx, 3.2, 44); // mesmo alinhamento das defensas de ship.js
     f.scale.set(1.55, 0.82, 0.82);
     fenders.add(f);
@@ -132,7 +133,7 @@ export function buildDeckLogistics(scene) {
     name: 'Carretéis de cabo de amarração',
     brief: 'Dois carretéis de cabo sobressalente no convés de bombordo para amarração a PSV e cais.',
     detail: '<p>Cabos de fibra (HMPE/poliéster) estocados em carretéis próximos aos pontos de amarração a PSV. Complementam as linhas já lançadas (psv-mooring-lines) e os cabeços do sistema de ancoragem auxiliar. Em ultraprofundo o station-keeping do poço é DP3; estes carretéis servem à logística ship-to-ship e a atracação.</p>',
-    material: 'Estrutura de aço, cabo de fibra de alta módulo',
+    material: 'Estrutura de aço, cabo de fibra de alto módulo',
     dimensions: '2 carretéis · Ø tambor ~2,7 m · cabo Ø 48–64 mm',
     standard: 'OCIMF MEG4 · IMCA',
   });

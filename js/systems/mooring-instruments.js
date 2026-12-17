@@ -7,7 +7,9 @@ import { DECK_Y } from '../ship.js?v=5.10.1';
 // Em ultraprofundo quem segura posição é o DP3 — ancoragem é auxiliar
 // (porto, águas rasas, espera, contingência). Não duplica o bloco
 // simplificado de ship.js (id 'mooring'); aqui as peças ganham detalhe
-// e metadados próprios para o raio-X do sistema 'mooring'.
+// e metadados próprios para o raio-X do sistema 'mooring'. O bloco
+// antigo de ship.js é duplicidade a remover na integração (fora do
+// escopo desta fatia); as peças novas evitam sobrepor a geometria dele.
 // =====================================================================
 
 const Y = DECK_Y;
@@ -25,9 +27,14 @@ export function buildMooringInstruments(scene) {
   // (meia-boca por estação em ship.js), acomodação (x 61..95, z ±18),
   // contêineres de popa e estoque de riser — o escalonamento 0,96/0,94
   // do Grok punha os guinchos de proa dentro da acomodação.
+  // Revisão Gemini (PR #54): guinchos de popa recuados de (-100, ±17)
+  // para (-94, ±17,5) — a base sobrepunha a caixa azul do bloco antigo
+  // de ship.js (-101, ±14) e os cabeços existentes em (-100, ±19,6).
   const winchSpots = [
-    [106, 9], [106, -9], [-100, 17], [-100, -17],
-    [56, 18], [56, -18], [-48.5, 18], [-48.5, -18],
+    [106, 9], [106, -9], [-94, 17.5], [-94, -17.5],
+    // (-49,5 a boreste: o motor em -48,5 sobrepunha o contêiner (-40, -16);
+    // a bombordo -48,5 fica, pois -49,5 encostaria no estoque de riser)
+    [56, 18], [56, -18], [-48.5, 18], [-49.5, -18],
   ];
   winchSpots.forEach(([x, z], i) => {
     const wx = x, wz = z;
@@ -62,9 +69,13 @@ export function buildMooringInstruments(scene) {
 
   // ---------- Fairleads (buzinas) — guiam a amarra pelo costado ----------
   const fairleads = new THREE.Group();
+  // Revisão Gemini (PR #54): fairleads de proa/popa fora dos cilindros
+  // do bloco antigo de ship.js ((104, ±14) e (-106, ±14), r=1,7);
+  // meia-nau de vante fora dos cabeços existentes (70..71,3, ±19,6) e
+  // de ré fora da fileira 3 do estoque de riser (x -81..-51, z 16,8..19,6).
   const flSpots = [
-    [104, 13], [104, -13], [-106, 13], [-106, -13],
-    [72, 19.2], [72, -19.2], [-72, 19.2], [-72, -19.2],
+    [108, 11.5], [108, -11.5], [-109.5, 10.5], [-109.5, -10.5],
+    [74, 19.2], [74, -19.2], [-88, 19.2], [-88, -19.2],
   ];
   flSpots.forEach(([x, z]) => {
     const fx = x, fz = z; // arbitragem: sem escalonamento, posição = convés real
@@ -126,7 +137,9 @@ export function buildMooringInstruments(scene) {
     // proa / popa — pares para amarras de porto
     [110, 5], [110, -5], [-112, 12], [-112, -12],
     // pontos de amarração a PSV (bordo de bombordo, z positivo)
-    [-84, 19.4], [-52, 19.4], [-20, 19.4], [20, 19.4],
+    // (-44 em vez de -52: a base sobrepunha a fileira 3 do riser store
+    // e o guincho de meia-nau em (-48,5, 18) — revisão Gemini PR #54)
+    [-84, 19.4], [-44, 19.4], [-20, 19.4], [20, 19.4],
   ];
   bolSpots.forEach(([x, z]) => {
     // base
@@ -167,7 +180,7 @@ export function buildMooringInstruments(scene) {
       locker.add(coil);
     }
     // guia de saída da amarra para o convés
-    locker.add(pipeBetween([100, 10, s * 7], [104, Y + 0.4, s * 13], 0.22, M.steelDark, 10));
+    locker.add(pipeBetween([100, 10, s * 7], [108, Y + 0.4, s * 11.5], 0.22, M.steelDark, 10));
   }
   add(locker, meta(
     'chain-locker',
@@ -183,9 +196,10 @@ export function buildMooringInstruments(scene) {
   // Mantém o conceito do bloco antigo: 8 linhas até o fundo, só relevantes
   // quando o sistema mooring está ativo no raio-X.
   const lines = new THREE.Group();
+  // Partida alinhada aos fairleads (flSpots) — revisão Gemini PR #54.
   const lineEnds = [
-    [102, 15], [102, -15], [-102, 15], [-102, -15],
-    [60, 20], [60, -20], [-60, 20], [-60, -20],
+    [108, 11.5], [108, -11.5], [-109.5, 10.5], [-109.5, -10.5],
+    [74, 19.2], [74, -19.2], [-88, 19.2], [-88, -19.2],
   ];
   lineEnds.forEach(([x, z]) => {
     const ax = x * 2.15, az = z * 4.6;
@@ -209,27 +223,45 @@ export function buildMooringInstruments(scene) {
     'Cabo de aço / amarra grau R3–R4, âncoras de arrasto de alta holding',
     '8 linhas · âncoras ~15–20 t típico',
   ));
-  g.add(label('Ancoragem', [104, Y + 9.5, 13], '#ffd60a', 0.9));
+  g.add(label('Ancoragem', [108, Y + 9.5, 11.5], '#ffd60a', 0.9));
 
   // ---------- Cabos de amarração ao PSV (bordo de bombordo) ----------
   // ship.js já tem defensas pneumáticas; aqui os cabos tensionados entre
   // cabeços do sonda e o PSV (posição aproximada do PSV em ship.js).
   const psvLines = new THREE.Group();
-  const psvLineXs = [-84, -52, -20];
-  psvLineXs.forEach((x, i) => {
-    // cabo do cabeço do sonda (z≈19.4) até a região do PSV (z≈70, y≈6)
+  // Revisão Gemini (PR #54): extremos calculados nos cabeços REAIS do
+  // PSV — ship.js põe o PSV em (-52, 0, 78) com rotation.y = 0,04 e
+  // pares de cabeços locais (bx, 7,18, -8,7) e (bx + 0,85, 7,18, -8,7),
+  // bx ∈ [-34, -20, -6, 8, 18]. Aplicamos a transformada (rotação Y +
+  // translação) ao centro de cada par escolhido: bx -34 → mundo
+  // (-85,90, 7,18, 70,65); bx -6 → (-57,92, 7,18, 69,53);
+  // bx 18 → (-33,94, 7,18, 68,57). O PSV oscila em y/rotação z
+  // (ship.js), então o cabo estático casa com a posição de repouso.
+  const psvBollardWorld = (bx) => {
+    const lx = bx + 0.425, lz = -8.7, th = 0.04;
+    return [
+      -52 + lx * Math.cos(th) + lz * Math.sin(th),
+      7.18,
+      78 - lx * Math.sin(th) + lz * Math.cos(th),
+    ];
+  };
+  // [cabeço do sonda (bolSpots, z=19,4), bx do cabeço do PSV]
+  for (const [x, bx] of [[-84, -34], [-44, -6], [-20, 18]]) {
+    const end = psvBollardWorld(bx);
     psvLines.add(tubePath(
       [
         [x, Y + 1.1, 19.5],
-        [x - 2 + i, Y - 2, 32],
-        [x - 4 + i * 0.5, 4.5, 55],
-        [x - 2, 7.2, 69.3], // cabeço do PSV (ship.js: psv em (-52,0,78))
+        [x + (end[0] - x) * 0.25, Y - 2, 32],
+        [x + (end[0] - x) * 0.65, 4.5, 55],
+        end,
       ],
       0.08, M.rubber, 24,
     ));
     // olhal / manilha no extremo do sonda
     psvLines.add(sphere(0.22, M.steel, x, Y + 1.1, 19.5));
-  });
+    // olhal no cabeço do PSV
+    psvLines.add(sphere(0.22, M.steel, end[0], end[1], end[2]));
+  }
   add(psvLines, meta(
     'psv-mooring-lines',
     'Cabos de amarração ao PSV',
