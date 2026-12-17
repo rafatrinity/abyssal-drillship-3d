@@ -45,7 +45,18 @@ export function buildDrilling(scene) {
   // pipe handler / catwalk
   floor.add(box(16, 1, 2.6, M.steelDark, DX - 15, FLOOR - 4.6, 7));
   const catPipe = cyl(.24, .24, 13, M.steel, DX - 15, FLOOR - 3.7, 7, 12); catPipe.rotation.z = Math.PI / 2; floor.add(catPipe);
-  floor.add(lattice([DX - 8, FLOOR - 4, 7], [DX - 1.5, FLOOR + 1.5, 2.5], 1.6, 1.1, M.yellow, 5));
+  const pipeHandler = new THREE.Group();
+  pipeHandler.position.set(DX - 8, FLOOR - 4, 7);
+  // lattice local: [0,0,0]->[6.5,5.5,-4.5] equivale ao trecho original
+  // [DX-8,FLOOR-4,7]->[DX-1.5,FLOOR+1.5,2.5]
+  pipeHandler.add(lattice([0, 0, 0], [6.5, 5.5, -4.5], 1.6, 1.1, M.yellow, 5));
+  pipeHandler.add(box(1.4, .8, 1.4, M.steelDark, 6.5, 5.5, -4.5));              // garra do handler
+  pipeHandler.add(cyl(.5, .6, 1.6, M.blue, 0, .7, 0, 14));                       // pedestal giratório (base no topo do catwalk)
+  floor.add(pipeHandler);
+  registerPart(pipeHandler, meta('pipe-handler', 'Pipe handler / catwalk',
+    'Braço que levanta tubos do catwalk e os entrega ao centro do drill floor.',
+    '<p>O catwalk recebe os tubos do convés de tubos e o handler os eleva até a posição vertical sobre a mesa rotativa, reduzindo trabalho manual na zona de risco.</p><p><b>Classificação: REFERÊNCIA TÍPICA</b> de manuseio mecanizado de tubos.</p>',
+    'Aço estrutural, atuadores hidráulicos', 'Lança ~9,6 m · catwalk 16 × 2,6 m'));
   // stands de tubo no fingerboard
   for (let i = 0; i < 9; i++) {
     const x = DX - 6.4 + (i % 3) * 1.1, z = -6.6 + Math.floor(i / 3) * 1.1;
@@ -65,6 +76,85 @@ export function buildDrilling(scene) {
   registry.animated.push((t, dt) => { drum.rotation.y += dt * .8; });
   floor.add(person(DX + 3.4, FLOOR, -3.6, -2.2, 0xd8ff3d));
   floor.add(person(DX - 3.8, FLOOR, 4.4, .8, 0xff6a00));
+  // mesa rotativa detalhada: bucha mestra, slips e guarda do acionamento
+  const rotaryAssembly = new THREE.Group();
+  rotaryAssembly.position.set(DX, FLOOR, 0);
+  // Segmentos/slips no perímetro da mesa (r=2,45): dentro do diverter
+  // (r<=2,1) e do anel tensionador (r=2,9, y>=FLOOR+1,9) ficariam ocluídos.
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const seg = box(.55, .5, .9, M.steel, Math.cos(a) * 2.45, .8, Math.sin(a) * 2.45);
+    seg.rotation.y = -a; rotaryAssembly.add(seg);                                // segmentos da bucha
+    // suporte radial: apoia o segmento (base y=.55) na guarda (topo y=.355)
+    // e encosta no cone da mesa (r~2,08 em y=.45), sem vão vertical/radial
+    const bracket = box(.75, .2, .5, M.steelDark, Math.cos(a) * 2.38, .45, Math.sin(a) * 2.38);
+    bracket.rotation.y = -a; rotaryAssembly.add(bracket);
+  }
+  const slips = new THREE.Mesh(new THREE.TorusGeometry(2.45, .14, 8, 32), M.orange);
+  slips.rotation.x = Math.PI / 2; slips.position.y = 1.15;
+  slips.castShadow = true; slips.receiveShadow = true; rotaryAssembly.add(slips);
+  rotaryAssembly.add(cyl(2.35, 2.5, .35, M.yellow, 0, .18, 0, 24));              // guarda perimetral
+  floor.add(rotaryAssembly);
+  registerPart(rotaryAssembly, meta('rotary-table', 'Mesa rotativa',
+    'Mesa que gira a coluna de perfuração e sustenta os slips que seguram o tubo.',
+    '<p>Com top drive, a mesa atua principalmente como suporte dos slips durante conexões; a bucha mestra segmentada acomoda o conjunto de cunhas que trava a coluna.</p><p><b>Classificação: REFERÊNCIA TÍPICA.</b></p>',
+    'Aço fundido/forjado de alta resistência', 'Abertura ~1,5 m · Ø externo ~4,7 m'));
+  // iron roughneck: mordentes e rolos do spinner na cabeça existente
+  for (const sx of [-.45, .45]) rough.add(box(.5, 1.1, 1.5, M.steelDark, -3.9 + sx, 3.2, -2.6));
+  for (const sz of [-.4, .4]) {
+    const roller = cyl(.22, .22, .9, M.rubber, -3.9, 4.15, -2.6 + sz, 12);
+    roller.rotation.z = Math.PI / 2; rough.add(roller);
+  }
+  registerPart(rough, meta('iron-roughneck', 'Iron roughneck',
+    'Braço mecanizado que rosqueia e desrosqueia conexões com torque controlado.',
+    '<p>Os mordentes travam a conexão enquanto o spinner gira o tubo; o torque final é aplicado hidraulicamente, longe das mãos da equipe.</p><p><b>Classificação: REFERÊNCIA TÍPICA.</b></p>',
+    'Aço estrutural, mordentes de liga dura', 'Alcance ~4,5 m · torque típico até ~100 kN·m'));
+  // fingerboard: dedos que separam os stands
+  const fingerboard = new THREE.Group();
+  for (let i = 0; i < 4; i++)
+    fingerboard.add(box(.18, .35, 4.6, M.yellow, DX - 7.1 + i * 1.2, FLOOR + 24.425, -5.5));
+  for (let i = 0; i < 4; i++)
+    fingerboard.add(box(4.6, .35, .18, M.yellow, DX - 5.3, FLOOR + 24.425, -7.3 + i * 1.2));
+  floor.add(fingerboard);
+  registerPart(fingerboard, meta('fingerboard', 'Fingerboard',
+    'Grade no alto da torre que organiza os stands de tubo encostados.',
+    '<p>Os dedos separam os stands para o pipe handler/derrickman retirar um de cada vez sem emaranhar as colunas.</p><p><b>Classificação: REFERÊNCIA TÍPICA.</b></p>',
+    'Aço estrutural pintado', 'Grade ~4,6 × 4,6 m a ~24 m do drill floor'));
+  // cabine do sondador (driller's cabin) a vante-bombordo do drill floor,
+  // fora da perna da torre (15,5,-7,5) e do roughneck (12,6,3,4)
+  const cabin = new THREE.Group();
+  // Centro recuado p/ corpo/teto dentro da laje da subestrutura (x<=20);
+  // saia de 1,30 m apoia de FLOOR-1,30 (topo da laje) até o piso da cabine.
+  cabin.position.set(DX + 10.2, FLOOR, -5.8);
+  cabin.add(box(3.6, 1.3, 3.4, M.steelDark, 0, -.65, 0));                        // saia de apoio
+  cabin.add(box(3.6, .12, 3.4, M.steelDark, 0, .06, 0));                         // piso
+  // Paredes reais com aberturas (sem volume maciço): fundo (+x) e lateral -z
+  // fechadas; frente (-x, p/ mesa) e lateral +z com faixa envidraçada.
+  cabin.add(box(.12, 2.9, 3.4, M.white, 1.74, 1.45, 0));                         // parede de fundo
+  cabin.add(box(3.6, 2.9, .12, M.white, 0, 1.45, -1.64));                        // parede lateral -z
+  cabin.add(box(.12, 1.1, 3.4, M.white, -1.74, .55, 0));                         // peitoril frontal
+  cabin.add(box(.12, .35, 3.4, M.white, -1.74, 2.725, 0));                       // verga frontal
+  cabin.add(box(2.15, 1.1, .12, M.white, -.725, .55, 1.64));                     // peitoril lateral
+  cabin.add(box(.55, 2.9, .12, M.white, 1.525, 1.45, 1.64));                     // trecho lateral pós-porta
+  cabin.add(box(3.6, .35, .12, M.white, 0, 2.725, 1.64));                        // verga lateral
+  cabin.add(box(.1, 1.45, .12, M.steelDark, .3, 1.825, 1.64));                   // montante vidro/porta
+  const cabinGlass = new THREE.MeshPhysicalMaterial({ color: 0x9fd4e8, roughness: .08,
+    metalness: .1, transparent: true, opacity: .38, depthWrite: false });
+  const glassFront = box(.06, 1.45, 3.16, cabinGlass, -1.74, 1.825, 0);          // vidro p/ mesa
+  const glassSide = box(2.05, 1.45, .06, cabinGlass, -.775, 1.825, 1.64);        // vidro lateral (termina antes da porta)
+  glassFront.castShadow = glassSide.castShadow = false;
+  cabin.add(glassFront, glassSide);
+  cabin.add(box(3.6, .25, 3.4, M.steelDark, 0, 3.02, 0));                        // teto
+  cabin.add(box(1.4, .38, .6, M.steelDark, -1.1, .31, 0));                       // pedestal do console (piso y=.12 até base y=.50)
+  cabin.add(box(1.6, .9, .7, M.steelDark, -1.1, .95, 0));                        // console
+  cabin.add(box(.7, 1.1, .7, M.blue, -.2, .55, .8));                             // cadeira do sondador
+  cabin.add(box(.9, 2.1, .08, M.steel, .8, 1.05, 1.66));                         // porta
+  cabin.add(box(.9, .45, .1, M.white, .8, 2.325, 1.64));                         // bandeira sobre a porta (y 2,10–2,55)
+  floor.add(cabin);
+  registerPart(cabin, meta('drillers-cabin', 'Cabine do sondador',
+    'Cabine envidraçada de onde o sondador comanda perfuração, guincho e top drive.',
+    '<p>Visão direta da mesa rotativa e dos stands, com console de controles e telas de parâmetros de perfuração; pressurização protege contra gás e ruído.</p><p><b>Classificação: REFERÊNCIA TÍPICA.</b></p>',
+    'Aço, vidro laminado de segurança', 'Cabine ~3,6 × 3,4 × 3,1 m'));
   add(floor, meta('drill-floor', 'Drill floor equipado',
     'Piso de perfuração: mesa rotativa, iron roughneck, pipe handler, stands de tubo e drawworks.',
     '<p>É onde a coluna de perfuração é montada tubo a tubo. O iron roughneck rosqueia/desrosqueia as conexões com torque controlado, o pipe handler traz os tubos do convés e o drawworks (guincho principal) iça o bloco viajante com o cabo de perfuração.</p><p><b>Classificação: REFERÊNCIA TÍPICA</b> de drillships de 7ª geração com atividade simples.</p>',
