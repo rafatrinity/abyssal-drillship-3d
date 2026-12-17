@@ -12,14 +12,43 @@ export function buildMud(scene) {
     ({ id, system: 'mud', name, brief, detail, material, dimensions, standard });
 
   const shakers = new THREE.Group();
+  const screenWire = new THREE.MeshStandardMaterial({ color: 0xd7dde3, roughness: .45, metalness: .7, wireframe: true });
   for (let i = 0; i < 4; i++) {
     const x = -22 + i * 5.2, sh = new THREE.Group(); sh.userData.noBatchSubtree = true; sh.position.set(x, Y + 4.6, -14.5);
     sh.add(box(4.4, 2.2, 5.4, M.blue, 0, 0, 0));
-    const screen = box(3.9, .18, 4.6, M.steel, 0, 1.35, 0); screen.rotation.x = -.16; sh.add(screen);
-    sh.add(cyl(.7, .7, 3.6, M.yellow, 0, -.4, 3.4, 12)).children;
-    sh.children[sh.children.length - 1].rotation.z = Math.PI / 2;
+    // cesta: laterais, fundo inclinado e painéis de tela em wireframe
+    for (const sx of [-2.05, 2.05]) sh.add(box(.22, 1.15, 5.0, M.steelDark, sx, 1.55, 0));
+    sh.add(box(4.3, .22, .25, M.steelDark, 0, 2.05, 2.45));
+    for (let k = 0; k < 3; k++) {
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(3.9, .07, 1.5, 10, 1, 4), screenWire);
+      panel.position.set(0, 1.72 - k * .24, -1.55 + k * 1.55); panel.rotation.x = -.16;
+      panel.castShadow = true; sh.add(panel);
+      sh.add(box(3.95, .14, .18, M.yellow, 0, 1.78 - k * .24, -.82 + k * 1.55));
+    }
+    const feedRoll = cyl(.7, .7, 3.6, M.yellow, 0, -.4, 3.4, 12); feedRoll.rotation.z = Math.PI / 2; sh.add(feedRoll);
+    // motores vibratórios laterais com massas excêntricas animadas (pivot local)
+    const eccentrics = [];
+    // Conjunto recuado/encurtado: extremo do excêntrico em |x|=2,50,
+    // vizinha começa em 5,2-2,50=2,70 => folga positiva de 0,20 m.
+    for (const sx of [-2.0, 2.0]) {
+      const motor = cyl(.42, .42, .7, M.orange, sx, .55, -.4, 16); motor.rotation.z = Math.PI / 2; sh.add(motor);
+      sh.add(box(.3, .9, 1.0, M.steelDark, sx * .92, .1, -.4));
+      const ecc = new THREE.Group(); ecc.position.set(sx + Math.sign(sx) * .42, .55, -.4);
+      const eccDisc = cyl(.34, .34, .16, M.steelDark, 0, 0, 0, 16);
+      eccDisc.rotation.z = Math.PI / 2; ecc.add(eccDisc);
+      ecc.add(box(.14, .5, .3, M.pipeRed, 0, .3, 0));
+      sh.add(ecc); eccentrics.push(ecc);
+    }
     shakers.add(sh);
-    registry.animated.push((t) => { sh.position.y = Y + 4.6 + Math.sin(t * 34 + i * 2) * .045; });
+    registerPart(sh, meta(`shale-shaker-${i + 1}`, `Peneira vibratória ${i + 1} (shale shaker)`,
+      'Cesta com três painéis de tela e dois motores vibratórios: separa o cascalho grosso da lama de retorno.',
+      '<p>Os motores com massas excêntricas geram o movimento vibratório da cesta; a lama atravessa as telas (malhas intercambiáveis por API 13C) e o cascalho é transportado até a descarga para a calha coletora. Unidade individualizada para inspeção; arranjo de 4 unidades em paralelo é <b>TÍPICO</b>.</p>',
+      'Aço, telas de malha fina intercambiáveis, motores elétricos',
+      'Cesta ~4,4 × 5,4 m · 3 painéis de tela (hipótese de arranjo)'));
+    registry.animated.push((t) => {
+      sh.position.y = Y + 4.6 + Math.sin(t * 34 + i * 2) * .045;
+      for (const ecc of eccentrics) ecc.rotation.x = t * 34 + i * 2;
+    });
   }
   shakers.add(box(24, 4.4, 7.4, M.steelDark, -14.2, Y + 2.2, -14.5));
   shakers.add(tubePath([[12, Y + 6, 12], [2, Y + 8.6, -4], [-12, Y + 7.4, -12]], .4, M.pipe));
@@ -32,11 +61,35 @@ export function buildMud(scene) {
   g.add(label('Peneiras', [-14, Y + 11, -14.5], '#b26bff', .9));
 
   const pits = new THREE.Group();
+  const mudSurface = new THREE.MeshStandardMaterial({ color: 0x6b4a2a, roughness: .35 });
+  const levelGlass = new THREE.MeshStandardMaterial({ color: 0x9fd8ff, roughness: .15, transparent: true, opacity: .45 });
   for (let i = 0; i < 5; i++) {
-    const x = -46 + i * 11;
-    pits.add(box(10, 5.4, 13, M.steelDark, x, 4.2, -9));
-    pits.add(box(9.2, .5, 12.2, new THREE.MeshStandardMaterial({ color: 0x6b4a2a, roughness: .35 }), x, 6.6, -9));
-    pits.add(cyl(.5, .5, 3.4, M.yellow, x + 3.4, 8.4, -13, 10));
+    const x = -46 + i * 11, tank = new THREE.Group(); tank.userData.noBatchSubtree = true;
+    tank.add(box(10, 5.4, 13, M.steelDark, x, 4.2, -9));
+    tank.add(box(9.2, .5, 12.2, mudSurface, x, 6.6, -9));
+    // agitador: motor sobre o tanque, eixo e impelidor mergulhado (pivot no eixo)
+    const agitator = new THREE.Group(); agitator.position.set(x + 3.4, 7.02, -13); // base apoiada no topo do tanque (y=6,9); impelidor segue submerso
+    agitator.add(cyl(.5, .5, 1.5, M.yellow, 0, .95, 0, 12));
+    agitator.add(box(1.15, .35, 1.15, M.steelDark, 0, .05, 0));
+    const impeller = new THREE.Group(); impeller.position.set(0, -3.4, 0);
+    impeller.add(cyl(.12, .12, 3.4, M.steel, 0, 1.7, 0, 10));
+    for (let k = 0; k < 4; k++) {
+      const blade = box(1.7, .55, .1, M.steel, 0, 0, 0); blade.rotation.y = k * Math.PI / 4; blade.rotation.x = .5;
+      impeller.add(blade);
+    }
+    agitator.add(impeller); tank.add(agitator);
+    // visor de nível na face de boreste do tanque (z=-2,5) com coluna de lama
+    const level = .45 + (i % 3) * .18;
+    tank.add(cyl(.16, .16, 4.6, levelGlass, x - 3.6, 4.2, -2.25, 12));
+    tank.add(cyl(.11, .11, 4.6 * level, mudSurface, x - 3.6, 1.9 + 2.3 * level, -2.25, 10));
+    for (const gy of [2.0, 4.2, 6.4]) tank.add(box(.55, .12, .3, M.yellow, x - 3.6, gy, -2.35));
+    pits.add(tank);
+    registerPart(tank, meta(`mud-pit-${i + 1}`, `Tanque de lama ${i + 1} (mud pit)`,
+      'Compartimento do sistema de tanques com agitador mecânico e visor de nível.',
+      '<p>O agitador mantém barita e sólidos em suspensão, evitando decantação e variação de densidade. O visor de nível permite acompanhar volume ativo/reserva; nível alto inesperado é sinal clássico de influxo (kick) e nível caindo indica perda de circulação. Funções ativo/reserva/tratamento são <b>TÍPICAS</b>; a atribuição por tanque é hipótese de arranjo.</p>',
+      'Aço revestido, agitador elétrico, visor de nível',
+      'Compartimento ~10 × 13 × 5,4 m (modelo)'));
+    registry.animated.push((t) => { impeller.rotation.y = t * 2.4 + i * 1.3; });
   }
   add(pits, meta('mud-pits', 'Tanques de lama (mud pits)',
     'Reservatórios da lama de perfuração dentro do casco, com agitadores mantendo sólidos em suspensão.',
@@ -50,8 +103,26 @@ export function buildMud(scene) {
     const x = -34 + i * 13, pump = new THREE.Group(); pump.userData.noBatchSubtree = true; pump.position.set(x, 1.6, 8);
     pump.add(box(8.6, 4.2, 4.8, M.blue, 0, 2.1, 0));
     for (let k = 0; k < 3; k++) pump.add(cyl(.85, .85, 3.4, M.steel, -2.6 + k * 2.6, 4.6, 0, 14));
+    // manifold de descarga ligando os três cilindros ao dampener
+    const manifold = cyl(.34, .34, 6.4, M.pipeRed, 0, 6.15, 0, 14); manifold.rotation.z = Math.PI / 2; pump.add(manifold);
+    for (let k = 0; k < 3; k++) pump.add(cyl(.22, .22, 1.0, M.pipeRed, -2.6 + k * 2.6, 5.8, 0, 10));
+    // dampener de descarga (esfera existente) + garrafa de pulsação e manômetro
     pump.add(sphere(1.15, M.steelDark, 5.2, 3.4, 0));
+    pump.add(pipeBetween([3.2, 6.15, 0], [5.2, 4.4, 0], .3, M.pipeRed));
+    pump.add(cyl(.5, .5, 1.7, M.yellow, 5.2, 5.6, 0, 16));
+    pump.add(sphere(.5, M.yellow, 5.2, 6.45, 0));
+    const gauge = cyl(.34, .34, .14, M.white, 4.1, 6.9, .8, 18); gauge.rotation.x = Math.PI / 2; pump.add(gauge);
+    pump.add(pipeBetween([4.28, 6.8, .74], [5.05, 6.25, .25], .07, M.steel)); // haste manômetro -> garrafa
+    // dampener de sucção na frente, alimentado por baixo
+    pump.add(sphere(.95, M.steel, -5.3, 2.6, 0));
+    pump.add(cyl(.42, .42, 1.4, M.steelDark, -5.3, 4.1, 0, 14));
+    pump.add(pipeBetween([-5.3, 1.8, 0], [-4.3, 1.2, 0], .38, M.blue));
     pumps.add(pump);
+    registerPart(pump, meta(`mud-pump-${i + 1}`, `Bomba de lama HP ${i + 1} (triplex)`,
+      'Bomba triplex de alta pressão com dampeners de sucção e descarga contra pulsação.',
+      '<p>Os três êmbolos geram pulsação de vazão; o dampener de descarga (esfera/garrafa com gás) e o de sucção suavizam os picos, protegendo linhas e standpipe. Pressão de até ~7.500 psi é <b>TÍPICA</b> da classe; a bomba individualizada permite inspeção por unidade.</p>',
+      'Aço forjado, pistões cerâmicos, dampeners com membrana/gás',
+      'Unidade ~2.200 hp típico · 7.500 psi (classe)'));
     registry.animated.push((t) => { pump.position.y = 1.6 + Math.abs(Math.sin(t * 5 + i * 2.1)) * .07; });
   }
   pumps.add(tubePath([[-28, 6.4, 8], [-6, 8, 6], [4, Y + 4, 3], [5.4, Y + 34, 1.6]], .34, M.pipeRed, 48));
@@ -70,7 +141,7 @@ export function buildMud(scene) {
   add(aux, meta('mud-aux', 'Desgaseificador, centrífuga e laboratório de lama',
     'Remoção de gás e sólidos finos da lama; laboratório controla densidade e reologia.',
     '<p>Se gás entrar na lama, o desgaseificador o retira antes dos tanques. A centrífuga recupera barita e descarta sólidos ultrafinos.</p>',
-    'Aço carbono / inoxidável',
+    'Aço carbono / aço inoxidável',
     'Skids de convés típicos'));
 
   // SILOS DE GRANEL E UNIDADE DE CIMENTO — acessórios e interligações.
