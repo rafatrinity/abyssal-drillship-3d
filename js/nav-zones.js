@@ -2,22 +2,37 @@
 // Módulo puro: sem Three.js, DOM, câmera ou estado global mutável.
 const DECK_Y = 20;
 const AVATAR_GUARD = 0.9; // margem adicional para guarda-corpo além do raio do avatar.
+const DEFAULT_MAX_DELTA_Y = 1.6;
 
 // Zonas retangulares em whitelist. A abertura do moonpool e a sua borda
 // (x=-5.5..21.5, z=-6.9..6.9) não pertencem a nenhuma zona.
+// As faixas laterais avançam até z=±13.9 (face externa da subestrutura da
+// torre em z=±13.05..±14.3) para não fechar o corredor real de 2,30 m a
+// bombordo entre a torre e o pedestal do flare boom (z=-16.6).
 export const NAV_ZONES = Object.freeze([
   { id: 'aft-deck', name: 'Convés Principal', y: DECK_Y, minX: -108, maxX: -7, minZ: -16.0, maxZ: 16.0 },
-  { id: 'forward-deck', name: 'Convés Principal', y: DECK_Y, minX: 23, maxX: 60, minZ: -16.0, maxZ: 16.0 },
-  // Faixas laterais de circulação; terminam antes da superestrutura.
-  { id: 'port-side', name: 'Convés Principal', y: DECK_Y, minX: -108, maxX: 60, minZ: -20.0, maxZ: -15.2 },
-  { id: 'starboard-side', name: 'Convés Principal', y: DECK_Y, minX: -108, maxX: 60, minZ: 15.2, maxZ: 20.0 },
+  { id: 'forward-deck', name: 'Convés Principal', y: DECK_Y, minX: 23, maxX: 61, minZ: -16.0, maxZ: 16.0 },
+  // Faixas laterais de circulação; terminam na face real da superestrutura (x=61).
+  { id: 'port-side', name: 'Convés Principal', y: DECK_Y, minX: -108, maxX: 61, minZ: -20.0, maxZ: -13.9 },
+  { id: 'starboard-side', name: 'Convés Principal', y: DECK_Y, minX: -108, maxX: 61, minZ: 13.9, maxZ: 20.0 },
 ].map((zone) => Object.freeze(zone)));
 
-// Obstáculos AABB/círculo: projeções dos footprints no plano XZ.
+// Obstáculos AABB/círculo: projeções dos footprints reais das malhas no plano XZ.
 // O clearance do avatar é aplicado separadamente por isWalkable().
 export const NAV_OBSTACLES = Object.freeze([
-  // Derrick e abertura do moonpool: envelope estrutural no nível do convés.
-  { id: 'derrick-moonpool', minX: -5.5, maxX: 21.5, minZ: -14.5, maxZ: 14.5 },
+  // Moonpool (ship.js): borda estrutural 27 × 13,8 m centrada em (8, 0).
+  // Abertura interna 26 × 12,5 m (x=-5..21, z=-6,25..6,25) permanece bloqueada.
+  { id: 'moonpool', minX: -5.5, maxX: 21.5, minZ: -6.9, maxZ: 6.9 },
+  // Subestrutura da torre (ship.js): 8 pilares 1,6 × 1,6 m em z=±13,5 e
+  // vigas horizontais a y=DECK_Y+1,2 m que fecham o perímetro no convés.
+  // Dividida em membros reais (em vez de um único envelope z=±14,5) para
+  // preservar a passagem lateral real a bombordo (2,30 m até o pedestal do flare).
+  { id: 'derrick-substructure-port', minX: -5.0, maxX: 21.0, minZ: -14.3, maxZ: -13.05 },
+  { id: 'derrick-substructure-starboard', minX: -5.0, maxX: 21.0, minZ: 13.05, maxZ: 14.3 },
+  { id: 'derrick-substructure-aft-port', minX: -3.8, maxX: -2.2, minZ: -13.05, maxZ: -6.9 },
+  { id: 'derrick-substructure-aft-starboard', minX: -3.8, maxX: -2.2, minZ: 6.9, maxZ: 13.05 },
+  { id: 'derrick-substructure-fwd-port', minX: 18.2, maxX: 19.8, minZ: -13.05, maxZ: -6.9 },
+  { id: 'derrick-substructure-fwd-starboard', minX: 18.2, maxX: 19.8, minZ: 6.9, maxZ: 13.05 },
 
   // Racks e cargas: limites ajustados às dimensões das malhas, sem folgas
   // artificiais que fechem a passagem lateral.
@@ -58,12 +73,10 @@ export const NAV_OBSTACLES = Object.freeze([
   { id: 'mud-centrifuge', x: -36.5, z: -14, r: 2.3 },
   { id: 'mud-lab', minX: -46.5, maxX: -39.5, minZ: -15.7, maxZ: -11.3 },
 
-  // Skid de bombas de líquidos do flare e tanque de dreno real.
+  // Skid de bombas de líquidos do flare (flare-liquids.js) e tanque de dreno (flare.js).
   { id: 'liquid-pump-skid', minX: -52.5, maxX: -45.5, minZ: 6.9, maxZ: 11.1 },
   { id: 'flare-drain-tank', minX: -48.5, maxX: -39.5, minZ: 6.2, maxZ: 9.8 },
-  // Tanques de água produzida (separator-outlets.js): cilindros reais, não
-  // AABB envolvente — a caixa fechava a passagem entre o skid FGR (maxX
-  // -44,5) e o cone, fragmentando popa × centro.
+  // Tanques de água produzida (separator-outlets.js): cilindros reais.
   { id: 'water-tank', x: -37, z: 3.5, r: 2.3 },
   { id: 'water-cone', x: -42.5, z: 3.5, r: 1.7 },
 
@@ -96,9 +109,8 @@ export const NAV_OBSTACLES = Object.freeze([
   // KO drum e selo líquido: vasos verticais cilíndricos individuais.
   { id: 'ko-drum', x: -41, z: 15.8, r: 1.85 },
   { id: 'liquid-seal', x: -47, z: 16.5, r: 1.35 },
-  // Filtros duplex: dois corpos cilíndricos, mais a base metálica real do skid.
-  { id: 'duplex-filter-port', x: -45, z: 8.15, r: 0.58 },
-  { id: 'duplex-filter-starboard', x: -45, z: 9.85, r: 0.58 },
+  // Base metálica dos filtros duplex (flare-liquids.js). Os dois cilindros
+  // internos foram removidos por estarem 100% contidos nesta base (redundantes).
   { id: 'duplex-filter-base', minX: -47.25, maxX: -42.75, minZ: 7.3, maxZ: 10.7 },
   // Painel local de líquidos: gabinete 1,5 × 1,8 × 0,5 m em (-40,5; 10,5).
   { id: 'liquid-burner-panel', minX: -41.25, maxX: -39.75, minZ: 10.25, maxZ: 10.75 },
@@ -109,37 +121,80 @@ export const NAV_OBSTACLES = Object.freeze([
   { id: 'foam-skid', minX: 49, maxX: 54.75, minZ: 2.9, maxZ: 6.1 },
   { id: 'life-rafts-port', minX: -93, maxX: -83, minZ: -19.65, maxZ: -17.55 },
   { id: 'life-rafts-starboard', minX: -93, maxX: -83, minZ: 17.55, maxZ: 19.65 },
-  { id: 'flare-choke', minX: -20, maxX: -10, minZ: 12.5, maxZ: 19.2 },
+  // Choke manifold (flare.js): skid 7,5 × 4,6 m em (-14, 16) + painel ESD
+  // local 1,6 × 0,7 m em (-17,9, 17,6) — porção externa ao skid sem sobrepor.
+  { id: 'flare-choke', minX: -17.75, maxX: -10.25, minZ: 13.7, maxZ: 18.3 },
+  { id: 'flare-choke-esd-panel', minX: -18.7, maxX: -17.75, minZ: 17.25, maxZ: 17.95 },
   // Painel de ignição/controle do flare (flare.js): caixa 3,4 × 1 m em (19, 15,5).
   { id: 'flare-control-panel', minX: 17.3, maxX: 20.7, minZ: 15.0, maxZ: 16.0 },
   // Guarda-corpo interno da área de teste (flare.js): trilho longitudinal
-  // z=19,8 (x=-52..4) e transversal x=-52 (z=10,5..19,8). Sem ele a faixa
-  // lateral z≤20 cruzava o trilho para fora da área cercada.
+  // z=19,8 (x=-52..4) e transversal x=-52 (z=10,5..19,8).
   { id: 'flare-test-rail-long', minX: -52, maxX: 4, minZ: 19.65, maxZ: 20.2 },
   { id: 'flare-test-rail-cross', minX: -52.15, maxX: -51.85, minZ: 10.5, maxZ: 19.8 },
   // Amarração de popa (ship.js): tambores Ø3,4 m em (-106, ±14) e caixas
-  // 4,6 × 3,4 m centradas em (-101, ±14) — removidos na correção anterior.
+  // 4,6 × 3,4 m centradas em (-101, ±14).
   { id: 'mooring-stern-drum-port', x: -106, z: -14, r: 1.7 },
   { id: 'mooring-stern-drum-starboard', x: -106, z: 14, r: 1.7 },
   { id: 'mooring-stern-box-port', minX: -103.3, maxX: -98.7, minZ: -15.7, maxZ: -12.3 },
   { id: 'mooring-stern-box-starboard', minX: -103.3, maxX: -98.7, minZ: 12.3, maxZ: 15.7 },
-  { id: 'accommodation', minX: 59.5, maxX: 96.5, minZ: -19.5, maxZ: 19.5 },
+  // Acomodações (ship.js): accom.position.x = -10, prisma 34 × 36 m em x=88
+  // => x=61..95, z=-18..18 (antes inflado para x=59,5..96,5, z=±19,5).
+  { id: 'accommodation', minX: 61, maxX: 95, minZ: -18, maxZ: 18 },
 ].map((obstacle) => Object.freeze(obstacle)));
 
+// Sobreposições reais da geometria 3D em master (não são bugs de nav-zones).
+// Mantidas com colisão integral para não abrir passagem através de equipamento.
+export const NAV_DOCUMENTED_OVERLAPS = Object.freeze([
+  ['derrick-substructure-port', 'shakers', 'malha das peneiras cruza viga/pilar de bombordo da torre'],
+  ['derrick-substructure-aft-port', 'shakers', 'malha das peneiras cruza pilar traseiro de bombordo da torre'],
+  ['riser-rack', 'fgr-skid', 'rack de risers em ship.js e skid FGR em fgr.js intersectam em z=-6..-5,5'],
+  ['riser-rack', 'mud-lab', 'rack de risers e laboratório de lama (mud.js) intersectam em x=-46,5..-44'],
+  ['pipe-rack', 'riser-storage', 'rack de tubos em ship.js intersecta fileiras de riser (deck-logistics.js)'],
+  ['container-aft-1', 'container-aft-3', 'contêineres de popa em ship.js se cruzam no canto'],
+  ['container-aft-1', 'mooring-winch-aft-port', 'contêiner de popa sobrepõe guincho de amarração de bombordo'],
+  ['container-aft-5', 'mooring-winch-aft-starboard', 'contêiner de popa sobrepõe guincho de amarração de boreste'],
+  ['container-mid-1', 'crane-ahc-aft-starboard', 'contêiner central sobrepõe pedestal AHC de boreste'],
+  ['container-mid-1', 'crane-ship-aft', 'contêiner central sobrepõe pedestal do guindaste de popa'],
+  ['container-mid-1', 'ko-drum', 'contêiner central sobrepõe KO drum (flare.js)'],
+  ['container-mid-1', 'liquid-seal', 'contêiner central sobrepõe selo líquido (flare.js)'],
+  ['container-mid-2', 'crane-ahc-aft-port', 'contêiner central sobrepõe pedestal AHC de bombordo'],
+  ['container-mid-2', 'mud-centrifuge', 'contêiner central sobrepõe centrífuga de lama (mud.js)'],
+  ['container-mid-2', 'mud-lab', 'contêiner central sobrepõe laboratório de lama (mud.js)'],
+  ['mud-silo-port-a', 'mud-silo-port-b', 'silos Ø6,2 m espaçados 6,0 m (ship.js) — interseção real de 0,2 m'],
+  ['mud-silo-port-a', 'shakers', 'silo de lama de bombordo intersecta base das peneiras (mud.js)'],
+  ['mud-silo-starboard', 'test-separator', 'silo de boreste intersecta separador de teste (flare.js)'],
+  ['mud-silo-starboard', 'sand-trap-hx', 'silo de boreste intersecta trocador de calor do desareiador (flare.js)'],
+  ['crane-ahc-aft-port', 'mud-centrifuge', 'pedestal AHC de bombordo intersecta centrífuga (mud.js)'],
+  ['crane-ahc-aft-starboard', 'crane-ship-aft', 'pedestal AHC (deck-logistics.js) e guindaste de ship.js sobrepostos'],
+  ['crane-ahc-aft-starboard', 'ko-drum', 'pedestal AHC sobrepõe KO drum (flare.js)'],
+  ['crane-ahc-aft-starboard', 'flare-test-rail-long', 'guarda-corpo do flare cruza base do pedestal AHC'],
+  ['crane-ahc-forward-port', 'crane-ship-forward', 'pedestal AHC (deck-logistics.js) e guindaste de ship.js sobrepostos'],
+  ['crane-ship-aft', 'ko-drum', 'pedestal do guindaste de ship.js sobrepõe KO drum (flare.js)'],
+  ['crane-ship-aft', 'flare-test-rail-long', 'guarda-corpo do flare cruza base do guindaste de ship.js'],
+  ['crane-ship-forward', 'pipe-deck', 'pedestal do guindaste de vante intersecta baia de tubos (deck-logistics.js)'],
+  ['riser-storage', 'liquid-pump-skid', 'estoque de risers e skid de bombas de líquidos intersectam'],
+  ['riser-storage', 'mooring-winch-aft-mid-starboard', 'guincho intermediário intersecta fileira de risers'],
+  ['riser-storage', 'flare-test-rail-cross', 'trilho transversal do flare cruza estoque de risers'],
+  ['shakers', 'cuttings-dryer-skip', 'peneiras (mud.js) e laje do secador/skip (cuttings.js) sobrepostas'],
+  ['mud-degasser', 'cuttings-dryer-skip', 'desgaseificador (mud.js) e laje do secador/skip (cuttings.js) sobrepostos'],
+  ['liquid-pump-skid', 'flare-drain-tank', 'skid de bombas (flare-liquids.js) e tanque de dreno (flare.js) sobrepostos'],
+  ['liquid-pump-skid', 'duplex-filter-base', 'skid de bombas e base dos filtros duplex (flare-liquids.js) sobrepostos'],
+  ['liquid-pump-skid', 'flare-test-rail-cross', 'trilho transversal do flare cruza skid de bombas'],
+  ['flare-drain-tank', 'duplex-filter-base', 'tanque de dreno e base dos filtros duplex sobrepostos'],
+  ['cuttings-skip-yard', 'mooring-winch-aft-mid-port', 'guincho intermediário de bombordo dentro da laje de skips'],
+  ['test-separator', 'sand-trap-hx', 'trocador de calor do desareiador intersecta separador de teste (flare.js)'],
+  ['sand-trap-vessel', 'flare-choke', 'desareiador vertical (-16, 16,5) intersecta skid do choke (-14, 16)'],
+  ['flare-test-rail-long', 'flare-test-rail-cross', 'canto unido dos dois trilhos do guarda-corpo da área de teste'],
+].map(([a, b, reason]) => Object.freeze({ a, b, reason })));
+
+// Conectores verticais (rampas/escadas).
+// Schema: { id, kind: 'ramp'|'stairs', from: { x, y, z, zoneId }, to: { x, y, z, zoneId }, halfWidth, name? }
+// Vazio intencionalmente: não há geometria de escada no convés principal
+// conectando ao drill floor (y=29..30,4) ou à superestrutura/ponte (y=42,2).
 export const NAV_CONNECTORS = Object.freeze([]);
+
 export const NAV_SPAWNS = Object.freeze([
-  // Spawns em piso livre, todos no mesmo componente caminhável central
-  // (BFS grade 0,5 m, raio 0,35). O arranjo atual do convés fragmenta o
-  // restante: popa extrema (x<-50) só liga ao centro por frestas de
-  // ~0,1–0,2 m de folga de centro entre skid FGR/cone do tanque de água e
-  // entre pátio de skips/contêiner de bombordo — inviáveis p/ diâmetro
-  // 0,70 m — e o convés de vante só liga pela faixa de bombordo z≈-16,
-  // separada do centro por secador/shakers e painel/pedestal do flare.
-  // Abrir rotas reais exige mexer no layout 3D, fora desta issue.
-  // Padrão (índice 0) a boreste: corredor aberto olhando para a torre/
-  // moonpool. O spawn de bombordo fica a 0,8 m da parede escura das
-  // peneiras (z=-10,8) e a câmera de 3ª pessoa nasce colada nela,
-  // escondendo torso/cabeça do avatar (teste geral v5.7.0, issue #31).
+  // Padrão (índice 0) a boreste: corredor aberto olhando para a torre/moonpool.
   { id: 'spawn-mid-starboard', name: 'Convés Principal', x: -15, y: DECK_Y, z: 10, yaw: 0, zoneId: 'aft-deck' },
   { id: 'spawn-mid-port', name: 'Convés Principal', x: -15, y: DECK_Y, z: -10, yaw: 0, zoneId: 'aft-deck' },
   { id: 'spawn-aft-mid', name: 'Convés Principal', x: -43, y: DECK_Y, z: 0.5, yaw: 0, zoneId: 'aft-deck' },
@@ -162,9 +217,64 @@ function halfBeamAt(x) {
   return HULL_SECTIONS[HULL_SECTIONS.length - 1][1];
 }
 
-function zoneAt(x, z) {
+function normalizeOptions(options) {
+  if (typeof options === 'number') {
+    return { y: Number.isFinite(options) ? options : null, connectors: NAV_CONNECTORS, maxDeltaY: DEFAULT_MAX_DELTA_Y };
+  }
+  return {
+    y: Number.isFinite(options?.y) ? options.y : null,
+    connectors: Array.isArray(options?.connectors) ? options.connectors : NAV_CONNECTORS,
+    maxDeltaY: Number.isFinite(options?.maxDeltaY) && options.maxDeltaY > 0
+      ? options.maxDeltaY : DEFAULT_MAX_DELTA_Y,
+  };
+}
+
+function sampleConnector(connector, x, z, radius = 0) {
+  if (!connector?.from || !connector?.to) return null;
+  const ax = connector.from.x;
+  const az = connector.from.z;
+  const bx = connector.to.x;
+  const bz = connector.to.z;
+  const halfWidth = Number(connector.halfWidth) || 0;
+  if (halfWidth <= radius) return null;
+  const abx = bx - ax;
+  const abz = bz - az;
+  const len2 = abx * abx + abz * abz;
+  if (len2 < 1e-8) return null;
+  const t = ((x - ax) * abx + (z - az) * abz) / len2;
+  if (t < 0 || t > 1) return null;
+  const px = ax + abx * t;
+  const pz = az + abz * t;
+  const perpDist = Math.hypot(x - px, z - pz);
+  if (perpDist + radius > halfWidth) return null;
+  const y = connector.from.y + (connector.to.y - connector.from.y) * t;
+  return { connector, t, y, perpDist, length: Math.sqrt(len2) };
+}
+
+function connectorAt(x, z, radius, connectors, y, maxDeltaY) {
+  if (!connectors || connectors.length === 0) return null;
+  let best = null;
+  let bestDiff = Infinity;
+  for (const connector of connectors) {
+    const sample = sampleConnector(connector, x, z, radius);
+    if (!sample) continue;
+    if (y !== null) {
+      const diff = Math.abs(sample.y - y);
+      if (diff <= maxDeltaY && diff < bestDiff) {
+        best = sample;
+        bestDiff = diff;
+      }
+    } else if (best === null) {
+      best = sample;
+    }
+  }
+  return best;
+}
+
+function zoneAt(x, z, y = null, maxDeltaY = DEFAULT_MAX_DELTA_Y) {
   return NAV_ZONES.find((zone) =>
-    x >= zone.minX && x <= zone.maxX && z >= zone.minZ && z <= zone.maxZ
+    x >= zone.minX && x <= zone.maxX && z >= zone.minZ && z <= zone.maxZ &&
+    (y === null || Math.abs(zone.y - y) <= maxDeltaY)
   ) ?? null;
 }
 
@@ -187,49 +297,73 @@ function hitsObstacle(x, z, radius) {
   return false;
 }
 
-export function isWalkable(x, z, radius = 0.35) {
-  if (![x, z, radius].every(Number.isFinite) || radius < 0) return false;
+function fitsHull(x, z, radius) {
+  const safeBeam = Math.min(halfBeamAt(x - radius), halfBeamAt(x + radius)) - AVATAR_GUARD;
+  return Math.abs(z) + radius <= safeBeam;
+}
 
-  // O círculo precisa caber em ALGUMA zona que contenha o centro. Testar só
-  // a primeira zona da sobreposição (central × faixa lateral) criava uma
-  // faixa morta intransitável em z≈±15.65..16.15.
+export function isWalkable(x, z, radius = 0.35, options = undefined) {
+  if (![x, z, radius].every(Number.isFinite) || radius < 0) return false;
+  if (!fitsHull(x, z, radius)) return false;
+
+  const { y, connectors, maxDeltaY } = normalizeOptions(options);
+  if (connectors.length > 0 && connectorAt(x, z, radius, connectors, y, maxDeltaY)) {
+    return true;
+  }
+
+  if (y !== null && Math.abs(y - DECK_Y) > maxDeltaY) return false;
+
+  // O círculo precisa caber em ALGUMA zona que contenha o centro.
   const fitsZone = NAV_ZONES.some((zone) =>
     x - radius >= zone.minX && x + radius <= zone.maxX &&
-    z - radius >= zone.minZ && z + radius <= zone.maxZ);
+    z - radius >= zone.minZ && z + radius <= zone.maxZ &&
+    (y === null || Math.abs(zone.y - y) <= maxDeltaY));
   if (!fitsZone) return false;
-
-  // Verifica a meia-boca em ambas as extremidades da circunferência,
-  // além do raio + guarda-corpo, protegendo proa afunilada e popa.
-  const edgeX0 = x - radius;
-  const edgeX1 = x + radius;
-  const safeBeam = Math.min(halfBeamAt(edgeX0), halfBeamAt(edgeX1)) - AVATAR_GUARD;
-  if (Math.abs(z) + radius > safeBeam) return false;
 
   return !hitsObstacle(x, z, radius);
 }
 
-export function getZone(pos) {
+export function getZone(pos, options = undefined) {
   if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.z)) return null;
-  if (!isWalkable(pos.x, pos.z, 0)) return null;
-  return zoneAt(pos.x, pos.z);
+  const opts = normalizeOptions(options);
+  const y = Number.isFinite(pos.y) ? pos.y : opts.y;
+  const conn = connectorAt(pos.x, pos.z, 0, opts.connectors, y, opts.maxDeltaY);
+  if (conn) {
+    return {
+      id: conn.connector.id,
+      name: conn.connector.name || (conn.connector.kind === 'stairs' ? 'Escada' : 'Rampa'),
+      y: conn.y,
+      kind: conn.connector.kind,
+      connectorId: conn.connector.id,
+      t: conn.t,
+    };
+  }
+  if (!isWalkable(pos.x, pos.z, 0, { y, connectors: opts.connectors, maxDeltaY: opts.maxDeltaY })) return null;
+  return zoneAt(pos.x, pos.z, y, opts.maxDeltaY);
 }
 
-export function getZoneName(pos) {
-  return getZone(pos)?.name ?? null;
+export function getZoneName(pos, options = undefined) {
+  return getZone(pos, options)?.name ?? null;
 }
 
-export function createNavState(x, z, yaw = 0) {
-  const zone = getZone({ x, z });
-  return { x, y: zone?.y ?? DECK_Y, z, yaw: Number.isFinite(yaw) ? yaw : 0, zoneId: zone?.id ?? null };
+export function createNavState(x, z, yaw = 0, y = undefined, options = undefined) {
+  const zone = getZone(Number.isFinite(y) ? { x, y, z } : { x, z }, options);
+  return {
+    x,
+    y: zone?.y ?? (Number.isFinite(y) ? y : DECK_Y),
+    z,
+    yaw: Number.isFinite(yaw) ? yaw : 0,
+    zoneId: zone?.id ?? null,
+  };
 }
 
-export function resolveMove(state, dx, dz, radius = 0.35) {
+export function resolveMove(state, dx, dz, radius = 0.35, options = undefined) {
   if (!state || !Number.isFinite(state.x) || !Number.isFinite(state.z)) {
     return { x: 0, y: DECK_Y, z: 0, yaw: 0, zoneId: null, blockedX: true, blockedZ: true };
   }
-  // Componente não finita não move (NaN) ou satura (Infinity); o módulo é
-  // limitado a 300 m por chamada — acima do comprimento do navio, o destino
-  // bloqueado é o mesmo e o número de subpassos fica finito.
+  const opts = normalizeOptions(options);
+  let y = Number.isFinite(state.y) ? state.y : (opts.y ?? DECK_Y);
+  // Componente não finita não move (NaN) ou satura (Infinity); módulo limitado a 300 m.
   let blockedX = !Number.isFinite(dx);
   let blockedZ = !Number.isFinite(dz);
   const clamp = (v) => (Number.isNaN(v) ? 0 : Math.max(-300, Math.min(300, v)));
@@ -243,18 +377,28 @@ export function resolveMove(state, dx, dz, radius = 0.35) {
   let z = state.z;
 
   for (let i = 0; i < steps; i++) {
+    const stepOpts = { y, connectors: opts.connectors, maxDeltaY: opts.maxDeltaY };
     const nextX = x + stepX;
-    if (isWalkable(nextX, z, radius)) x = nextX;
-    else blockedX = true;
+    if (isWalkable(nextX, z, radius, stepOpts)) {
+      x = nextX;
+      const conn = connectorAt(x, z, radius, opts.connectors, y, opts.maxDeltaY);
+      if (conn) y = conn.y;
+      else if (zoneAt(x, z, y, opts.maxDeltaY)) y = DECK_Y;
+    } else blockedX = true;
 
+    const stepOptsZ = { y, connectors: opts.connectors, maxDeltaY: opts.maxDeltaY };
     const nextZ = z + stepZ;
-    if (isWalkable(x, nextZ, radius)) z = nextZ;
-    else blockedZ = true;
+    if (isWalkable(x, nextZ, radius, stepOptsZ)) {
+      z = nextZ;
+      const conn = connectorAt(x, z, radius, opts.connectors, y, opts.maxDeltaY);
+      if (conn) y = conn.y;
+      else if (zoneAt(x, z, y, opts.maxDeltaY)) y = DECK_Y;
+    } else blockedZ = true;
   }
 
-  const zone = getZone({ x, z });
+  const zone = getZone({ x, y, z }, { connectors: opts.connectors, maxDeltaY: opts.maxDeltaY });
   return {
-    x, y: zone?.y ?? state.y ?? DECK_Y, z,
+    x, y: zone?.y ?? y, z,
     yaw: Number.isFinite(state.yaw) ? state.yaw : 0,
     zoneId: zone?.id ?? null,
     blockedX, blockedZ,
