@@ -40,37 +40,170 @@ export function buildPowerDp(scene) {
   });
   g.add(label('Geradores 11 kV', [55, 12, 0], '#7cfc00'));
 
-  // quadros principais + VFDs
-  const boards = new THREE.Group();
-  for (const s of [-1, 1]) {
-    boards.add(box(22, 5.4, 1.6, M.steelDark, 55, 4.2, s * 16.5));
-    for (let i = 0; i < 8; i++)
-      boards.add(box(2.2, 4.6, .25, i % 2 ? M.blue : M.yellow, 45.5 + i * 2.7, 4.2, s * 15.6));
-    boards.add(box(16, 4.4, 2.2, M.blue, 20, 3.7, s * 14));                        // VFDs dos propulsores
-  }
-  add(boards, {
-    id: 'switchboards', system: 'power', name: 'Quadros principais e VFDs',
-    brief: 'Quadros de 11 kV distribuem a energia; conversores (VFD) controlam velocidade dos propulsores e do drawworks.',
-    detail: '<p>Barramentos separados por bordo com disjuntores de interligação: em falha, o barramento sadio assume as cargas essenciais e o DP redistribui o empuxo.</p>',
-    material: 'Quadros metálicos com arco interno testado, eletrônica de potência',
-    dimensions: '11 kV · VFDs de MW por propulsor',
-    standard: 'IEC 61439 · ABS/DNV Electrical',
-  });
+  // ---------- distribuição elétrica detalhada (issue #5) ----------
+  // Inventário prévio (não duplicado): geradores acima; emergência,
+  // combustível, caldeira e ventilação abaixo. Esta fatia desmembra o
+  // antigo bloco agregado "quadros + VFDs + cabos" em peças clicáveis:
+  // quadros 11 kV por bordo, ponte de barramento/tie-breakers,
+  // transformadores 440/690 V, VFDs de propulsores e do drawworks e
+  // bandejas segregadas. Tudo dentro do casco (y<10), sem tocar o
+  // convés do avatar (y=20) nem a passagem centro->vante.
+  // Arbitragem geométrica:
+  // - Ponte tie transversal em x=46,5/y≈9: livre das exaustões dos
+  //   geradores (x=35/52/69), acima dos coletores de combustível
+  //   (y=8,45/z=0, folga ~0,3 m), abaixo das bombas de alimentação da
+  //   caldeira (base y=10,26 em x=45,9/z=3,65) e a vante do desaerador
+  //   (x<=45,75/z=-4,2). Liga os dois quadros sem cruzar gerador algum.
+  // - Bandejas em z=±13,4/y=2,25 NÃO atravessam o moonpool
+  //   (x=-5..21, z=±6,25; parede até z=±6,9): correm fora dele, mas são
+  //   segmentadas com vãos nas anteparas (x=-32/-28, 28/32) e desviam
+  //   dos troncos dos propulsores (x=-88/0/88, z=±13) nas descidas.
+  // - Transformadores x=34 (440 V) e x=2 (690 V), z=±16,8: livres dos
+  //   geradores (z=±8,2..12,8), dos VFDs (x=11,5..28,5/z=±12,9..15,1)
+  //   e dos dutos de ventilação (y=16,2). M.copper/M.orange existem em
+  //   builders.js (barramentos de cobre, faixas de advertência).
+  const meta5 = (id, name, brief, detail, material, dimensions, standard) =>
+    ({ id, system: 'power', name, brief, detail, material, dimensions, standard });
+  const sideName = (s) => s < 0 ? 'bombordo' : 'boreste';
+  const boards = new THREE.Group(); g.add(boards);
+  const addChild = (parent, obj, m) => { parent.add(obj); registerPart(obj, m); return obj; };
 
-  // cabos de potência geradores -> quadros -> propulsores
-  const cables = new THREE.Group();
+  for (const s of [-1, 1]) {
+    const board = new THREE.Group();
+    board.add(box(22, 5.4, 1.6, M.steelDark, 55, 4.2, s * 16.5));                 // invólucro do quadro
+    for (let i = 0; i < 8; i++) {
+      board.add(box(2.2, 4.6, .25, i % 2 ? M.blue : M.yellow, 45.5 + i * 2.7, 4.2, s * 15.6)); // cubículos
+      board.add(box(1.7, .5, .1, M.rubber, 45.5 + i * 2.7, 5.9, s * 15.42));      // visor/relé de proteção
+      board.add(sphere(.11, M.orange, 45.5 + i * 2.7, 3.1, s * 15.42));           // indicador de tensão
+    }
+    for (let k = 0; k < 3; k++)
+      board.add(box(21, .18, .3, M.copper, 55, 7.15 + k * .32, s * (16.1 + k * .4))); // barramento trifásico de cobre
+    board.add(box(2.6, 5.9, 2.1, M.orange, 46.5, 4.45, s * 16.5));                // cubículo do tie-breaker
+    board.add(box(2.0, 1.1, .16, M.rubber, 46.5, 6.2, s * 15.38));                // painel do disjuntor de interligação
+    addChild(boards, board, meta5(`switchboard-${s < 0 ? 'port' : 'stbd'}`,
+      `Quadro principal 11 kV — ${sideName(s)}`,
+      `Barramento de 11 kV de ${sideName(s)}: recebe 3 geradores e alimenta VFDs, transformadores e cargas essenciais do bordo.`,
+      `<p>Oito cubículos (entradas dos geradores, saídas para VFDs/transformadores e o tie-breaker laranja em x=46,5) sob um barramento trifásico de cobre. Em falha de uma praça, o tie-breaker fecha e o quadro sadio assume as cargas essenciais — operação que o DP3 exige sem apagar o navio.</p><p><b>DOCUMENTADO:</b> geração 11 kV no Aquila (6×7.650 kW). <b>REFERÊNCIA TÍPICA:</b> quadros redundantes por bordo com interligação. <b>HIPÓTESE DE PROJETO:</b> posição x=44..66/z=${s < 0 ? '−' : '+'}16,5 e arranjo dos cubículos. <b>PENDENTE:</b> estudo de curto-circuito e seletividade.</p>`,
+      'Invólucro de aço com arco interno testado, barramento de cobre, disjuntores a vácuo',
+      'Quadro ~22 × 5,4 × 1,6 m · 11 kV (hipótese de arranjo)',
+      'IEC 61439 · IEC 62271 · ABS/DNV Electrical'));
+  }
+  // ponte de barramento transversal entre os quadros (tie)
+  const busTie = new THREE.Group();
+  busTie.add(box(1.2, .22, 33, M.steelDark, 46.5, 8.86, 0));                      // bandeja da ponte
+  for (let k = 0; k < 3; k++)
+    busTie.add(box(.3, .16, 33, M.copper, 46.15 + k * .35, 9.08, 0));             // barras de cobre da interligação
+  for (const s of [-1, 1]) {
+    busTie.add(box(.35, 1.6, .35, M.steelDark, 46.5, 8.1, s * 15.2));             // apoios sobre os quadros
+    busTie.add(tubePath([[46.5, 9.0, s * 15.6], [46.5, 7.6, s * 16.2], [46.5, 6.6, s * 16.5]], .16, M.rubber, 16)); // descida ao tie-breaker
+  }
+  addChild(boards, busTie, meta5('bus-tie-bridge', 'Ponte de barramento (bus tie)',
+    'Interligação transversal entre os quadros de bombordo e boreste, com tie-breakers nos dois extremos.',
+    '<p>Normalmente aberta em operação DP3 (barramentos segregados, para uma falha não se propagar); fecha na perda de uma praça para o bordo sadio alimentar as cargas essenciais. A ponte corre em x=46,5/y≈9, acima dos coletores de combustível e livre das exaustões dos geradores.</p><p><b>REFERÊNCIA TÍPICA:</b> bus tie com disjuntores nos dois extremos e intertravamento. <b>HIPÓTESE DE PROJETO:</b> rota transversal desenhada. <b>PENDENTE:</b> lógica de fechamento automático e sincronização.</p>',
+    'Barras de cobre sobre bandeja de aço, cabos XLPE nas descidas',
+    'Ponte ~33 m entre quadros · 11 kV (hipótese)',
+    'IEC 61439 · IEC 62271 · DNV DYNPOS-AUTRO (referência)'));
+  // transformadores 440 V (hotelaria/auxiliares) e 690 V (perfuração)
+  const makeTransformer = (x, s, kv) => {
+    const t = new THREE.Group();
+    t.add(box(4.2, .35, 3.2, M.steelDark, x, 1.68, s * 16.8));                    // base
+    t.add(box(3.6, 3.9, 2.6, M.blue, x, 3.8, s * 16.8));                          // tanque
+    for (let i = 0; i < 6; i++)
+      t.add(box(.16, 3.2, 3.1, M.steelDark, x - 1.5 + i * .6, 3.8, s * 16.8));     // aletas de resfriamento
+    t.add(cyl(.55, .55, 3.2, M.steel, x, 6.25, s * 16.8, 14)).children;           // conservador de óleo
+    t.children[t.children.length - 1].rotation.z = Math.PI / 2;
+    for (let k = -1; k <= 1; k++)
+      t.add(cyl(.14, .22, 1.1, M.orange, x + k * 1.1, 6.15, s * 15.9, 10));        // buchas de alta tensão
+    t.add(box(3.7, .5, .12, M.orange, x, 2.3, s * 15.42));                        // faixa de advertência
+    return t;
+  };
+  for (const s of [-1, 1]) {
+    addChild(boards, makeTransformer(34, s, 440), meta5(`transformer-440-${s < 0 ? 'port' : 'stbd'}`,
+      `Transformador 11 kV/440 V — ${sideName(s)}`,
+      'Rebaixa os 11 kV para 440 V de hotelaria, bombas auxiliares, HVAC e serviços do bordo.',
+      `<p>Um por bordo, alimentado pelo quadro principal de ${sideName(s)}; em falha, o barramento essencial é transferido para o outro lado. Aletas e conservador representam um transformador a óleo (ou seco encapsulado, conforme especificação final).</p><p><b>REFERÊNCIA TÍPICA:</b> distribuição 440 V redundante em drillships. <b>HIPÓTESE DE PROJETO:</b> posição x=34/z=${s < 0 ? '−' : '+'}16,8. <b>PENDENTE:</b> potência (MVA) e tipo de isolamento — dependem da lista de cargas.</p>`,
+      'Tanque de aço, enrolamentos de cobre, buchas poliméricas',
+      '~4,2 × 3,2 × 5,1 m · 11 kV/440 V (potência pendente)',
+      'IEC 60076 · ABS/DNV Electrical'));
+    addChild(boards, makeTransformer(2, s, 690), meta5(`transformer-690-${s < 0 ? 'port' : 'stbd'}`,
+      `Transformador 11 kV/690 V — ${sideName(s)}`,
+      'Rebaixa os 11 kV para 690 V dos acionamentos de perfuração: drawworks, top drive e bombas de lama.',
+      `<p>Acionamentos de perfuração trabalham tipicamente em 690 V para reduzir corrente nos cabos até a torre. Este transformador alimenta o VFD do drawworks e os auxiliares de perfuração de ${sideName(s)}.</p><p><b>REFERÊNCIA TÍPICA:</b> barramento de perfuração 690 V. <b>HIPÓTESE DE PROJETO:</b> posição x=2/z=${s < 0 ? '−' : '+'}16,8, fora do moonpool (z=±6,25). <b>PENDENTE:</b> potência e harmônicos dos conversores.</p>`,
+      'Tanque de aço, enrolamentos de cobre, buchas poliméricas',
+      '~4,2 × 3,2 × 5,1 m · 11 kV/690 V (potência pendente)',
+      'IEC 60076 · IEC 61800 · ABS/DNV Electrical'));
+  }
+  // VFDs dos propulsores: 3 armários por bordo (proa/meio/popa)
+  for (const s of [-1, 1]) {
+    const vfd = new THREE.Group();
+    for (const [i, cx] of [14, 20, 26].entries()) {
+      vfd.add(box(5, 4.4, 2.2, M.blue, cx, 3.7, s * 14));                         // armário do conversor
+      vfd.add(box(4.4, .6, .12, M.orange, cx, 5.35, s * 12.84));                  // faixa do grupo
+      for (let k = 0; k < 3; k++)
+        vfd.add(box(1.15, 2.6, .1, M.steelDark, cx - 1.45 + k * 1.45, 3.5, s * 12.86)); // portas
+      const fan = cyl(.62, .62, .25, M.steelDark, cx, 6.05, s * 14, 16); vfd.add(fan); // exaustor do armário
+    }
+    addChild(boards, vfd, meta5(`vfd-thrusters-${s < 0 ? 'port' : 'stbd'}`,
+      `VFDs dos propulsores — ${sideName(s)}`,
+      'Três conversores de frequência (proa, meio e popa) controlam rotação e empuxo dos propulsores de ' + sideName(s) + '.',
+      `<p>Cada armário recebe 11 kV do quadro de ${sideName(s)} e entrega tensão/frequência variáveis ao motor do propulsor correspondente, sob comando do computador DP. Perder um armário tira um propulsor, não o posicionamento.</p><p><b>DOCUMENTADO:</b> propulsores de 5.500 kW no Aquila. <b>REFERÊNCIA TÍPICA:</b> VFD dedicado por propulsor. <b>HIPÓTESE DE PROJETO:</b> armários x=11,5..28,5/z=${s < 0 ? '−' : '+'}14. <b>PENDENTE:</b> topologia do conversor e refrigeração.</p>`,
+      'Eletrônica de potência em armários de aço, refrigeração forçada',
+      '3 armários ~5 × 4,4 × 2,2 m · MW por propulsor (hipótese)',
+      'IEC 61800 · DNV DYNPOS-AUTRO (referência)'));
+  }
+  // VFD do drawworks (bombordo, sob a torre)
+  const dwVfd = new THREE.Group();
+  dwVfd.add(box(6, 4.4, 2.4, M.blue, -7, 3.7, -16.8));
+  dwVfd.add(box(5.4, .6, .12, M.orange, -7, 5.35, -15.54));
+  for (let k = 0; k < 3; k++) dwVfd.add(box(1.5, 2.6, .1, M.steelDark, -8.8 + k * 1.8, 3.5, -15.56));
+  dwVfd.add(tubePath([[2, 5.6, -15.9], [-2, 5.2, -16.4], [-4.2, 4.8, -16.8]], .17, M.rubber, 20)); // 690 V -> VFD
+  dwVfd.add(tubePath([[-7, 5.9, -16.8], [-4, 14, -13.8], [-4, 29.5, -8]], .19, M.rubber, 32));   // VFD -> motor do drawworks (x=-7,z=-6,y=30,4)
+  addChild(boards, dwVfd, meta5('vfd-drawworks', 'VFD do drawworks',
+    'Conversor de 690 V que aciona o guincho principal (drawworks) com controle fino de torque e velocidade.',
+    '<p>Recebe 690 V do transformador de perfuração de bombordo e sobe pelo interior da subestrutura da torre (x=-4/z=-13,8, dentro do footprint já bloqueado ao avatar) até o motor do drawworks no piso de perfuração. É o acionamento que iça e desce a coluna.</p><p><b>REFERÊNCIA TÍPICA:</b> drawworks elétrico com VFD regenerativo. <b>HIPÓTESE DE PROJETO:</b> armário x=-7/z=-16,8 sob a torre. <b>PENDENTE:</b> potência do motor e frenagem regenerativa.</p>',
+    'Eletrônica de potência em armário de aço, cabos XLPE',
+    'Armário ~6 × 4,4 × 2,4 m · 690 V (hipótese)',
+    'IEC 61800 · API Spec 7K (referência)'));
+  registerPart(boards, meta5('switchboards', 'Quadros principais e VFDs',
+    'Quadros de 11 kV por bordo, ponte de interligação, transformadores 440/690 V e VFDs de propulsores e drawworks.',
+    '<p>Barramentos separados por bordo com tie-breakers: em falha, o barramento sadio assume as cargas essenciais e o DP redistribui o empuxo. Clique nas peças para ver cada quadro, transformador e conversor.</p>',
+    'Quadros metálicos com arco interno testado, eletrônica de potência',
+    '11 kV · 440/690 V · VFDs de MW por propulsor',
+    'IEC 61439 · ABS/DNV Electrical'));
+
+  // cabos e bandejas segregadas geradores -> quadros -> cargas
+  const cables = new THREE.Group(); g.add(cables);
   for (const [x, z] of genPos)
     cables.add(tubePath([[x + 8, 5, z], [55, 6.4, z > 0 ? 15 : -15]], .17, M.rubber));
-  for (const x of [-88, 0, 88]) for (const s of [-1, 1])
-    cables.add(tubePath([[20, 4.5, s * 14], [x * .55, 2.5, s * 13.4], [x, -4, s * 13]], .2, M.rubber, 40));
-  add(cables, {
-    id: 'power-cables', system: 'power', name: 'Cabos de potência',
-    brief: 'Rotas de cabos de 11 kV dos geradores aos quadros e dos VFDs aos seis propulsores.',
-    detail: '<p>Rotas redundantes separadas fisicamente por bordo: um incêndio ou alagamento de um lado não corta a energia do outro.</p>',
-    material: 'Cobre com isolamento XLPE, armadura de aço, retardante de chama',
-    dimensions: '11 kV · bandejas ao longo do casco',
-    standard: 'IEC 60092 · ABS/DNV',
-  });
+  for (const s of [-1, 1]) {
+    cables.add(tubePath([[44, 6.2, s * 16.2], [38, 5.8, s * 16.6], [35.5, 5.9, s * 16.2]], .16, M.rubber, 20)); // quadro -> trafo 440
+    cables.add(tubePath([[44, 6.2, s * 16.2], [30, 6.6, s * 16.9], [10, 6.4, s * 16.9], [3.5, 5.9, s * 16.2]], .16, M.rubber, 36)); // quadro -> trafo 690
+    cables.add(tubePath([[44, 5.6, s * 15.6], [34, 5.2, s * 14.8], [28.5, 4.9, s * 14]], .18, M.rubber, 24)); // quadro -> VFDs
+    for (const x of [-88, 0, 88])
+      cables.add(tubePath([[20, 4.5, s * 14], [x * .55, 2.5, s * 13.4], [x, -4, s * 13]], .2, M.rubber, 40)); // VFD -> propulsor
+  }
+  for (const s of [-1, 1]) {
+    const trays = new THREE.Group();
+    for (const [x0, x1] of [[-84, -32], [-28, 28], [32, 84]]) {                  // segmentos c/ vão nas anteparas
+      trays.add(box(x1 - x0, .16, 1.1, M.steelDark, (x0 + x1) / 2, 2.25, s * 13.4));  // bandeja de potência
+      trays.add(box(x1 - x0, .12, .7, M.orange, (x0 + x1) / 2, 3.1, s * 12.55));      // bandeja de controle segregada
+      for (let px = x0 + 4; px < x1; px += 12)
+        trays.add(box(.22, 2.25, .22, M.steelDark, px, 1.12, s * 13.4));              // suportes
+    }
+    addChild(cables, trays, meta5(`cable-trays-${s < 0 ? 'port' : 'stbd'}`,
+      `Bandejas de cabos — ${sideName(s)}`,
+      'Bandejas segmentadas de potência e controle segregadas ao longo do casco de ' + sideName(s) + ', fora do moonpool.',
+      `<p>Potência (z=${s < 0 ? '−' : '+'}13,4/y=2,25) e controle (laranja, z=${s < 0 ? '−' : '+'}12,55/y=3,1) correm separados para um curto/incêndio num circuito não derrubar o outro. Os segmentos têm vãos nas anteparas x=±28/32 e o trecho central passa fora da parede do moonpool (z=±6,9), sem atravessar a abertura.</p><p><b>REFERÊNCIA TÍPICA:</b> segregação física de rotas redundantes. <b>HIPÓTESE DE PROJETO:</b> cotas desenhadas. <b>PENDENTE:</b> dimensionamento e queda de tensão.</p>`,
+      'Bandejas de aço galvanizado, cabos XLPE retardantes de chama',
+      'Segmentos x=-84..84 m · 11 kV e controle (hipótese)',
+      'IEC 60092 · ABS/DNV Electrical'));
+  }
+  registerPart(cables, meta5('power-cables', 'Cabos de potência',
+    'Rotas de 11 kV dos geradores aos quadros e dos VFDs aos propulsores, com bandejas segregadas por bordo.',
+    '<p>Rotas redundantes separadas fisicamente por bordo: um incêndio ou alagamento de um lado não corta a energia do outro.</p>',
+    'Cobre com isolamento XLPE, armadura de aço, retardante de chama',
+    '11 kV · bandejas ao longo do casco',
+    'IEC 60092 · ABS/DNV'));
 
   // ---------- auxiliares de Energia (issue #5) ----------
   // Arranjo HIPÓTESE DE PROJETO, escolhido para não colidir com o que já
@@ -135,9 +268,29 @@ export function buildPowerDp(scene) {
     emergencyBoard.add(box(.68, 3.15, .16, i === 1 ? M.yellow : M.blue, 56.48 + i * .72, Y + 1.8, 15.68));
   const lampMat = new THREE.MeshStandardMaterial({ color: 0x123d16, emissive: 0x22cc55, emissiveIntensity: 1.4 });
   for (let i = 0; i < 4; i++) emergencyBoard.add(sphere(.13, lampMat, 56.55 + i * .44, Y + 3.05, 15.82));
-  emergencyBoard.add(box(1.5, .85, .35, M.rubber, 57.2, Y + 2.25, 15.78));         // chave de transferência
-  emergencyBoard.add(box(2.2, 2.55, 2.1, M.blue, 57.2, Y + 1.28, 9.55));           // UPS/banco de baterias
-  for (let i = 0; i < 3; i++) emergencyBoard.add(box(1.85, .18, .08, M.steelDark, 57.2, Y + .75 + i * .62, 10.63));
+  const ats = new THREE.Group();                                                    // ATS desmembrado (issue #5)
+  ats.add(box(1.5, .85, .35, M.rubber, 57.2, Y + 2.25, 15.78));                     // chave de transferência
+  ats.add(box(1.1, .5, .18, M.orange, 57.2, Y + 1.55, 15.78));                      // intertravamento mecânico
+  emergencyBoard.add(ats); registerPart(ats, {
+    id: 'emergency-ats', system: 'power', name: 'Chave de transferência automática (ATS)',
+    brief: 'Transfere o barramento essencial entre a alimentação normal (quadro principal) e o gerador de emergência.',
+    detail: '<p>Monitora a tensão normal: na perda, isola a falha, comanda a partida do gerador de emergência e só transfere com tensão/frequência estáveis; no retorno, retransfere e resfria o gerador antes de parar. O intertravamento impede paralelismo indevido.</p><p><b>REFERÊNCIA TÍPICA:</b> transferência automática com intertravamento em fonte de emergência. <b>HIPÓTESE DE PROJETO:</b> unidade no quadro de emergência x=57,2. <b>PENDENTE:</b> tempos de transferência e lógica de retransmissão.</p>',
+    material: 'Chave motorizada em invólucro de aço, intertravamento mecânico/elétrico',
+    dimensions: '~1,5 × 0,85 m no quadro (hipótese) · corrente pendente',
+    standard: 'IEC 60947-6-1 · IMO MODU Code (referência)',
+  });
+  const ups = new THREE.Group();                                                    // UPS desmembrado (issue #5)
+  ups.add(box(2.2, 2.55, 2.1, M.blue, 57.2, Y + 1.28, 9.55));                       // UPS/banco de baterias
+  for (let i = 0; i < 3; i++) ups.add(box(1.85, .18, .08, M.steelDark, 57.2, Y + .75 + i * .62, 10.63));
+  ups.add(box(1.6, .45, .1, M.orange, 57.2, Y + 2.35, 10.63));                      // painel do UPS
+  emergencyBoard.add(ups); registerPart(ups, {
+    id: 'emergency-ups', system: 'power', name: 'UPS e baterias essenciais',
+    brief: 'Alimentação ininterrupta de controles, comunicações e DP durante a transferência para o gerador de emergência.',
+    detail: '<p>Cobre o intervalo entre a perda da geração principal e a estabilização do gerador de emergência, sem piscar controles nem referências DP. Alimentado pelo quadro de emergência e recarregado em operação normal.</p><p><b>REFERÊNCIA TÍPICA:</b> UPS online para cargas críticas. <b>HIPÓTESE DE PROJETO:</b> unidade x=57,2/z=9,55 ao lado do quadro. <b>PENDENTE:</b> potência e autonomia das baterias.</p>',
+    material: 'UPS dupla conversão, baterias seladas em armário de aço',
+    dimensions: '~2,2 × 2,1 × 2,6 m (hipótese) · autonomia pendente',
+    standard: 'IEC 62040 · IEC 60092 (referência)',
+  });
   emergencyBoard.add(tubePath([[54, Y + 2.1, 13.8], [55.2, Y + 2.1, 13.8], [56.1, Y + 2.3, 13.4], [56.05, Y + 1.9, 13.2]], .17, M.rubber, 24)); // alternador -> quadro
   emergencyBoard.add(tubePath([[57.2, Y + .45, 14.7], [56.2, 14, 15.2], [55, 7, 15]], .16, M.rubber, 32)); // alimentação normal do quadro principal
   emergencyBoard.add(tubePath([[57.2, Y + 1.8, 12.2], [57.2, Y + 1.55, 11.35], [57.2, Y + 1.35, 10.6]], .13, M.rubber, 20)); // quadro -> UPS/baterias
@@ -404,6 +557,14 @@ export function buildPowerDp(scene) {
   };
   for (const x of [-88, 0, 88]) for (const s of [-1, 1])
     flow([[55, 6, s * 15], [20, 4.5, s * 14], [x * .55, 2.5, s * 13.4], [x, -6, s * 13]], 'power', 1.2);
+  flow([[46.5, 6.6, -16.5], [46.5, 9.0, -8], [46.5, 9.0, 8], [46.5, 6.6, 16.5]], 'power', .7); // bus tie (didático)
+  for (const s of [-1, 1]) {
+    flow([[44, 6.2, s * 16.2], [38, 5.8, s * 16.6], [35.5, 5.9, s * 16.2]], 'power', .9);      // quadro -> 440 V
+    flow([[44, 6.2, s * 16.2], [30, 6.6, s * 16.9], [10, 6.4, s * 16.9], [3.5, 5.9, s * 16.2]], 'power', .9); // quadro -> 690 V
+    flow([[44, 5.6, s * 15.6], [34, 5.2, s * 14.8], [28.5, 4.9, s * 14]], 'power', 1);          // quadro -> VFDs
+  }
+  flow([[2, 5.6, -15.9], [-2, 5.2, -16.4], [-4.2, 4.8, -16.8]], 'power', .9);                   // 690 V -> VFD drawworks
+  flow([[-7, 5.9, -16.8], [-4, 14, -13.8], [-4, 29.5, -8]], 'power', 1);                        // VFD -> drawworks
   flow([[94, Y + 28, 6], [94, Y + 24, 0], [88, Y + 24, -10]], 'dp', .7);
   flow([[0, -13, -12], [4, -80, -30], [8, -171, -58]], 'dp', .8);
   flow([[30, -13, 8], [44, -90, 22], [52, -171, 30]], 'dp', .8);
