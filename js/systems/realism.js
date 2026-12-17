@@ -180,6 +180,7 @@ export function buildRealism(scene) {
   });
   // anodos de proteção catódica + bolinas (bilge keels) salientes na virada do bojo
   const zinc = new THREE.MeshStandardMaterial({ color: 0xb8c4cc, roughness: .6, metalness: .7 });
+  const bilgeY = -9.5;   // cota da virada do bojo onde assentam as bolinas
   for (const sd of [-1, 1]) {
     for (let i = 0; i < 14; i++) g.add(box(2.2, .5, .35, zinc, -88 + i * 13.5, -3.4, sd * 20.9));
     // 5 segmentos com interrupções acompanhando o contorno real do bojo (salientes)

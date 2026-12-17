@@ -199,7 +199,7 @@ export function buildShip(scene) {
   add(hull, {
     id: 'hull', system: 'estrutura', name: 'Casco — navio sonda DP3',
     brief: 'Casco de navio sonda de 7ª geração, 228 × 42 m, com moonpool central e posicionamento dinâmico DP3 para lâmina d’água ultraprofunda.',
-    detail: '<p>Referência de classe: Samsung 10000 (ex.: Petrobras 10000) e Deepwater Aquila. O casco em forma de navio permite navegar entre locações a ~12 nós e manter posição só com propulsores, sem âncoras, em águas de até ~3.600 m.</p><p>Abaixo da linha d’água, tinta anti-incrustante vermelha. As placas, costuras de solda e escorridos são textura procedural (HIPÓTESE visual, tile ≈ 14 m); dimensões do casco são HIPÓTESE DE PROJETO da classe.</p>',
+    detail: '<p>Referência de classe adotada: Samsung 12000 (228 × 42 m, moonpool 25,6 × 12,48 m); Deepwater Aquila (238,4 × 42 m, moonpool 35 × 9,7 m) é referência comparativa, não a classe do NS Abissal. O casco em forma de navio permite navegar entre locações a ~12 nós e manter posição só com propulsores, sem âncoras, em águas de até ~3.600 m.</p><p>Abaixo da linha d’água, tinta anti-incrustante vermelha. As placas, costuras de solda e escorridos são textura procedural (HIPÓTESE visual, tile ≈ 14 m); dimensões do casco são HIPÓTESE DE PROJETO da classe.</p>',
     material: 'Aço naval AH36/DH36 soldado, tinta epóxi + anti-incrustante',
     dimensions: 'LOA 228 m · boca 42 m · pontal 19 m · calado ~12 m',
     standard: 'ABS / DNV MODU · IMO MODU Code',
