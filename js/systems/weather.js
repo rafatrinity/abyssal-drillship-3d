@@ -326,7 +326,7 @@ export function buildWeather(scene) {
   function syncExternalChanges(refs) {
     if (!base || !lastWritten) return;
     if (scene.fog?.isFog && base.fog) {
-      if (Math.abs(scene.fog.near - lastWritten.fogNear) > 1 || Math.abs(scene.fog.far - lastWritten.far) > 1) {
+      if (Math.abs(scene.fog.near - lastWritten.fogNear) > 1 || Math.abs(scene.fog.far - lastWritten.fogFar) > 1) {
         base.fog.color.copy(scene.fog.color);
         base.fog.near = scene.fog.near;
         base.fog.far = scene.fog.far;
@@ -392,7 +392,9 @@ export function buildWeather(scene) {
     applied = true;
 
     const lerp = THREE.MathUtils.lerp;
-    const lw = { fogNear: 0, fogFar: 0, sunI: 0, hemiI: 0, turb: 0 };
+    const lw = { fogNear: 0, fogFar: 0, sunI: 0, hemiI: 0, turb: 0, ray: null, mie: null, mieG: null,
+      sunR: null, sunG: null, sunB: null, hemiR: null, hemiG: null, hemiB: null,
+      gndR: null, gndG: null, gndB: null };
 
     if (scene.fog?.isFog && base.fog) {
       scene.fog.color.copy(base.fog.color).lerp(OVERCAST_FOG_COLOR, k);
@@ -413,19 +415,61 @@ export function buildWeather(scene) {
       if (u.mieDirectionalG && base.sky.mieDirectionalG !== null)
         u.mieDirectionalG.value = lerp(base.sky.mieDirectionalG, 0.62, k);
       lw.turb = u.turbidity.value;
+      lw.ray = u.rayleigh.value;
+      lw.mie = u.mieCoefficient ? u.mieCoefficient.value : null;
+      lw.mieG = u.mieDirectionalG ? u.mieDirectionalG.value : null;
     }
     if (refs.sunLight && base.sun) {
       refs.sunLight.intensity = lerp(base.sun.intensity, base.sun.intensity * 0.42, k);
       refs.sunLight.color.copy(base.sun.color).lerp(OVERCAST_SUN_COLOR, k);
       lw.sunI = refs.sunLight.intensity;
+      lw.sunR = refs.sunLight.color.r; lw.sunG = refs.sunLight.color.g; lw.sunB = refs.sunLight.color.b;
     }
     if (refs.hemiLight && base.hemi) {
       refs.hemiLight.intensity = lerp(base.hemi.intensity, base.hemi.intensity * 0.82, k);
       refs.hemiLight.color.copy(base.hemi.color).lerp(OVERCAST_HEMI_SKY, k);
       refs.hemiLight.groundColor.copy(base.hemi.groundColor).lerp(OVERCAST_HEMI_GND, k);
       lw.hemiI = refs.hemiLight.intensity;
+      lw.hemiR = refs.hemiLight.color.r; lw.hemiG = refs.hemiLight.color.g; lw.hemiB = refs.hemiLight.color.b;
+      lw.gndR = refs.hemiLight.groundColor.r; lw.gndG = refs.hemiLight.groundColor.g; lw.gndB = refs.hemiLight.groundColor.b;
     }
     lastWritten = lw;
+  }
+
+  // Em troca de modo/dia-noite, main.js reaplica só parte do estado
+  // (applyMode: sunLight.intensity; applyDayNight: turbidity/rayleigh,
+  // sunLight.color, hemiLight). Restaura apenas os campos que ainda estão
+  // exatamente como o overcast os escreveu — os demais já pertencem ao
+  // novo regime e não podem ser sobrescritos com o snapshot antigo.
+  function restoreWrittenFields(refs) {
+    if (!applied || !base || !lastWritten) return;
+    const near = (a, b) => a !== null && b !== null && Math.abs(a - b) <= 0.001;
+    const u = refs.skyMesh?.material?.uniforms;
+    if (u && base.sky) {
+      if (near(u.turbidity.value, lastWritten.turb)) u.turbidity.value = base.sky.turbidity;
+      if (near(u.rayleigh.value, lastWritten.ray)) u.rayleigh.value = base.sky.rayleigh;
+      if (u.mieCoefficient && base.sky.mieCoefficient !== null && near(u.mieCoefficient.value, lastWritten.mie))
+        u.mieCoefficient.value = base.sky.mieCoefficient;
+      if (u.mieDirectionalG && base.sky.mieDirectionalG !== null && near(u.mieDirectionalG.value, lastWritten.mieG))
+        u.mieDirectionalG.value = base.sky.mieDirectionalG;
+    }
+    if (refs.sunLight && base.sun) {
+      if (Math.abs(refs.sunLight.intensity - lastWritten.sunI) <= 0.02)
+        refs.sunLight.intensity = base.sun.intensity;
+      const c = refs.sunLight.color;
+      if (near(c.r, lastWritten.sunR) && near(c.g, lastWritten.sunG) && near(c.b, lastWritten.sunB))
+        c.copy(base.sun.color);
+    }
+    if (refs.hemiLight && base.hemi) {
+      if (Math.abs(refs.hemiLight.intensity - lastWritten.hemiI) <= 0.02)
+        refs.hemiLight.intensity = base.hemi.intensity;
+      const c = refs.hemiLight.color;
+      if (near(c.r, lastWritten.hemiR) && near(c.g, lastWritten.hemiG) && near(c.b, lastWritten.hemiB))
+        c.copy(base.hemi.color);
+      const g = refs.hemiLight.groundColor;
+      if (near(g.r, lastWritten.gndR) && near(g.g, lastWritten.gndG) && near(g.b, lastWritten.gndB))
+        g.copy(base.hemi.groundColor);
+    }
   }
 
   function isUnderwaterFog() {
@@ -451,9 +495,11 @@ export function buildWeather(scene) {
     lastMode = app.mode;
     lastNight = app.night;
 
-    // main.js já reaplica fog/luzes/céu em troca de modo ou dia/noite;
-    // descarta o snapshot antigo para nunca restaurar valores de outro regime.
+    // main.js reaplica só parte de fog/luzes/céu em troca de modo ou
+    // dia/noite; restaura o que ainda é nosso e descarta o snapshot antigo
+    // para nunca restaurar valores de outro regime.
     if (modeChanged) {
+      restoreWrittenFields(findAtmoRefs());
       applied = false;
       base = null;
       lastWritten = null;
