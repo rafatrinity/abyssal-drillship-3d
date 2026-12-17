@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import * as nav from '../js/nav-zones.js';
 import { createAvatarController } from '../js/avatar-controller.js';
 import { createAvatarUI } from '../js/avatar-ui.js';
+import { pickRayFar, selectPickHit } from '../js/avatar-pick.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 let asserts = 0;
@@ -47,7 +48,7 @@ class El {
   addEventListener(t, f) { (this.listeners[t] ||= []).push(f); }
   removeEventListener(t, f) { this.listeners[t] = (this.listeners[t] || []).filter((x) => x !== f); }
   dispatch(t, ev = {}) {
-    const e = { preventDefault() {}, stopPropagation() {}, target: this, ...ev };
+    const e = { preventDefault() {}, stopPropagation() {}, target: this, currentTarget: this, ...ev };
     (this.listeners[t] || []).slice().forEach((f) => f(e));
   }
   closest(sel) { return this.classList.contains(sel.slice(1)) ? this : null; }
@@ -157,50 +158,122 @@ const key = (type, k) => keyListeners[type]({ key: k, target: { tagName: 'BODY' 
   ok(camera.near === 0.5 && controls.enabled, 'near/controles restaurados na saída');
   controller.dispose();
 }
-// 2/5) Regressões estáticas de main.js/CSS (menu, mira centrada)
+// 2/5) Regressões estáticas de main.js/CSS (menu, mira, ficha, label)
 {
   const main = readFileSync(join(root, 'js/main.js'), 'utf8');
   ok(main.includes('setSystemsCollapsed(true)') && main.includes('systemsCollapsed'),
     'entrar no avatar recolhe SISTEMAS e sair restaura o estado');
   ok(main.includes('isWalkable: isAvatarWalkable'), 'controller recebe nav.isWalkable (anti-oclusão)');
+  ok(main.includes("infoPanel.classList.add('hidden')") && main.includes('app.selectedPart = null'),
+    'entrar no avatar fecha a ficha inicial');
+  ok(main.includes('pickAtPoint(point.clientX, point.clientY, 10)'),
+    'tap/clique inspeciona pelo ponto tocado, não só pelo centro');
   const css = readFileSync(join(root, 'css/avatar.css'), 'utf8');
   ok(css.includes('100dvw') && css.includes('100dvh'), 'overlay usa viewport visual dvw/dvh');
   ok(css.includes('transform: translate(-50%, -50%)'), 'crosshair centrado por transform');
+  ok(css.includes('max-width: min(340px, calc(100dvw - 24px))') &&
+     css.includes('bottom: calc(148px + env(safe-area-inset-bottom, 0px))'),
+    'label quebra sem cortar e hint fica acima da engrenagem em portrait');
 }
-// 3b/5) UI: joystick esquerdo, dica touch, tap de 400 ms, clique na mira/rótulo
+// 6) Pick central: alcance a partir do avatar, hit inválido não bloqueia
+{
+  const metaFor = (id) => ({ name: `Peça ${id}` });
+  const avatar = { x: -15, y: 21.3, z: 10 };
+  // Plataforma a 8 m do avatar = 12,2 m da câmera em 3ª pessoa: o far
+  // antigo de 10 m a partir da câmera cortava esse hit (issue #33).
+  ok(pickRayFar(10, 4.2) > 12.2, 'far do raio cobre 10 m do avatar com câmera 4,2 m atrás');
+  const hits = [
+    { distance: 3, point: { x: -16, y: 21.3, z: 10 }, object: { userData: {} } },
+    { distance: 12.2, point: { x: -7, y: 21.3, z: 10 },
+      object: { userData: { partId: 'plataforma' } } },
+  ];
+  const hit = selectPickHit(hits, { maxDistance: 10, origin: avatar, metaFor });
+  ok(hit?.partId === 'plataforma' && near(hit.distance, 8),
+    'hit válido a 8 m do avatar (12,2 m da câmera) é selecionado');
+  const far = selectPickHit(
+    [{ distance: 15, point: { x: -3, y: 21.3, z: 10 },
+       object: { userData: { partId: 'longe' } } }],
+    { maxDistance: 10, origin: avatar, metaFor });
+  ok(far === null, 'peça além de 10 m do avatar não inspeciona');
+  const inst = selectPickHit(
+    [{ distance: 5, instanceId: 2, point: { x: -11, y: 21.3, z: 10 },
+       object: { userData: { instancePartIds: [null, null, 'tubo'] } } }],
+    { maxDistance: 10, origin: avatar, metaFor });
+  ok(inst?.partId === 'tubo', 'partId de InstancedMesh resolve no pick');
+}
+// 3b/5) UI: joystick, dica, tap com coordenadas, mira/rótulo, mouse
 {
   const picks = [];
-  const moves = [];
+  const looks = [];
   const rootEl = new El('body');
   const ui = createAvatarUI(rootEl, {
-    onMoveVector: (v) => moves.push(v),
-    onPick: () => picks.push(1),
+    onLook: (dx, dy) => looks.push([dx, dy]),
+    onPick: (point) => picks.push(point),
   });
   ui.show({ view: 'third', zoneName: 'Convés Principal' });
   const overlay = rootEl.children[0];
   ok(overlay.find('avatar-controls-hint').classList.contains('avatar-hint-visible'),
     'dica de controles visível em tela touch');
   const left = overlay.find('avatar-zone-left');
+  fakeNow = 1000;
   left.dispatch('pointerdown', { pointerId: 1, pointerType: 'touch', clientX: 100, clientY: 800 });
   ok(overlay.find('avatar-joystick').classList.contains('avatar-joystick-active'),
     'joystick aparece ao tocar na metade esquerda');
   left.dispatch('pointermove', { pointerId: 1, pointerType: 'touch', clientX: 100, clientY: 756 });
   const v = ui.getMoveVector();
   ok(v.z > 0.5 && Math.abs(v.x) < 0.01, `joystick para cima = frente (z=${v.z.toFixed(2)})`);
+  fakeNow = 1600;
   left.dispatch('pointerup', { pointerId: 1, pointerType: 'touch', clientX: 100, clientY: 756 });
-  ok(ui.getMoveVector().z === 0, 'soltar o joystick zera o vetor');
+  ok(ui.getMoveVector().z === 0 && picks.length === 0,
+    'arrastar e soltar o joystick não inspeciona');
+  // Tap curto na metade esquerda inspeciona o ponto tocado.
+  fakeNow = 2000;
+  left.dispatch('pointerdown', { pointerId: 3, pointerType: 'touch', clientX: 120, clientY: 500 });
+  fakeNow = 2150;
+  left.dispatch('pointerup', { pointerId: 3, pointerType: 'touch', clientX: 120, clientY: 500 });
+  ok(picks.length === 1 && picks[0].clientX === 120 && picks[0].center === false,
+    'tap na metade esquerda inspeciona pelo ponto tocado');
   const right = overlay.find('avatar-zone-right');
   fakeNow = 5000;
-  right.dispatch('pointerdown', { pointerId: 2, pointerType: 'touch', clientX: 270, clientY: 585 });
+  right.dispatch('pointerdown', { pointerId: 2, pointerType: 'touch', clientX: 400, clientY: 585 });
   fakeNow = 5400; // tap de 400 ms (antes o limiar de 250 ms descartava)
-  right.dispatch('pointerup', { pointerId: 2, pointerType: 'touch', clientX: 270, clientY: 585 });
-  ok(picks.length === 1, 'tap de 400 ms no centro inspeciona');
-  overlay.find('avatar-crosshair').dispatch('click');
-  ok(picks.length === 2, 'clique direto na mira inspeciona');
-  ui.setCrosshair({ active: true, label: 'MGS — separador de gás da lama' });
-  overlay.find('avatar-crosshair-label').dispatch('click');
-  ok(picks.length === 3, 'clique no rótulo inspeciona');
+  right.dispatch('pointerup', { pointerId: 2, pointerType: 'touch', clientX: 400, clientY: 585 });
+  ok(picks.length === 2 && picks[1].clientX === 400 && picks[1].center === false,
+    'tap de 400 ms numa peça inspeciona pelo ponto tocado');
+  // Mira: tap inspeciona o centro; arrastar gira a câmera.
+  const cross = overlay.find('avatar-crosshair');
+  fakeNow = 6000;
+  cross.dispatch('pointerdown', { pointerId: 4, pointerType: 'touch', clientX: 270, clientY: 585 });
+  fakeNow = 6150;
+  cross.dispatch('pointerup', { pointerId: 4, pointerType: 'touch', clientX: 270, clientY: 585 });
+  ok(picks.length === 3 && picks[2].center === true, 'tap na mira inspeciona o centro');
+  fakeNow = 7000;
+  cross.dispatch('pointerdown', { pointerId: 5, pointerType: 'touch', clientX: 270, clientY: 585 });
+  cross.dispatch('pointermove', { pointerId: 5, pointerType: 'touch', clientX: 330, clientY: 585 });
+  cross.dispatch('pointerup', { pointerId: 5, pointerType: 'touch', clientX: 330, clientY: 585 });
+  ok(looks.length === 1 && looks[0][0] === 60 && picks.length === 3,
+    'arrastar a partir da mira gira a câmera sem inspecionar');
+  ui.setCrosshair({ active: true, label: 'Boom do queimador — boreste' });
+  const label = overlay.find('avatar-crosshair-label');
+  fakeNow = 8000;
+  label.dispatch('pointerdown', { pointerId: 6, pointerType: 'touch', clientX: 270, clientY: 620 });
+  fakeNow = 8150;
+  label.dispatch('pointerup', { pointerId: 6, pointerType: 'touch', clientX: 270, clientY: 620 });
+  ok(picks.length === 4 && picks[3].center === true, 'tap no rótulo inspeciona o centro');
+  // Mouse na metade esquerda: clique inspeciona, arrasto olha (não joystick).
+  fakeNow = 9000;
+  left.dispatch('pointerdown', { pointerId: 7, pointerType: 'mouse', button: 0, clientX: 150, clientY: 400 });
+  fakeNow = 9150;
+  left.dispatch('pointerup', { pointerId: 7, pointerType: 'mouse', button: 0, clientX: 150, clientY: 400 });
+  ok(picks.length === 5 && picks[4].clientX === 150,
+    'clique de mouse na metade esquerda inspeciona o cilindro clicado');
+  fakeNow = 10000;
+  left.dispatch('pointerdown', { pointerId: 8, pointerType: 'mouse', button: 0, clientX: 150, clientY: 400 });
+  left.dispatch('pointermove', { pointerId: 8, pointerType: 'mouse', clientX: 230, clientY: 400 });
+  left.dispatch('pointerup', { pointerId: 8, pointerType: 'mouse', button: 0, clientX: 230, clientY: 400 });
+  ok(looks.length === 2 && looks[1][0] === 80 && ui.getMoveVector().x === 0,
+    'arrasto de mouse na metade esquerda olha, sem virar joystick');
   ui.destroy();
 }
 Object.defineProperty(performance, 'now', { value: realNow, configurable: true, writable: true });
-console.log(`\nPASS — ${asserts} asserts (issue #31)`);
+console.log(`\nPASS — ${asserts} asserts (issues #31+#33)`);
