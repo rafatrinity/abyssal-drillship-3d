@@ -465,3 +465,29 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
 - Novo scripts/test-avatar.mjs com 25 asserts; bump v5.7.1 alinhando
   badge e cache-bust. Teste geral repetido no site publicado após a
   publicação, com resultado registrado no épico #22/issue #31.
+
+### v5.8.0 clima: chuva, spray, convés molhado e imbornais (2026-12-16, ciclo automático)
+- Issue #9/roadmap: toggle "🌧 Chuva, spray e convés molhado" no menu
+  (desligado por padrão). Chuva inclinada pelo vento como LineSegments
+  com wrap no shader (1.800 gotas, queda ~9 m/s TÍPICO, vento relativo
+  ~5 m/s com DP aproado), spray cíclico em Points junto à linha d'água
+  (2–6 m, TÍPICO), poças reflexivas junto às bordas com anéis de
+  impacto e imbornais de drenagem sempre visíveis a cada ~24 m, com
+  metadados TÍPICO/HIPÓTESE (`wet-deck`, `deck-drains`). Transição
+  suave de intensidade; some no raio-X; grupo acompanha o balanço.
+- Pesquisa Gemini (`docs/research/gemini-weather-v58.txt`): velocidade
+  terminal, spray 2–6 m, atrito molhado e drenagem. Aceitos: poças
+  junto aos imbornais (caimento), polygonOffset, grupo no sway.
+  Contestados: inclinação de ~50° (vento livre; DP aproa p/ o tempo,
+  usado ~29°) e roughness-map dinâmico no convés (poças bastam nesta
+  fatia).
+- Revisão do diff pelo Gemini
+  (`docs/research/gemini-review-weather-v58.txt`): RECUSOU alegando pop
+  no wrap da chuva, picking das poças e overhead do callback.
+  Arbitragem: pop é invisível (fade nas duas extremidades do volume,
+  alargado p/ 10 m), poça clicável segue a regra de metadados por peça
+  e só existe com clima ligado; aceito early-return com clima desligado.
+- Testes: node --check em todos os JS. Verificação visual no site
+  publicado neste ciclo (mexeu em UI).
+- Próxima fila: onda 3 restante (#4 ancoragem, #10/#14 assets KTX2,
+  #11 FGR) e roadmap (LOD, chamas THREE.Fire/VolumetricFire).
