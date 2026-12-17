@@ -45,6 +45,8 @@ export function createAvatarUI(root, callbacks) {
   let lookLast = { x: 0, y: 0 };
   let lookStart = { x: 0, y: 0, t: 0 };
   let lookDragging = false; // true once displacement reaches SHORT_TAP_PX
+  let lookPickCenter = false; // tap on crosshair/label inspects center
+  let joyStart = { x: 0, y: 0, t: 0 };
   let hintTimer = null;
 
   // --- DOM ---
@@ -171,9 +173,73 @@ export function createAvatarUI(root, callbacks) {
   }
 
   // --- pointer handlers (multi-touch via pointerId) ---
+  // Look/tap genérico (issue #33): mouse olha em qualquer metade (a
+  // esquerda virava joystick e o clique num cilindro não inspecionava),
+  // tap carrega as coordenadas do ponto tocado e arrastar a partir da
+  // mira/rótulo gira a câmera em vez de cair numa zona morta.
+  function startLook(e, pickCenter) {
+    if (destroyed || !visible) return false;
+    if (e.pointerType === 'mouse' && e.button !== 0) return false;
+    if (lookPointerId !== null) return false;
+    if (e.target.closest && e.target.closest('.avatar-controls')) return false;
+    e.preventDefault();
+    e.stopPropagation();
+    lookPointerId = e.pointerId;
+    lookPickCenter = !!pickCenter;
+    try {
+      e.currentTarget?.setPointerCapture?.(e.pointerId);
+    } catch (_) {}
+    lookLast.x = e.clientX;
+    lookLast.y = e.clientY;
+    lookStart.x = e.clientX;
+    lookStart.y = e.clientY;
+    lookStart.t = performance.now();
+    lookDragging = false;
+    return true;
+  }
+  function moveLook(e) {
+    if (destroyed || lookPointerId !== e.pointerId) return;
+    e.preventDefault();
+    if (!lookDragging) {
+      const dist = Math.hypot(e.clientX - lookStart.x, e.clientY - lookStart.y);
+      if (dist < SHORT_TAP_PX) return;
+      lookDragging = true;
+      cb.onLook(e.clientX - lookStart.x, e.clientY - lookStart.y);
+    } else {
+      const dx = e.clientX - lookLast.x;
+      const dy = e.clientY - lookLast.y;
+      if (dx !== 0 || dy !== 0) cb.onLook(dx, dy);
+    }
+    lookLast.x = e.clientX;
+    lookLast.y = e.clientY;
+  }
+  function endLook(e) {
+    if (lookPointerId !== e.pointerId) return;
+    e.preventDefault();
+    try {
+      e.currentTarget?.releasePointerCapture?.(e.pointerId);
+    } catch (_) {}
+    const dt = performance.now() - lookStart.t;
+    const dist = Math.hypot(e.clientX - lookStart.x, e.clientY - lookStart.y);
+    const pickCenter = lookPickCenter;
+    lookPointerId = null;
+    lookPickCenter = false;
+    if (!lookDragging && dt < SHORT_TAP_MS && dist < SHORT_TAP_PX) {
+      cb.onPick({ clientX: e.clientX, clientY: e.clientY, center: pickCenter });
+    }
+    lookDragging = false;
+  }
+  function cancelLook(e) {
+    if (lookPointerId === e.pointerId) {
+      lookPointerId = null;
+      lookDragging = false;
+      lookPickCenter = false;
+    }
+  }
+
   function onLeftDown(e) {
     if (destroyed || !visible) return;
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.pointerType === 'mouse') { startLook(e, false); return; }
     if (joystickPointerId !== null) return;
     e.preventDefault();
     e.stopPropagation();
@@ -183,6 +249,9 @@ export function createAvatarUI(root, callbacks) {
     } catch (_) {}
     joyOrigin.x = e.clientX;
     joyOrigin.y = e.clientY;
+    joyStart.x = e.clientX;
+    joyStart.y = e.clientY;
+    joyStart.t = performance.now();
     // Visual base clamped inside the viewport; vector origin stays at finger.
     const vw = typeof window !== 'undefined' ? window.innerWidth : Infinity;
     const vh = typeof window !== 'undefined' ? window.innerHeight : Infinity;
@@ -193,12 +262,14 @@ export function createAvatarUI(root, callbacks) {
   }
 
   function onLeftMove(e) {
+    if (lookPointerId === e.pointerId) { moveLook(e); return; }
     if (destroyed || joystickPointerId !== e.pointerId) return;
     e.preventDefault();
     computeVector(e.clientX, e.clientY);
   }
 
   function onLeftUp(e) {
+    if (lookPointerId === e.pointerId) { endLook(e); return; }
     if (joystickPointerId !== e.pointerId) return;
     e.preventDefault();
     try {
@@ -206,76 +277,28 @@ export function createAvatarUI(root, callbacks) {
     } catch (_) {}
     joystickPointerId = null;
     zeroMove();
-  }
-
-  function onRightDown(e) {
-    if (destroyed || !visible) return;
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (lookPointerId !== null) return;
-    // buttons are outside zones; still guard
-    if (e.target.closest && e.target.closest('.avatar-controls')) return;
-    e.preventDefault();
-    e.stopPropagation();
-    lookPointerId = e.pointerId;
-    try {
-      zoneRight.setPointerCapture(e.pointerId);
-    } catch (_) {}
-    lookLast.x = e.clientX;
-    lookLast.y = e.clientY;
-    lookStart.x = e.clientX;
-    lookStart.y = e.clientY;
-    lookStart.t = performance.now();
-    lookDragging = false;
-  }
-
-  function onRightMove(e) {
-    if (destroyed || lookPointerId !== e.pointerId) return;
-    e.preventDefault();
-    if (!lookDragging) {
-      // Micro-movement below the tap threshold is still a tap candidate:
-      // emit no look delta yet, so a short tap never nudges the camera.
-      const dist = Math.hypot(e.clientX - lookStart.x, e.clientY - lookStart.y);
-      if (dist < SHORT_TAP_PX) return;
-      lookDragging = true;
-      // Flush the accumulated displacement so no drag distance is lost.
-      cb.onLook(e.clientX - lookStart.x, e.clientY - lookStart.y);
-    } else {
-      const dx = e.clientX - lookLast.x;
-      const dy = e.clientY - lookLast.y;
-      if (dx !== 0 || dy !== 0) cb.onLook(dx, dy);
+    // Tap curto sem arrastar na metade esquerda inspeciona o ponto
+    // tocado; arrastar continua sendo joystick (issue #33).
+    const dt = performance.now() - joyStart.t;
+    const dist = Math.hypot(e.clientX - joyStart.x, e.clientY - joyStart.y);
+    if (dt < SHORT_TAP_MS && dist < SHORT_TAP_PX) {
+      cb.onPick({ clientX: e.clientX, clientY: e.clientY, center: false });
     }
-    lookLast.x = e.clientX;
-    lookLast.y = e.clientY;
   }
 
-  function onRightUp(e) {
-    if (lookPointerId !== e.pointerId) return;
-    e.preventDefault();
-    try {
-      zoneRight.releasePointerCapture(e.pointerId);
-    } catch (_) {}
-    const dt = performance.now() - lookStart.t;
-    const dist = Math.hypot(e.clientX - lookStart.x, e.clientY - lookStart.y);
-    lookPointerId = null;
-    if (!lookDragging && dt < SHORT_TAP_MS && dist < SHORT_TAP_PX) {
-      cb.onPick();
-    }
-    lookDragging = false;
-  }
+  function onRightDown(e) { startLook(e, false); }
+  function onRightMove(e) { moveLook(e); }
+  function onRightUp(e) { endLook(e); }
 
   // cancel (e.g. browser gesture)
   function onLeftCancel(e) {
+    cancelLook(e);
     if (joystickPointerId === e.pointerId) {
       joystickPointerId = null;
       zeroMove();
     }
   }
-  function onRightCancel(e) {
-    if (lookPointerId === e.pointerId) {
-      lookPointerId = null;
-      lookDragging = false;
-    }
-  }
+  function onRightCancel(e) { cancelLook(e); }
 
   zoneLeft.addEventListener('pointerdown', onLeftDown);
   zoneLeft.addEventListener('pointermove', onLeftMove);
@@ -315,17 +338,16 @@ export function createAvatarUI(root, callbacks) {
   btnExit.addEventListener('click', onBtnExit);
   btnPL.addEventListener('click', onBtnPL);
 
-  // Clique/toque direto na mira ou no rótulo inspeciona a peça sob o
-  // centro, sem depender do limiar de tap da zona de look (#31).
-  function onCrosshairPick(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    if (visible) cb.onPick();
+  // Mira/rótulo: tap inspeciona o centro; arrastar a partir deles gira
+  // a câmera (antes eram zona morta de 28 px no meio da tela, #33).
+  function onCrosshairDown(e) { startLook(e, true); }
+  for (const el of [crosshair, crossLabel]) {
+    el.addEventListener('pointerdown', onCrosshairDown);
+    el.addEventListener('pointermove', moveLook);
+    el.addEventListener('pointerup', endLook);
+    el.addEventListener('pointercancel', cancelLook);
+    el.addEventListener('lostpointercapture', cancelLook);
   }
-  crosshair.addEventListener('pointerdown', stop);
-  crossLabel.addEventListener('pointerdown', stop);
-  crosshair.addEventListener('click', onCrosshairPick);
-  crossLabel.addEventListener('click', onCrosshairPick);
 
   // --- public API ---
   function setView(mode) {
@@ -387,6 +409,7 @@ export function createAvatarUI(root, callbacks) {
     joystickPointerId = null;
     lookPointerId = null;
     lookDragging = false;
+    lookPickCenter = false;
     // Contract: always zero and emit on hide
     joyStick.style.transform = 'translate(0px, 0px)';
     joyEl.classList.remove('avatar-joystick-active');
@@ -420,10 +443,13 @@ export function createAvatarUI(root, callbacks) {
     btnView.removeEventListener('click', onBtnView);
     btnExit.removeEventListener('click', onBtnExit);
     btnPL.removeEventListener('click', onBtnPL);
-    crosshair.removeEventListener('pointerdown', stop);
-    crossLabel.removeEventListener('pointerdown', stop);
-    crosshair.removeEventListener('click', onCrosshairPick);
-    crossLabel.removeEventListener('click', onCrosshairPick);
+    for (const el of [crosshair, crossLabel]) {
+      el.removeEventListener('pointerdown', onCrosshairDown);
+      el.removeEventListener('pointermove', moveLook);
+      el.removeEventListener('pointerup', endLook);
+      el.removeEventListener('pointercancel', cancelLook);
+      el.removeEventListener('lostpointercapture', cancelLook);
+    }
     if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
     joystickPointerId = null;
     lookPointerId = null;

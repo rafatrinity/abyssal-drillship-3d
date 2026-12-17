@@ -26,6 +26,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js?v=
 import { NAV_SPAWNS, getZoneName as getAvatarZoneName, isWalkable as isAvatarWalkable, resolveMove as resolveAvatarMove } from './nav-zones.js?v=5.8.1';
 import { createAvatarUI } from './avatar-ui.js?v=5.8.1';
 import { createAvatarController } from './avatar-controller.js?v=5.8.1';
+import { pickRayFar, selectPickHit } from './avatar-pick.js?v=5.8.1';
 
 const app = {
   mode: 'real',                       // 'real' | 'xray'
@@ -680,30 +681,56 @@ function isAvatarActive() {
 }
 
 
+function effectivelyVisible(object) {
+  for (let o = object; o; o = o.parent) if (!o.visible) return false;
+  return true;
+}
+function pickableHits() {
+  return raycaster.intersectObjects(
+    registry.pickables.filter(effectivelyVisible), false);
+}
 function pick(ev) {
   if (isAvatarActive()) return null;
   pointer.x = (ev.clientX / innerWidth) * 2 - 1;
   pointer.y = -(ev.clientY / innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
-  const hits = raycaster.intersectObjects(registry.pickables.filter((m) => m.visible), false);
-  const hit = hits[0];
-  if (!hit) return null;
-  const data = hit.object.userData;
-  return data.partId || data.instancePartIds?.[hit.instanceId] || data.batchPartIds?.[hit.batchId] || null;
+  return selectPickHit(pickableHits(), {
+    maxDistance: Infinity, origin: camera.position, metaFor: partMeta,
+  })?.partId || null;
+}
+// Ponto do avatar no mundo: o alcance de inspeção (10 m) é medido a
+// partir dele, não da câmera — em 3ª pessoa a câmera está 4,2 m atrás
+// e o far antigo cortava a plataforma mirado do spawn (issue #33).
+function avatarWorldPoint() {
+  if (!isAvatarActive()) return camera.position;
+  const s = avatarController.getState();
+  ship.updateWorldMatrix(true, false);
+  return ship.localToWorld(new THREE.Vector3(s.x, s.y + 1.3, s.z));
+}
+function pickWithRay(maxDist) {
+  const origin = avatarWorldPoint();
+  const previousFar = raycaster.far;
+  raycaster.far = pickRayFar(maxDist, camera.position.distanceTo(origin));
+  try {
+    return selectPickHit(pickableHits(), {
+      maxDistance: maxDist, origin, metaFor: partMeta,
+    });
+  } finally {
+    raycaster.far = previousFar;
+  }
 }
 function pickAtCenter(maxDist) {
   pointer.set(0, 0);
   raycaster.setFromCamera(pointer, camera);
-  const previousFar = raycaster.far;
-  raycaster.far = maxDist;
-  const hits = raycaster.intersectObjects(registry.pickables.filter((m) => m.visible), false);
-  raycaster.far = previousFar;
-  const hit = hits[0];
-  if (!hit || hit.distance > maxDist) return null;
-  const data = hit.object.userData;
-  const partId = data.partId || data.instancePartIds?.[hit.instanceId] || data.batchPartIds?.[hit.batchId];
-  const meta = partId && partMeta(partId);
-  return partId && meta ? { partId, name: meta.name, distance: hit.distance } : null;
+  return pickWithRay(maxDist);
+}
+// Clique/toque numa peça visível inspeciona AQUELA peça (raio pelo
+// ponto tocado), não só o que estiver sob a mira central (issue #33).
+function pickAtPoint(clientX, clientY, maxDist) {
+  pointer.x = (clientX / innerWidth) * 2 - 1;
+  pointer.y = -(clientY / innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  return pickWithRay(maxDist);
 }
 canvas.addEventListener('pointerdown', (e) => {
   if (isAvatarActive()) {
@@ -793,8 +820,11 @@ const avatarUI = createAvatarUI(document.body, {
   onExit() {
     exitAvatar();
   },
-  onPick() {
-    const hit = pickAtCenter(10);
+  onPick(point) {
+    const hit = point && !point.center &&
+      Number.isFinite(point.clientX) && Number.isFinite(point.clientY)
+      ? pickAtPoint(point.clientX, point.clientY, 10)
+      : pickAtCenter(10);
     if (hit && hit.distance <= 10) selectPart(hit.partId);
   },
   onPointerLock() {
@@ -889,6 +919,12 @@ function enterAvatar(spawn = NAV_SPAWNS[0], member = null) {
       // do joystick (z15 acima do overlay do avatar) — recolhe ao
       // entrar e restaura o estado anterior ao sair (issue #31).
       setSystemsCollapsed(true);
+      // Ficha inicial (flare no desktop) não acompanha o avatar: fecha
+      // ao entrar para não cobrir a exploração (issue #33).
+      infoPanel.classList.add('hidden');
+      app.selectedPart = null;
+      focusMarker.sprite.visible = false;
+      syncSelectedRows();
       // Foco fora do botão/menu: WASD/setas vão para o avatar.
       document.activeElement?.blur?.();
       flight = null;
