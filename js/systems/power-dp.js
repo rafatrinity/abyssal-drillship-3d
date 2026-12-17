@@ -22,8 +22,8 @@ export function buildPowerDp(scene) {
     genPos.push([x, z]);
     const gen = new THREE.Group(); gen.position.set(x, 1.5, z);
     gen.add(box(11, 4.6, 4.6, M.blue, 0, 2.3, 0));                                  // motor diesel
-    gen.add(cyl(1.9, 1.9, 4.4, M.steelDark, 7.6, 2.5, 0, 18)).children;            // alternador
-    gen.children[gen.children.length - 1].rotation.z = Math.PI / 2;
+    const alternator = cyl(1.9, 1.9, 4.4, M.steelDark, 7.6, 2.5, 0, 18);          // alternador
+    alternator.rotation.z = Math.PI / 2; gen.add(alternator);
     gen.add(box(2.6, 3.4, 3.8, M.steelDark, -6.8, 1.7, 0));                        // radiador/turbo
     gen.add(pipeBetween([-3, 4.6, 0], [-3, 16.5, z > 0 ? 2.5 : -2.5], .42, M.steelDark)); // exaustão
     for (let k = 0; k < 5; k++) gen.add(box(.28, 3.6, 4.75, M.steelDark, -4 + k * 2, 2.3, 0)); // aletas
@@ -54,10 +54,20 @@ export function buildPowerDp(scene) {
   //   (y=8,45/z=0, folga ~0,3 m), abaixo das bombas de alimentação da
   //   caldeira (base y=10,26 em x=45,9/z=3,65) e a vante do desaerador
   //   (x<=45,75/z=-4,2). Liga os dois quadros sem cruzar gerador algum.
-  // - Bandejas em z=±13,4/y=2,25 NÃO atravessam o moonpool
-  //   (x=-5..21, z=±6,25; parede até z=±6,9): correm fora dele, mas são
-  //   segmentadas com vãos nas anteparas (x=-32/-28, 28/32) e desviam
-  //   dos troncos dos propulsores (x=-88/0/88, z=±13) nas descidas.
+  // - Bandejas elevadas (revisão Gemini PR #66): potência z=±13,4/y=7,6
+  //   e controle z=±14,6/y=8,3, acima dos geradores (topo y=6,1,
+  //   z=±8,2..12,8), dos VFDs (topo y=5,9+exaustor 6,17, z=±12,9..15,1)
+  //   e do tween-deck y=2 (laje 1,78..2,23) — a rota original y=2,25/3,1
+  //   atravessava geradores (controle), VFDs (potência) e a laje.
+  //   Segmentadas com vãos nas anteparas reais de interior.js
+  //   (x=-92,-68,-44,-20,28,52,76,96), penetração vedada tipo MCT em
+  //   cada antepara cruzada; suportes pendurados do tween-deck y=10
+  //   (laje inferior 9,78) onde ele existe (x<=-32, x>=24) e consolos
+  //   laterais no vão central do moonpool. Fora do moonpool (z=±6,9).
+  // - Colisões pré-existentes documentadas, fora do escopo das bandejas:
+  //   quadro x=44..66 atravessa a antepara x=52; VFDs x=11,5..28,5
+  //   tocam a antepara x=28; geradores/VFDs nascem em y=1,5 e cruzam a
+  //   laje do tween-deck y=2. Corrigir exige remanejar praças/quadros.
   // - Transformadores x=34 (440 V) e x=2 (690 V), z=±16,8: livres dos
   //   geradores (z=±8,2..12,8), dos VFDs (x=11,5..28,5/z=±12,9..15,1)
   //   e dos dutos de ventilação (y=16,2). M.copper/M.orange existem em
@@ -110,8 +120,8 @@ export function buildPowerDp(scene) {
     t.add(box(3.6, 3.9, 2.6, M.blue, x, 3.8, s * 16.8));                          // tanque
     for (let i = 0; i < 6; i++)
       t.add(box(.16, 3.2, 3.1, M.steelDark, x - 1.5 + i * .6, 3.8, s * 16.8));     // aletas de resfriamento
-    t.add(cyl(.55, .55, 3.2, M.steel, x, 6.25, s * 16.8, 14)).children;           // conservador de óleo
-    t.children[t.children.length - 1].rotation.z = Math.PI / 2;
+    const conservator = cyl(.55, .55, 3.2, M.steel, x, 6.25, s * 16.8, 14);       // conservador de óleo
+    conservator.rotation.z = Math.PI / 2; t.add(conservator);
     for (let k = -1; k <= 1; k++)
       t.add(cyl(.14, .22, 1.1, M.orange, x + k * 1.1, 6.15, s * 15.9, 10));        // buchas de alta tensão
     t.add(box(3.7, .5, .12, M.orange, x, 2.3, s * 15.42));                        // faixa de advertência
@@ -182,19 +192,35 @@ export function buildPowerDp(scene) {
     for (const x of [-88, 0, 88])
       cables.add(tubePath([[20, 4.5, s * 14], [x * .55, 2.5, s * 13.4], [x, -4, s * 13]], .2, M.rubber, 40)); // VFD -> propulsor
   }
+  const BULKHEADS = [-92, -68, -44, -20, 28, 52, 76, 96]; // interior.js
   for (const s of [-1, 1]) {
     const trays = new THREE.Group();
-    for (const [x0, x1] of [[-84, -32], [-28, 28], [32, 84]]) {                  // segmentos c/ vão nas anteparas
-      trays.add(box(x1 - x0, .16, 1.1, M.steelDark, (x0 + x1) / 2, 2.25, s * 13.4));  // bandeja de potência
-      trays.add(box(x1 - x0, .12, .7, M.orange, (x0 + x1) / 2, 3.1, s * 12.55));      // bandeja de controle segregada
-      for (let px = x0 + 4; px < x1; px += 12)
-        trays.add(box(.22, 2.25, .22, M.steelDark, px, 1.12, s * 13.4));              // suportes
+    const crossed = BULKHEADS.filter((bx) => bx > -84 && bx < 84);
+    const bounds = [-84, ...crossed.flatMap((bx) => [bx - .6, bx + .6]), 84];
+    for (let i = 0; i < bounds.length; i += 2) {                                  // segmentos entre anteparas
+      const [x0, x1] = [bounds[i], bounds[i + 1]];
+      trays.add(box(x1 - x0, .16, 1.1, M.steelDark, (x0 + x1) / 2, 7.6, s * 13.4));  // bandeja de potência
+      trays.add(box(x1 - x0, .12, .7, M.orange, (x0 + x1) / 2, 8.3, s * 14.6));      // bandeja de controle segregada
+      for (let px = x0 + 3; px < x1; px += 8) {
+        if (px <= -32 || px >= 24) {                                              // pendural do tween-deck y=10
+          trays.add(box(.14, 2.1, .14, M.steelDark, px, 8.72, s * 13.4));
+          trays.add(box(.14, 1.4, .14, M.steelDark, px, 9.05, s * 14.6));
+        } else {                                                                  // consolo lateral (vão do moonpool)
+          trays.add(box(.18, .18, 4.6, M.steelDark, px, 7.42, s * 15.7));
+          trays.add(box(.14, .85, .14, M.steelDark, px, 7.85, s * 14.6));
+        }
+      }
+    }
+    for (const bx of crossed) {                                                   // penetração MCT vedada
+      trays.add(box(1.0, .62, 1.34, M.rubber, bx, 7.6, s * 13.4));
+      trays.add(box(1.0, .5, .94, M.rubber, bx, 8.3, s * 14.6));
+      trays.add(box(1.06, .2, 1.4, M.orange, bx, 7.6, s * 13.4));                  // aro de vedação
     }
     addChild(cables, trays, meta5(`cable-trays-${s < 0 ? 'port' : 'stbd'}`,
       `Bandejas de cabos — ${sideName(s)}`,
-      'Bandejas segmentadas de potência e controle segregadas ao longo do casco de ' + sideName(s) + ', fora do moonpool.',
-      `<p>Potência (z=${s < 0 ? '−' : '+'}13,4/y=2,25) e controle (laranja, z=${s < 0 ? '−' : '+'}12,55/y=3,1) correm separados para um curto/incêndio num circuito não derrubar o outro. Os segmentos têm vãos nas anteparas x=±28/32 e o trecho central passa fora da parede do moonpool (z=±6,9), sem atravessar a abertura.</p><p><b>REFERÊNCIA TÍPICA:</b> segregação física de rotas redundantes. <b>HIPÓTESE DE PROJETO:</b> cotas desenhadas. <b>PENDENTE:</b> dimensionamento e queda de tensão.</p>`,
-      'Bandejas de aço galvanizado, cabos XLPE retardantes de chama',
+      'Bandejas elevadas e segmentadas de potência e controle segregadas ao longo do casco de ' + sideName(s) + ', fora do moonpool.',
+      `<p>Potência (z=${s < 0 ? '−' : '+'}13,4/y=7,6) e controle (laranja, z=${s < 0 ? '−' : '+'}14,6/y=8,3) correm separados e acima de geradores e VFDs para um curto/incêndio num circuito não derrubar o outro. Os segmentos têm vãos nas anteparas reais (x=-68,-44,-20,28,52,76) com penetração vedada tipo MCT em cada uma, suportes pendurados do convés interno y=10 e o trecho central passa fora da parede do moonpool (z=±6,9), sem atravessar a abertura.</p><p><b>REFERÊNCIA TÍPICA:</b> segregação física de rotas redundantes e penetrações MCT em anteparas estanques. <b>HIPÓTESE DE PROJETO:</b> cotas desenhadas. <b>PENDENTE:</b> dimensionamento e queda de tensão.</p>`,
+      'Bandejas de aço galvanizado, cabos XLPE retardantes de chama, blocos de vedação MCT',
       'Segmentos x=-84..84 m · 11 kV e controle (hipótese)',
       'IEC 60092 · ABS/DNV Electrical'));
   }
