@@ -1,12 +1,22 @@
 const WALK_SPEED = 2.2;
 const FAST_SPEED = 4.5;
-const ACCELERATION = 8;
-const DECELERATION = 10;
+const ACCELERATION = 12;
+const DECELERATION = 14;
+// Arranque mínimo ao começar a andar: sem ele um toque curto de WASD
+// (50 ms) deslocava ~1 cm — invisível no teste geral v5.7.0 (#31).
+const MIN_INPUT_SPEED = 0.9;
 const AVATAR_RADIUS = 0.35;
 const PICK_DISTANCE = 10;
 const PICK_INTERVAL = 0.1;
 const LOOK_SENSITIVITY = 0.004;
 const PITCH_LIMIT = 1.35;
+const CAMERA_DISTANCE = 4.2;
+const CAMERA_SHOULDER = 0.55;
+const CAMERA_MIN_DISTANCE = 1.1;
+// "Visão Geral" sai para órbita ampla/elevada, não rente ao convés (#31).
+const EXIT_MIN_DISTANCE = 48;
+const EXIT_MAX_DISTANCE = 340;
+const EXIT_MIN_ELEVATION = 0.34; // componente y mínima da direção (~20°)
 
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
@@ -52,6 +62,10 @@ export function createAvatarController(deps) {
   let pointerLockChange = null;
   let orbitSnapshot = null;
   let disposed = false;
+  // Última direção de marcha: ao soltar a tecla o avatar desliza
+  // desacelerando nessa direção em vez de parar seco no lugar (#31).
+  let lastDirectionX = 1;
+  let lastDirectionZ = 0;
 
   function toWorld(point, transform = getShipTransform?.() || {}) {
     const rotated = rotateVector(point, transform.quaternion);
@@ -70,13 +84,37 @@ export function createAvatarController(deps) {
       y: Math.sin(state.pitch),
       z: -Math.sin(state.yaw) * Math.cos(state.pitch),
     };
-    const localPosition = state.view === 'first'
-      ? { x: state.x, y: state.y + 1.62, z: state.z }
-      : {
-          x: state.x - Math.cos(state.yaw) * 4.2 + Math.sin(state.yaw) * 0.55,
-          y: state.y + 1.7,
-          z: state.z + Math.sin(state.yaw) * 4.2 + Math.cos(state.yaw) * 0.55,
-        };
+    let localPosition;
+    if (state.view === 'first') {
+      localPosition = { x: state.x, y: state.y + 1.62, z: state.z };
+    } else {
+      // Anti-oclusão 2.5D: se o segmento avatar→câmera cruza footprint
+      // de equipamento (nav.isWalkable), encurta a câmera até o trecho
+      // ficar livre e sobe um pouco, em vez de nascer dentro/colada num
+      // tanque escondendo o avatar (teste geral v5.7.0, issue #31).
+      const offsetX = -Math.cos(state.yaw) * CAMERA_DISTANCE +
+        Math.sin(state.yaw) * CAMERA_SHOULDER;
+      const offsetZ = Math.sin(state.yaw) * CAMERA_DISTANCE +
+        Math.cos(state.yaw) * CAMERA_SHOULDER;
+      let scale = 1;
+      if (typeof nav.isWalkable === 'function') {
+        for (let dist = CAMERA_DISTANCE; dist >= CAMERA_MIN_DISTANCE; dist -= 0.1) {
+          scale = dist / CAMERA_DISTANCE;
+          let clear = true;
+          for (const t of [0.3, 0.55, 0.8, 1]) {
+            if (!nav.isWalkable(state.x + offsetX * scale * t,
+              state.z + offsetZ * scale * t, 0.1)) { clear = false; break; }
+          }
+          if (clear) break;
+          if (dist - 0.1 < CAMERA_MIN_DISTANCE) scale = CAMERA_MIN_DISTANCE / CAMERA_DISTANCE;
+        }
+      }
+      localPosition = {
+        x: state.x + offsetX * scale,
+        y: state.y + 1.7 + (1 - scale) * 0.8,
+        z: state.z + offsetZ * scale,
+      };
+    }
     const localTarget = {
       x: localPosition.x + forward.x * 10,
       y: localPosition.y + forward.y * 10,
@@ -131,6 +169,8 @@ export function createAvatarController(deps) {
     state.zoneId = selected.zoneId || selected.zone || null;
     state.zoneName = nav.getZoneName(selected) || selected.name || null;
     state.speed = 0;
+    lastDirectionX = Math.cos(state.yaw);
+    lastDirectionZ = -Math.sin(state.yaw);
     state.mode = 'avatar';
     keys.clear();
     lookDX = 0;
@@ -188,7 +228,24 @@ export function createAvatarController(deps) {
       dy /= length;
       dz /= length;
     }
-    camera.position.set(target.x + dx * 8, target.y + dy * 8, target.z + dz * 8);
+    // Órbita ampla em torno do avatar: reaproveita a direção de onde o
+    // usuário veio, mas com distância/elevação mínimas de visão geral —
+    // antes saía a 8 m rente ao convés e exigia Recentrar (#31).
+    if (dy < EXIT_MIN_ELEVATION) {
+      const horizontal = Math.hypot(dx, dz);
+      const scale = horizontal > 1e-6
+        ? Math.sqrt(1 - EXIT_MIN_ELEVATION ** 2) / horizontal : 0;
+      dx *= scale;
+      dz *= scale;
+      dy = EXIT_MIN_ELEVATION;
+      if (horizontal <= 1e-6) dx = Math.sqrt(1 - EXIT_MIN_ELEVATION ** 2);
+    }
+    const exitDistance = clamp(length, EXIT_MIN_DISTANCE, EXIT_MAX_DISTANCE);
+    camera.position.set(
+      target.x + dx * exitDistance,
+      target.y + dy * exitDistance,
+      target.z + dz * exitDistance,
+    );
     camera.up?.set(
       orbitSnapshot?.up.x ?? orbitUp.x,
       orbitSnapshot?.up.y ?? orbitUp.y,
@@ -223,6 +280,8 @@ export function createAvatarController(deps) {
 
   function handleKeyDown(event) {
     if (state.mode !== 'avatar' || isTypingTarget(event.target)) return;
+    // Segurar V/Esc não pode alternar/sair repetidamente via auto-repeat.
+    if (event.repeat && (event.key === 'Escape' || event.key.toLowerCase() === 'v')) return;
     if (event.key === 'Escape') {
       if (globalThis.document?.pointerLockElement === canvas) {
         globalThis.document.exitPointerLock?.();
@@ -314,6 +373,11 @@ export function createAvatarController(deps) {
     const moveZ = clamp((Number(input.moveZ) || 0) + keyZ, -1, 1);
     const magnitude = Math.min(1, Math.hypot(moveX, moveZ));
     const targetSpeed = magnitude * (input.fast || keys.has('shift') ? FAST_SPEED : WALK_SPEED);
+    // Arranque: parado + input ⇒ já sai a MIN_INPUT_SPEED (limitado ao
+    // alvo analógico), para toque curto virar passo perceptível (#31).
+    if (magnitude > 0 && state.speed < MIN_INPUT_SPEED) {
+      state.speed = Math.min(MIN_INPUT_SPEED, targetSpeed);
+    }
     const speedDelta = targetSpeed - state.speed;
     const rate = speedDelta > 0 ? ACCELERATION : DECELERATION;
     state.speed += clamp(speedDelta, -rate * frame, rate * frame);
@@ -326,14 +390,21 @@ export function createAvatarController(deps) {
     state.pitch = clamp(state.pitch - dyLook * LOOK_SENSITIVITY, -PITCH_LIMIT, PITCH_LIMIT);
 
     let travelled = 0;
-    if (magnitude > 0 && frame > 0) {
-      const inputLength = Math.hypot(moveX, moveZ);
-      const directionX = (
-        Math.cos(state.yaw) * moveZ + Math.sin(state.yaw) * moveX
-      ) / inputLength;
-      const directionZ = (
-        -Math.sin(state.yaw) * moveZ + Math.cos(state.yaw) * moveX
-      ) / inputLength;
+    // Move também desacelerando após soltar a tecla/joystick (#31).
+    if ((magnitude > 0 || state.speed > 0.01) && frame > 0) {
+      let directionX = lastDirectionX;
+      let directionZ = lastDirectionZ;
+      if (magnitude > 0) {
+        const inputLength = Math.hypot(moveX, moveZ);
+        directionX = (
+          Math.cos(state.yaw) * moveZ + Math.sin(state.yaw) * moveX
+        ) / inputLength;
+        directionZ = (
+          -Math.sin(state.yaw) * moveZ + Math.cos(state.yaw) * moveX
+        ) / inputLength;
+        lastDirectionX = directionX;
+        lastDirectionZ = directionZ;
+      }
       const beforeX = state.x;
       const beforeZ = state.z;
       const next = nav.resolveMove(

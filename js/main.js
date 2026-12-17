@@ -856,6 +856,7 @@ function enterAvatar(spawn = NAV_SPAWNS[0], member = null) {
       NAV_SPAWNS,
       resolveMove: resolveAvatarMove,
       getZoneName: getAvatarZoneName,
+      isWalkable: isAvatarWalkable,
     },
     ui: avatarUI,
     avatar: selectedMember.group,
@@ -879,7 +880,15 @@ function enterAvatar(spawn = NAV_SPAWNS[0], member = null) {
         cutDisabled: chkCutEl.disabled,
         cutPositionDisabled: document.getElementById('cut-pos').disabled,
         lifeDisabled: document.getElementById('chk-people').disabled,
+        systemsCollapsed: document.getElementById('systems-panel')
+          .classList.contains('collapsed'),
       };
+      // Menu SISTEMAS aberto cobria metade da tela e bloqueava a zona
+      // do joystick (z15 acima do overlay do avatar) — recolhe ao
+      // entrar e restaura o estado anterior ao sair (issue #31).
+      setSystemsCollapsed(true);
+      // Foco fora do botão/menu: WASD/setas vão para o avatar.
+      document.activeElement?.blur?.();
       flight = null;
       app.mode = 'real';
       app.life = true;
@@ -908,6 +917,7 @@ function enterAvatar(spawn = NAV_SPAWNS[0], member = null) {
       chkCutEl.disabled = avatarRestore.cutDisabled;
       document.getElementById('cut-pos').value = avatarRestore.cutPosition;
       document.getElementById('cut-pos').disabled = avatarRestore.cutPositionDisabled;
+      setSystemsCollapsed(avatarRestore.systemsCollapsed ?? false);
       camera.near = 0.5;
       camera.updateProjectionMatrix();
       avatarRestore = null;

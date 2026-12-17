@@ -6,7 +6,9 @@
 
 const DEADZONE = 0.12;
 const JOYSTICK_RADIUS = 56; // visual radius px
-const SHORT_TAP_MS = 250;
+// 450 ms: clique/toque humano (e automação) passa de 250 ms com folga;
+// o limiar de arrasto continua separando tap de look (issue #31).
+const SHORT_TAP_MS = 450;
 const SHORT_TAP_PX = 10;
 
 /**
@@ -43,6 +45,7 @@ export function createAvatarUI(root, callbacks) {
   let lookLast = { x: 0, y: 0 };
   let lookStart = { x: 0, y: 0, t: 0 };
   let lookDragging = false; // true once displacement reaches SHORT_TAP_PX
+  let hintTimer = null;
 
   // --- DOM ---
   const overlay = document.createElement('div');
@@ -82,6 +85,12 @@ export function createAvatarUI(root, callbacks) {
   const zoneNameEl = document.createElement('div');
   zoneNameEl.className = 'avatar-zone-name';
 
+  // Dica transitória em telas touch: o joystick é flutuante na metade
+  // esquerda e invisível até tocar — sem dica parece que não existe (#31).
+  const hintEl = document.createElement('div');
+  hintEl.className = 'avatar-controls-hint';
+  hintEl.textContent = 'Esquerda: mover · Direita: olhar · Toque: inspecionar';
+
   const controls = document.createElement('div');
   controls.className = 'avatar-controls';
 
@@ -111,6 +120,7 @@ export function createAvatarUI(root, callbacks) {
     crosshair,
     crossLabel,
     zoneNameEl,
+    hintEl,
     controls
   );
   root.appendChild(overlay);
@@ -305,6 +315,18 @@ export function createAvatarUI(root, callbacks) {
   btnExit.addEventListener('click', onBtnExit);
   btnPL.addEventListener('click', onBtnPL);
 
+  // Clique/toque direto na mira ou no rótulo inspeciona a peça sob o
+  // centro, sem depender do limiar de tap da zona de look (#31).
+  function onCrosshairPick(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (visible) cb.onPick();
+  }
+  crosshair.addEventListener('pointerdown', stop);
+  crossLabel.addEventListener('pointerdown', stop);
+  crosshair.addEventListener('click', onCrosshairPick);
+  crossLabel.addEventListener('click', onCrosshairPick);
+
   // --- public API ---
   function setView(mode) {
     if (mode !== 'first' && mode !== 'third') return;
@@ -341,11 +363,24 @@ export function createAvatarUI(root, callbacks) {
     overlay.classList.add('avatar-visible');
     if (opts.view) setView(opts.view);
     if ('zoneName' in opts) setZoneName(opts.zoneName);
+    const coarse = typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: coarse)').matches;
+    if (coarse) {
+      hintEl.classList.add('avatar-hint-visible');
+      if (hintTimer) clearTimeout(hintTimer);
+      hintTimer = setTimeout(() => {
+        hintEl.classList.remove('avatar-hint-visible');
+        hintTimer = null;
+      }, 4000);
+    }
   }
 
   function hide() {
     if (destroyed) return;
     visible = false;
+    if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
+    hintEl.classList.remove('avatar-hint-visible');
     overlay.classList.add('avatar-hidden');
     overlay.classList.remove('avatar-visible');
     // release any active pointers
@@ -385,6 +420,11 @@ export function createAvatarUI(root, callbacks) {
     btnView.removeEventListener('click', onBtnView);
     btnExit.removeEventListener('click', onBtnExit);
     btnPL.removeEventListener('click', onBtnPL);
+    crosshair.removeEventListener('pointerdown', stop);
+    crossLabel.removeEventListener('pointerdown', stop);
+    crosshair.removeEventListener('click', onCrosshairPick);
+    crossLabel.removeEventListener('click', onCrosshairPick);
+    if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
     joystickPointerId = null;
     lookPointerId = null;
     // Never leave a stale non-zero vector behind on teardown.

@@ -2,7 +2,12 @@
 
 .avatar-ui {
   position: fixed;
-  inset: 0;
+  /* Viewport visual (dvw/dvh): em portrait com chrome do navegador, o
+     inset:0 do layout viewport deslocava a mira do centro visível (#31). */
+  top: 0;
+  left: 0;
+  width: 100dvw;
+  height: 100dvh;
   /* Below topbar (20) / info-panel (16) / systems-panel (15) so panels and
      the mobile bottom-sheet stay clickable while the avatar UI is visible;
      the full-screen zones only capture touches over the canvas itself. */
@@ -94,9 +99,10 @@
   top: 50%;
   width: 28px;
   height: 28px;
-  margin-left: -14px;
-  margin-top: -14px;
-  pointer-events: none;
+  transform: translate(-50%, -50%);
+  /* Clicável: clique no centro inspeciona a peça sob a mira (#31). */
+  pointer-events: auto;
+  cursor: pointer;
   z-index: 3;
   opacity: 0.55;
   transition: opacity 0.15s ease, color 0.15s ease;
@@ -138,6 +144,35 @@
 }
 
 .avatar-crosshair-label.avatar-label-visible {
+  opacity: 1;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* Dica transitória de controles touch (some após 4 s, via avatar-ui.js) */
+.avatar-controls-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 4;
+  pointer-events: none;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  max-width: calc(100vw - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--avatar-panel);
+  border: 1px solid var(--avatar-line);
+  color: var(--text, #eaf4ff);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.avatar-controls-hint.avatar-hint-visible {
   opacity: 1;
 }
 
