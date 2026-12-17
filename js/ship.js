@@ -202,19 +202,50 @@ export function buildShip(scene) {
     standard: 'CAP 437 · IMO MODU Code',
   });
 
-  // baleeiras (2 por bordo)
+  // baleeiras (2 por bordo) — pescantes em A, berço longitudinal e quedas redundantes p/ corte lateral coerente
   const boats = new THREE.Group();
-  for (const s of [-1, 1]) for (const x of [80, 94]) {
-    const boat = new THREE.Group();
-    boat.add(prism([[-4.25,-.9],[-3.4,-1.6],[3.2,-1.6],[4.25,-.7],[4.25,.7],[3.2,1.6],[-3.4,1.6],[-4.25,.9]], 2.4, M.orange, 0, -1.2, 0));
-    const keelB = box(7.4, .7, 1.7, M.orange, -.2, -1.55, 0); boat.add(keelB);
-    boat.add(prism([[-3.8,-.8],[-3,-1.35],[2.9,-1.35],[3.8,-.6],[3.8,.6],[2.9,1.35],[-3,1.35],[-3.8,.8]], 1.5, M.orange, 0, 1.2, 0));
-    boat.add(box(6.4, .75, 2.85, M.glass, -.1, 2.15, 0));
-    boat.add(box(6.8, .22, 2.5, M.white, -.1, 2.85, 0));
-    boat.position.set(x, DECK_Y + 13.5, s * 20.6);
-    boats.add(boat);
-    boats.add(pipeBetween([x - 3.6, DECK_Y + 17.5, s * 18.6], [x - 3.6, DECK_Y + 15.4, s * 20.6], .22, M.yellow));
-    boats.add(pipeBetween([x + 3.6, DECK_Y + 17.5, s * 18.6], [x + 3.6, DECK_Y + 15.4, s * 20.6], .22, M.yellow));
+  for (const s of [-1, 1]) {
+    // passarela/viga longitudinal ligando os dois berços à lateral das acomodações (x=61..95, |z|=18)
+    boats.add(box(24, .45, 3.6, M.steelDark, 87, DECK_Y + 11.4, s * 19.6));
+    boats.add(railing([75.2, DECK_Y + 11.62, s * 21.25], [98.8, DECK_Y + 11.62, s * 21.25], M.yellow));
+    for (const gx of [76, 84, 92, 95]) {
+      boats.add(pipeBetween([gx, DECK_Y + 9.4, s * 18.1], [gx, DECK_Y + 11.4, s * 18.1], .2, M.steelDark));
+      boats.add(pipeBetween([gx, DECK_Y + 9.6, s * 18.0], [gx, DECK_Y + 11.4, s * 20.8], .16, M.steelDark));
+    }
+    // travamento diagonal da proa do berço de x=94 até a parede das acomodações (x=95)
+    boats.add(pipeBetween([94.6, DECK_Y + 9.2, s * 18.0], [98.2, DECK_Y + 11.4, s * 18.6], .16, M.steelDark));
+    for (const x of [80, 94]) {
+      const boat = new THREE.Group();
+      boat.add(prism([[-4.25,-.9],[-3.4,-1.6],[3.2,-1.6],[4.25,-.7],[4.25,.7],[3.2,1.6],[-3.4,1.6],[-4.25,.9]], 2.4, M.orange, 0, -1.2, 0));
+      const keelB = box(7.4, .7, 1.7, M.orange, -.2, -1.55, 0); boat.add(keelB);
+      boat.add(prism([[-3.8,-.8],[-3,-1.35],[2.9,-1.35],[3.8,-.6],[3.8,.6],[2.9,1.35],[-3,1.35],[-3.8,.8]], 1.5, M.orange, 0, 1.2, 0));
+      boat.add(box(6.4, .75, 2.85, M.glass, -.1, 2.15, 0));
+      boat.add(box(6.8, .22, 2.5, M.white, -.1, 2.85, 0));
+      // detalhes da baleeira: verdugo, faixa superior, janelas de popa/proa e escotilhas de embarque
+      boat.add(box(6.8, .22, 3.28, M.rubber, -.1, .35, 0));
+      boat.add(box(5.6, .08, .62, M.white, -.1, 3.0, 0));
+      boat.add(box(.24, .62, 1.7, M.glass, 3.35, 2.15, 0));
+      boat.add(box(.24, .62, 1.7, M.glass, -3.55, 2.15, 0));
+      for (const sd of [-1, 1]) {
+        boat.add(box(1.15, 1.3, .14, M.white, -1.6, 1.1, sd * 1.48));
+        boat.add(box(.75, .92, .16, M.steelDark, -1.6, 1.1, sd * 1.5));
+      }
+      boat.position.set(x, DECK_Y + 13.5, s * 20.6);
+      boats.add(boat);
+      // pescantes de gravidade (pórticos em A) com apoios em múltiplos z
+      for (const dx of [x - 3.6, x + 3.6]) {
+        boats.add(pipeBetween([dx, DECK_Y + 9.6, s * 18.2], [dx, DECK_Y + 17.7, s * 18.2], .2, M.yellow));
+        boats.add(pipeBetween([dx, DECK_Y + 17.5, s * 18.2], [dx, DECK_Y + 15.8, s * 20.6], .22, M.yellow));
+        boats.add(pipeBetween([dx, DECK_Y + 14.5, s * 18.2], [dx, DECK_Y + 16.5, s * 19.6], .13, M.yellow));
+        boats.add(pipeBetween([dx, DECK_Y + 9.8, s * 18.1], [dx, DECK_Y + 11.4, s * 20.8], .16, M.steelDark));
+        boats.add(box(.45, .32, 3.0, M.steelDark, dx, DECK_Y + 11.8, s * 19.9));
+        boats.add(pipeBetween([dx, DECK_Y + 11.4, s * 19.4], [dx, DECK_Y + 12.15, s * 19.4], .14, M.steelDark));
+        boats.add(pipeBetween([dx, DECK_Y + 11.4, s * 20.6], [dx, DECK_Y + 12.15, s * 20.6], .14, M.steelDark));
+        // quedas (cabos de içamento) externa e interna redundante
+        boats.add(pipeBetween([dx, DECK_Y + 15.8, s * 20.6], [dx, DECK_Y + 14.7, s * 20.6], .055, M.steelDark));
+        boats.add(pipeBetween([dx, DECK_Y + 16.6, s * 19.4], [dx, DECK_Y + 14.5, s * 19.4], .045, M.steelDark));
+      }
+    }
   }
   add(boats, {
     id: 'lifeboats', system: 'safety', name: 'Baleeiras de queda livre / pescantes',
@@ -550,19 +581,106 @@ export function buildShip(scene) {
   // PSV de apoio ao lado (logística)
   const psv = new THREE.Group(); psv.userData.noBatchSubtree = true; psv.position.set(-52, 0, 78); psv.rotation.y = .04;
   const psvPlan=[[-40,-7.5],[-42,-3],[-42,3],[-40,7.5],[-30,9.5],[18,9.5],[34,7],[42,0],[34,-7],[18,-9.5],[-30,-9.5]];
-  psv.add(prism(psvPlan, 9, new THREE.MeshStandardMaterial({ color: 0x8c1d18, roughness: .6, metalness: .3 }), 0, -3, 0));
+  const psvHullMat = new THREE.MeshStandardMaterial({
+    color: 0x8c1d18, roughness: .58, metalness: .3,
+    map: plateTexture({ seed: 71, plates: 4, contrast: .2, seam: .45, streaks: 18 }),
+    roughnessMap: plateTexture({ seed: 72, plates: 4, contrast: .28, seam: .15, streaks: 6, srgb: false }),
+  });
+  psv.add(prism(psvPlan, 9, psvHullMat, 0, -3, 0));
   psv.add(prism(psvPlan, .8, M.deck, 0, 6, 0));
+  // faixas de casco (boot-top e faixa de borda)
+  for (const sd of [-1, 1]) {
+    psv.add(box(48, 1.35, .22, M.steelDark, -6, .35, sd * 9.56));
+    psv.add(box(48, .55, .24, M.white, -6, 5.2, sd * 9.58));
+    psv.add(pipeBetween([18, 5.2, sd * 9.58], [34, 5.2, sd * 7.05], .22, M.white, 8));
+  }
   psv.add(prism(chamfer(15,17,4), 11, M.white, 30, 6.8, 0));
   psv.add(prism(chamfer(16,18,4.5), 2.8, M.white, 30, 17.8, 0));
   for (let i=0;i<5;i++){ const gz=-6.4+i*3.2;
     const pane=box(.3,2.2,2.9,M.glass,38.15-Math.abs(gz)*.06,19.2,gz);
     pane.rotation.z=-.22; pane.rotation.y=-gz*.02; psv.add(pane); }
-  for (const sd of [-1,1]) psv.add(box(13,2.2,.3,M.glass,30,19.2,sd*9.05));
-  psv.add(cyl(1.4, 1.7, 8, M.steelDark, 24, 20, -5));
+  for (const sd of [-1,1]) {
+    psv.add(box(13,2.2,.3,M.glass,30,19.2,sd*9.05));
+    // asas do passadiço com suporte, para-brisa e guarda-corpo
+    psv.add(box(4.8, .35, 3.0, M.white, 30, 17.95, sd * 9.9));
+    psv.add(pipeBetween([30, 15.6, sd * 8.4], [30, 17.9, sd * 11.2], .14, M.steelDark));
+    psv.add(box(.18, 1.4, 2.8, M.glass, 32.3, 18.85, sd * 9.9));
+    psv.add(railing([27.7, 18.1, sd * 11.25], [32.3, 18.1, sd * 11.25], M.white));
+  }
+  // guarda-corpos do convés de carga e teto do passadiço
+  for (const sd of [-1, 1]) {
+    psv.add(railing([-30, 6.8, sd * 9.2], [22, 6.8, sd * 9.2]));
+    psv.add(railing([-40, 6.8, sd * 7.3], [-30, 6.8, sd * 9.2]));
+    psv.add(railing([22.8, 20.6, sd * 7.8], [37.2, 20.6, sd * 7.8], M.white));
+  }
+  psv.add(railing([-41.5, 6.8, -5.8], [-41.5, 6.8, 5.8]));
+  // chaminés duplas / escapamentos
+  for (const sd of [-1, 1]) {
+    psv.add(cyl(1.3, 1.6, 7.6, M.steelDark, 24, 20, sd * 5));
+    psv.add(cyl(1.35, 1.35, .65, M.pipeRed, 24, 22.8, sd * 5));
+    psv.add(cyl(.45, .5, 1.8, M.rubber, 24, 24.4, sd * 5, 10));
+  }
+  // mastro, radar giratório, radome VSAT e antenas
+  psv.add(pipeBetween([31, 20.6, 0], [31, 29.2, 0], .18, M.steel));
+  psv.add(box(.25, .22, 4.4, M.white, 31, 26.8, 0));
+  const psvRadar = box(3.2, .22, .45, M.white, 31, 25.4, 0);
+  psv.add(psvRadar);
+  psv.add(sphere(1.05, M.white, 27.5, 21.65, 3.6));
+  psv.add(pipeBetween([27, 20.6, -5.8], [27, 26.4, -5.8], .05, M.steel));
+  psv.add(pipeBetween([34.5, 20.6, 5.2], [34.5, 26.0, 5.2], .05, M.steel));
+  // luzes de navegação do PSV (proa em +x: boreste +z verde, bombordo -z vermelha)
+  const psvLamp = (color, x, y, z) => {
+    const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.1 });
+    registry.navLampMats.push(mat);
+    psv.add(sphere(.28, mat, x, y, z));
+    const glow = glowSprite(color, 3.6);
+    glow.position.set(x, y, z);
+    psv.add(glow);
+  };
+  psvLamp(0x00ff66, 30, 20.3, 11.35);   // boreste verde
+  psvLamp(0xff2233, 30, 20.3, -11.35);  // bombordo vermelha
+  psvLamp(0xffffff, 31, 29.5, 0);       // mastro branca
+  psvLamp(0xffffff, -41.5, 8.2, 0);     // popa branca
+  // guindaste auxiliar de convés
+  psv.add(cyl(.95, 1.15, 5.0, M.yellow, 17.5, 9.3, -6.5, 14));
+  psv.add(box(2.6, 2.2, 2.2, M.yellow, 17.5, 12.8, -6.5));
+  psv.add(lattice([17.5, 13.5, -6.5], [7.5, 19.2, -8.5], 1.1, .55, M.yellow, 5));
+  psv.add(pipeBetween([7.5, 19.2, -8.5], [7.5, 12.8, -8.5], .045, M.steelDark));
+  psv.add(box(.65, .8, .65, M.steelDark, 7.5, 12.5, -8.5));
+  // bote de resgate (FRC) com pescante no bordo bombordo da superestrutura
+  psv.add(box(6.2, .3, 2.2, M.steelDark, 25.5, 11.4, -9.2));
+  for (const bx of [23.2, 27.8])
+    psv.add(pipeBetween([bx, 9.8, -8.3], [bx, 11.4, -10.1], .13, M.steelDark));
+  psv.add(box(5.0, 1.1, 1.85, M.orange, 25.5, 12.2, -9.4));
+  psv.add(box(2.6, .85, 1.4, M.white, 26.1, 12.95, -9.4));
+  psv.add(box(5.1, .2, 1.95, M.rubber, 25.5, 12.1, -9.4));
+  psv.add(pipeBetween([25.5, 11.5, -8.5], [25.5, 15.8, -8.5], .14, M.yellow));
+  psv.add(pipeBetween([25.5, 15.7, -8.5], [25.5, 14.5, -9.6], .14, M.yellow));
+  psv.add(pipeBetween([25.5, 14.5, -9.6], [25.5, 12.9, -9.6], .045, M.steelDark));
+  // defensas no bordo voltado ao navio-sonda (-z)
+  psv.add(box(46, .55, .3, M.rubber, -5, 4.6, -9.62));
+  for (const fx of [-28, -18, -8, 2, 12, 20])
+    psv.add(cyl(.42, .42, 3.8, M.rubber, fx, 3.4, -9.78, 12));
+  // cabeços de amarração no convés de carga
+  for (const bx of [-34, -20, -6, 8, 18]) for (const sd of [-1, 1]) {
+    psv.add(cyl(.24, .28, .75, M.steelDark, bx, 7.18, sd * 8.7, 10));
+    psv.add(cyl(.24, .28, .75, M.steelDark, bx + .85, 7.18, sd * 8.7, 10));
+  }
+  // guincho de âncora e âncoras de proa
+  psv.add(box(1.5, 1.1, 3.2, M.steelDark, 39.2, 7.35, 0));
+  for (const sd of [-1, 1]) {
+    const drum = cyl(.48, .48, .9, M.blue, 39.2, 7.5, sd * 1.4, 12);
+    drum.rotation.x = Math.PI / 2; psv.add(drum);
+    psv.add(box(.45, 1.9, 1.2, M.rubber, 35.6, 3.4, sd * 6.95));
+  }
   [[-24, -5, 0x1565c0], [-24, 4, 0x2e7d32], [-8, -5, 0xef6c00], [-8, 4, 0x455a64], [8, -4, 0xb3271e]].forEach(([x, z, c]) =>
     psv.add(box(12.2, 2.9, 2.9, new THREE.MeshStandardMaterial({ color: c, roughness: .6 }), x, 8.3, z)));
   for (const x of [-34, -18, -2, 14]) psv.add(cyl(2.2, 2.2, 5, M.white, x, 9.2, 7.6, 16));
-  registry.animated.push((t) => { psv.position.y = Math.sin(t * .62 + 2) * .5; psv.rotation.z = Math.sin(t * .45) * .012; });
+  registry.animated.push((t) => {
+    psv.position.y = Math.sin(t * .62 + 2) * .5;
+    psv.rotation.z = Math.sin(t * .45) * .012;
+    psvRadar.rotation.y = t * 1.9;
+  });
   add(psv, {
     id: 'psv', system: 'estrutura', name: 'PSV — embarcação de apoio',
     brief: 'Platform Supply Vessel que traz tubos, lama, cimento, diesel e comida, e leva resíduos de volta.',
