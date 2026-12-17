@@ -3,10 +3,11 @@ import { M, box, cyl, sphere } from '../builders.js?v=5.8.1';
 import { registerPart, registry } from '../catalog.js?v=5.8.1';
 import { DECK_Y } from '../ship.js?v=5.8.1';
 
-// CLIMA (issue #9 / roadmap realismo): chuva inclinada pelo vento, spray
-// do mar junto à linha d'água e convés molhado com poças junto aos
-// imbornais. Toggle no menu, desligado por padrão (custo mobile ~0
-// desligado: 2 draw calls de shader + poças só quando ligado).
+// CLIMA (issue #9 / roadmap realismo / issue #40 Trilha E): chuva inclinada
+// pelo vento, céu fechado (overcast) dinâmico no modo realista diurno, spray
+// do mar junto à linha d'água e convés molhado com poças junto aos imbornais.
+// Toggle no menu, desligado por padrão (custo mobile ~0 desligado: shaders
+// e poças ocultos, sem mutação em céu/luzes/fog).
 // Pesquisa Gemini (docs/research/gemini-weather-v58.txt), arbitrada:
 // velocidade terminal da chuva ~9 m/s (TÍPICO); vento relativo moderado
 // de ~5 m/s inclina as gotas ~29° (o navio DP aproa para o tempo, por
@@ -29,12 +30,82 @@ const RAIN_H = 95;           // altura do volume de chuva (m)
 const FALL = 9;              // velocidade terminal típica (m/s)
 const WIND = [-4.2, 2.4];    // vento relativo x/z (m/s) — DP aproado
 
+const OVERCAST_FOG_COLOR = new THREE.Color(0x667887);
+const OVERCAST_SUN_COLOR = new THREE.Color(0xc2d0dc);
+const OVERCAST_HEMI_SKY = new THREE.Color(0x7f93a3);
+const OVERCAST_HEMI_GND = new THREE.Color(0x16242e);
+
 export function buildWeather(scene) {
   const g = new THREE.Group(); scene.add(g);
   const rand = rng(20261216);
 
+  // estado exposto para integração opcional (ex.: main.js / Water / exposure)
+  const weatherState = { intensity: 0, overcast: 0 };
+  g.userData.weatherState = weatherState;
+
+  // ---------- cúpula de céu fechado (overcast) fora de swayGroups ----------
+  // Adicionada direto à cena (o parent === scene protege contra troca por
+  // ghostMat no raio-X). Raio 4000 m cabe dentro das faces do Sky (4500 m) e
+  // do camera.far (6000 m), inclusive na distância máxima da órbita (950 m).
+  const overcastUniforms = {
+    uTime: { value: 0 },
+    uOpacity: { value: 0 },
+  };
+  const overcastDome = new THREE.Mesh(
+    new THREE.SphereGeometry(4000, 32, 16),
+    new THREE.ShaderMaterial({
+      uniforms: overcastUniforms,
+      side: THREE.BackSide,
+      transparent: true,
+      depthWrite: false,
+      fog: false,
+      vertexShader: `
+        varying vec3 vDir;
+        void main() {
+          vDir = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: `
+        uniform float uTime; uniform float uOpacity; varying vec3 vDir;
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+        }
+        float noise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+            f.y
+          );
+        }
+        void main() {
+          float h = clamp(vDir.y, 0.0, 1.0);
+          vec3 horizon = vec3(0.40, 0.47, 0.53);
+          vec3 mid     = vec3(0.29, 0.36, 0.42);
+          vec3 zenith  = vec3(0.17, 0.22, 0.27);
+          vec3 col = mix(horizon, mid, smoothstep(0.0, 0.30, h));
+          col = mix(col, zenith, smoothstep(0.25, 0.90, h));
+          vec2 uv = vDir.xz / (h + 0.22);
+          float c1 = noise(uv * 1.1 + vec2(uTime * 0.012, -uTime * 0.008));
+          float c2 = noise(uv * 2.4 + vec2(-uTime * 0.018, uTime * 0.010));
+          float cloud = smoothstep(0.28, 0.82, c1 * 0.65 + c2 * 0.35);
+          float cloudMask = smoothstep(0.02, 0.22, h);
+          col = mix(col * 0.88, col * 1.12, cloud * cloudMask);
+          gl_FragColor = vec4(col, uOpacity);
+        }`,
+    }),
+  );
+  overcastDome.frustumCulled = false;
+  overcastDome.visible = false;
+  overcastDome.renderOrder = 0;
+  overcastDome.castShadow = false;
+  overcastDome.receiveShadow = false;
+  scene.add(overcastDome);
+
   // ---------- chuva: LineSegments com wrap vertical no shader ----------
-  const DROPS = 1800;
+  const DROPS = 2600;
   const rPos = new Float32Array(DROPS * 2 * 3);
   const rTip = new Float32Array(DROPS * 2);
   const rSeed = new Float32Array(DROPS * 2);
@@ -51,14 +122,14 @@ export function buildWeather(scene) {
   rainGeo.setAttribute('aTip', new THREE.BufferAttribute(rTip, 1));
   rainGeo.setAttribute('aSeed', new THREE.BufferAttribute(rSeed, 1));
   const rainUniforms = {
-    uTime: { value: 0 }, uIntensity: { value: 0 },
-    uColor: { value: new THREE.Color(0xcfe4f2) },
+    uTime: { value: 0 }, uIntensity: { value: 0 }, uAlpha: { value: 0.62 },
+    uColor: { value: new THREE.Color(0x9cb4c8) },
   };
   const rain = new THREE.LineSegments(rainGeo, new THREE.ShaderMaterial({
     uniforms: rainUniforms, transparent: true, depthWrite: false,
     vertexShader: `
       attribute float aTip; attribute float aSeed;
-      uniform float uTime; varying float vFade;
+      uniform float uTime; varying float vFade; varying float vTip; varying float vDepth;
       void main() {
         float speed = ${FALL.toFixed(1)} * (0.85 + 0.3 * aSeed);
         float y = mod(position.y - uTime * speed, ${RAIN_H.toFixed(1)});
@@ -66,25 +137,29 @@ export function buildWeather(scene) {
         // deriva horizontal enquanto cai + wrap do volume ao redor do navio
         p.x = mod(p.x + (${RAIN_H.toFixed(1)} - y) * ${(WIND[0] / FALL).toFixed(3)} + 135.0, 270.0) - 135.0;
         p.z = mod(p.z + (${RAIN_H.toFixed(1)} - y) * ${(WIND[1] / FALL).toFixed(3)} + 70.0, 140.0) - 70.0;
-        // risca da gota alinhada ao vetor vento+queda (~1,1 m)
-        p += aTip * vec3(${WIND[0].toFixed(1)}, ${(-FALL).toFixed(1)}, ${WIND[1].toFixed(1)}) * 0.11;
-        vFade = smoothstep(0.0, 10.0, y) * (1.0 - smoothstep(${RAIN_H - 12}.0, ${RAIN_H}.0, y));
+        // risca alinhada ao vetor vento+queda (~2,2–3,2 m para leitura na visão geral)
+        float len = 0.20 + 0.12 * aSeed;
+        p += aTip * vec3(${WIND[0].toFixed(1)}, ${(-FALL).toFixed(1)}, ${WIND[1].toFixed(1)}) * len;
+        vFade = smoothstep(0.0, 8.0, y) * (1.0 - smoothstep(${RAIN_H - 12}.0, ${RAIN_H}.0, y));
+        vTip = 0.45 + 0.55 * aTip;
+        vDepth = 0.62 + 0.38 * aSeed;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
       }`,
     fragmentShader: `
-      uniform vec3 uColor; uniform float uIntensity; varying float vFade;
-      void main() { gl_FragColor = vec4(uColor, 0.42 * uIntensity * vFade); }`,
+      uniform vec3 uColor; uniform float uIntensity; uniform float uAlpha;
+      varying float vFade; varying float vTip; varying float vDepth;
+      void main() { gl_FragColor = vec4(uColor, uAlpha * uIntensity * vFade * vTip * vDepth); }`,
   }));
   rain.frustumCulled = false; rain.visible = false; rain.renderOrder = 8;
   g.add(rain);
 
   // ---------- spray: Points cíclicos junto à linha d'água ----------
-  const SPRAY = 700;
+  const SPRAY = 950;
   const sPos = new Float32Array(SPRAY * 3);
   const sDir = new Float32Array(SPRAY * 2);
   const sSeed = new Float32Array(SPRAY);
   for (let i = 0; i < SPRAY; i++) {
-    const bow = rand() < 0.3;
+    const bow = rand() < 0.34;
     if (bow) { // proa: impacto das ondas no bojo
       const a = (rand() - 0.5) * 1.5;
       sPos.set([104 + Math.cos(a) * 10, 0.4, Math.sin(a) * 20], i * 3);
@@ -103,6 +178,8 @@ export function buildWeather(scene) {
   const sprayUniforms = {
     uTime: { value: 0 }, uIntensity: { value: 0 },
     uPixelRatio: { value: Math.min(globalThis.devicePixelRatio || 1, 1.5) },
+    uColor: { value: new THREE.Color(0xddebf5) },
+    uAlpha: { value: 0.68 },
   };
   const spray = new THREE.Points(sprayGeo, new THREE.ShaderMaterial({
     uniforms: sprayUniforms, transparent: true, depthWrite: false,
@@ -114,20 +191,20 @@ export function buildWeather(scene) {
         vec3 p = position;
         // sobe 2–6 m (spray de impacto típico) e deriva para fora com o vento
         p.y += cycle * (2.0 + 4.0 * aSeed) * (1.0 - 0.35 * cycle);
-        p.x += aDir.x * cycle * 2.2 + cycle * ${WIND[0].toFixed(1)} * 0.35;
-        p.z += aDir.y * cycle * 2.2 + cycle * ${WIND[1].toFixed(1)} * 0.35;
+        p.x += aDir.x * cycle * 2.8 + cycle * ${WIND[0].toFixed(1)} * 0.35;
+        p.z += aDir.y * cycle * 2.8 + cycle * ${WIND[1].toFixed(1)} * 0.35;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_PointSize = clamp((8.0 + 34.0 * cycle) * uPixelRatio * 60.0 / -mv.z, 1.0, 42.0);
+        gl_PointSize = clamp((16.0 + 52.0 * cycle) * uPixelRatio * 75.0 / max(-mv.z, 1.0), 2.5, 58.0);
         vAlpha = (1.0 - cycle) * smoothstep(0.0, 0.12, cycle);
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `
-      uniform float uIntensity; varying float vAlpha;
+      uniform float uIntensity; uniform float uAlpha; uniform vec3 uColor; varying float vAlpha;
       void main() {
         float d = length(gl_PointCoord - 0.5);
-        float a = smoothstep(0.5, 0.08, d) * 0.52 * uIntensity * vAlpha;
+        float a = smoothstep(0.5, 0.06, d) * uAlpha * uIntensity * vAlpha;
         if (a < 0.004) discard;
-        gl_FragColor = vec4(vec3(0.90, 0.96, 1.0), a);
+        gl_FragColor = vec4(uColor, a);
       }`,
   }));
   spray.frustumCulled = false; spray.visible = false; spray.renderOrder = 8;
@@ -135,10 +212,10 @@ export function buildWeather(scene) {
 
   // ---------- poças: reflexo molhado junto às bordas/imbornais ----------
   const puddleMat = new THREE.MeshStandardMaterial({
-    color: 0x1d2f40, roughness: 0.06, metalness: 0.1,
+    color: 0x0f1d2a, roughness: 0.03, metalness: 0.35,
     transparent: true, opacity: 0, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    envMapIntensity: 1.1,
+    envMapIntensity: 2.2,
   });
   const puddles = new THREE.Group(); g.add(puddles);
   const puddleSpots = [];
@@ -169,7 +246,7 @@ export function buildWeather(scene) {
   const rings = [];
   for (let i = 0; i < 24; i++) {
     const [x, z, rx, rz] = puddleSpots[i % puddleSpots.length];
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 20), ringMat.clone());
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.5, 20), ringMat.clone());
     ring.rotation.x = -Math.PI / 2;
     ring.position.set(x + (rand() - 0.5) * rx, DECK_Y + 0.15, z + (rand() - 0.5) * rz);
     ring.renderOrder = 4; ring.visible = false;
@@ -191,27 +268,316 @@ export function buildWeather(scene) {
     detail: '<p>A cada ~24 m, um imbornal recolhe a água que o caimento do convés leva às bordas e a descarrega por um tubo externo no costado, abaixo do convés. Sem drenagem, água acumulada no convés vira superfície livre (prejudica a estabilidade), acelera corrosão e aumenta o risco de escorregamento. Áreas de processo com risco de óleo drenam separadamente para tanques de slop, não direto ao mar.</p><p><b>Classificação:</b> TÍPICO (prática de drenagem de convés em MODUs); espaçamento e diâmetro no modelo são HIPÓTESE.</p>',
     material: 'Aço carbono pintado, grelha removível', dimensions: 'Caixa ~1,7 m · tubo Ø 0,28 m · a cada ~24 m (hipótese)', standard: 'Prática MODU · MARPOL (áreas de processo)' });
 
+  // ---------- sincronização de atmosfera (sky / luzes / fog) ----------
+  let atmoRefs = null;
+  let base = null;
+  let lastWritten = null;
+  let applied = false;
+  let lastMode = '';
+  let lastNight = null;
+
+  function findAtmoRefs() {
+    if (atmoRefs) return atmoRefs;
+    let skyMesh = null;
+    let sunLight = null;
+    let sunFallback = null;
+    let hemiLight = null;
+    scene.traverse((o) => {
+      if (!skyMesh && o.isMesh && o !== overcastDome && o.material?.uniforms?.turbidity && o.material?.uniforms?.rayleigh) {
+        skyMesh = o;
+      } else if (o.isDirectionalLight) {
+        if (o.castShadow && !sunLight) sunLight = o;
+        else if (!sunFallback) sunFallback = o;
+      } else if (!hemiLight && o.isHemisphereLight) {
+        hemiLight = o;
+      }
+    });
+    atmoRefs = { skyMesh, sunLight: sunLight || sunFallback, hemiLight };
+    return atmoRefs;
+  }
+
+  function captureBase(refs) {
+    const u = refs.skyMesh?.material?.uniforms;
+    base = {
+      fog: scene.fog?.isFog ? {
+        color: scene.fog.color.clone(),
+        near: scene.fog.near,
+        far: scene.fog.far,
+      } : null,
+      bg: scene.background?.isColor ? scene.background.clone() : null,
+      sky: u ? {
+        turbidity: u.turbidity.value,
+        rayleigh: u.rayleigh.value,
+        mieCoefficient: u.mieCoefficient ? u.mieCoefficient.value : null,
+        mieDirectionalG: u.mieDirectionalG ? u.mieDirectionalG.value : null,
+      } : null,
+      sun: refs.sunLight ? {
+        intensity: refs.sunLight.intensity,
+        color: refs.sunLight.color.clone(),
+      } : null,
+      hemi: refs.hemiLight ? {
+        intensity: refs.hemiLight.intensity,
+        color: refs.hemiLight.color.clone(),
+        groundColor: refs.hemiLight.groundColor.clone(),
+      } : null,
+    };
+  }
+
+  function syncExternalChanges(refs) {
+    if (!base || !lastWritten) return;
+    if (scene.fog?.isFog && base.fog) {
+      if (Math.abs(scene.fog.near - lastWritten.fogNear) > 1 || Math.abs(scene.fog.far - lastWritten.fogFar) > 1) {
+        base.fog.color.copy(scene.fog.color);
+        base.fog.near = scene.fog.near;
+        base.fog.far = scene.fog.far;
+      }
+    }
+    if (refs.sunLight && base.sun && Math.abs(refs.sunLight.intensity - lastWritten.sunI) > 0.02) {
+      base.sun.intensity = refs.sunLight.intensity;
+      base.sun.color.copy(refs.sunLight.color);
+    }
+    if (refs.hemiLight && base.hemi && Math.abs(refs.hemiLight.intensity - lastWritten.hemiI) > 0.02) {
+      base.hemi.intensity = refs.hemiLight.intensity;
+      base.hemi.color.copy(refs.hemiLight.color);
+      base.hemi.groundColor.copy(refs.hemiLight.groundColor);
+    }
+    const u = refs.skyMesh?.material?.uniforms;
+    if (u && base.sky && Math.abs(u.turbidity.value - lastWritten.turb) > 0.05) {
+      base.sky.turbidity = u.turbidity.value;
+      base.sky.rayleigh = u.rayleigh.value;
+      if (u.mieCoefficient) base.sky.mieCoefficient = u.mieCoefficient.value;
+      if (u.mieDirectionalG) base.sky.mieDirectionalG = u.mieDirectionalG.value;
+    }
+  }
+
+  function restoreAtmosphere(refs, keepFog = false) {
+    if (!applied || !base) {
+      applied = false; base = null; lastWritten = null;
+      return;
+    }
+    if (!keepFog) {
+      if (scene.fog?.isFog && base.fog) {
+        scene.fog.color.copy(base.fog.color);
+        scene.fog.near = base.fog.near;
+        scene.fog.far = base.fog.far;
+      }
+      if (scene.background?.isColor && base.bg) {
+        scene.background.copy(base.bg);
+      }
+    }
+    const u = refs.skyMesh?.material?.uniforms;
+    if (u && base.sky) {
+      u.turbidity.value = base.sky.turbidity;
+      u.rayleigh.value = base.sky.rayleigh;
+      if (u.mieCoefficient && base.sky.mieCoefficient !== null) u.mieCoefficient.value = base.sky.mieCoefficient;
+      if (u.mieDirectionalG && base.sky.mieDirectionalG !== null) u.mieDirectionalG.value = base.sky.mieDirectionalG;
+    }
+    if (refs.sunLight && base.sun) {
+      refs.sunLight.intensity = base.sun.intensity;
+      refs.sunLight.color.copy(base.sun.color);
+    }
+    if (refs.hemiLight && base.hemi) {
+      refs.hemiLight.intensity = base.hemi.intensity;
+      refs.hemiLight.color.copy(base.hemi.color);
+      refs.hemiLight.groundColor.copy(base.hemi.groundColor);
+    }
+    applied = false;
+    base = null;
+    lastWritten = null;
+  }
+
+  function applyOvercast(refs, k) {
+    if (!applied) captureBase(refs);
+    else syncExternalChanges(refs);
+    applied = true;
+
+    const lerp = THREE.MathUtils.lerp;
+    const lw = { fogNear: 0, fogFar: 0, sunI: 0, hemiI: 0, turb: 0, ray: null, mie: null, mieG: null,
+      sunR: null, sunG: null, sunB: null, hemiR: null, hemiG: null, hemiB: null,
+      gndR: null, gndG: null, gndB: null };
+
+    if (scene.fog?.isFog && base.fog) {
+      scene.fog.color.copy(base.fog.color).lerp(OVERCAST_FOG_COLOR, k);
+      scene.fog.near = lerp(base.fog.near, Math.min(base.fog.near, 280), k);
+      scene.fog.far = lerp(base.fog.far, Math.min(base.fog.far, 1350), k);
+      lw.fogNear = scene.fog.near;
+      lw.fogFar = scene.fog.far;
+    }
+    if (scene.background?.isColor && base.bg) {
+      scene.background.copy(base.bg).lerp(OVERCAST_FOG_COLOR, k);
+    }
+    const u = refs.skyMesh?.material?.uniforms;
+    if (u && base.sky) {
+      u.turbidity.value = lerp(base.sky.turbidity, 14.0, k);
+      u.rayleigh.value = lerp(base.sky.rayleigh, 0.42, k);
+      if (u.mieCoefficient && base.sky.mieCoefficient !== null)
+        u.mieCoefficient.value = lerp(base.sky.mieCoefficient, 0.032, k);
+      if (u.mieDirectionalG && base.sky.mieDirectionalG !== null)
+        u.mieDirectionalG.value = lerp(base.sky.mieDirectionalG, 0.62, k);
+      lw.turb = u.turbidity.value;
+      lw.ray = u.rayleigh.value;
+      lw.mie = u.mieCoefficient ? u.mieCoefficient.value : null;
+      lw.mieG = u.mieDirectionalG ? u.mieDirectionalG.value : null;
+    }
+    if (refs.sunLight && base.sun) {
+      refs.sunLight.intensity = lerp(base.sun.intensity, base.sun.intensity * 0.42, k);
+      refs.sunLight.color.copy(base.sun.color).lerp(OVERCAST_SUN_COLOR, k);
+      lw.sunI = refs.sunLight.intensity;
+      lw.sunR = refs.sunLight.color.r; lw.sunG = refs.sunLight.color.g; lw.sunB = refs.sunLight.color.b;
+    }
+    if (refs.hemiLight && base.hemi) {
+      refs.hemiLight.intensity = lerp(base.hemi.intensity, base.hemi.intensity * 0.82, k);
+      refs.hemiLight.color.copy(base.hemi.color).lerp(OVERCAST_HEMI_SKY, k);
+      refs.hemiLight.groundColor.copy(base.hemi.groundColor).lerp(OVERCAST_HEMI_GND, k);
+      lw.hemiI = refs.hemiLight.intensity;
+      lw.hemiR = refs.hemiLight.color.r; lw.hemiG = refs.hemiLight.color.g; lw.hemiB = refs.hemiLight.color.b;
+      lw.gndR = refs.hemiLight.groundColor.r; lw.gndG = refs.hemiLight.groundColor.g; lw.gndB = refs.hemiLight.groundColor.b;
+    }
+    lastWritten = lw;
+  }
+
+  // Em troca de modo/dia-noite, main.js reaplica só parte do estado
+  // (applyMode: sunLight.intensity; applyDayNight: turbidity/rayleigh,
+  // sunLight.color, hemiLight). Restaura apenas os campos que ainda estão
+  // exatamente como o overcast os escreveu — os demais já pertencem ao
+  // novo regime e não podem ser sobrescritos com o snapshot antigo.
+  function restoreWrittenFields(refs) {
+    if (!applied || !base || !lastWritten) return;
+    const near = (a, b) => a !== null && b !== null && Math.abs(a - b) <= 0.001;
+    const u = refs.skyMesh?.material?.uniforms;
+    if (u && base.sky) {
+      if (near(u.turbidity.value, lastWritten.turb)) u.turbidity.value = base.sky.turbidity;
+      if (near(u.rayleigh.value, lastWritten.ray)) u.rayleigh.value = base.sky.rayleigh;
+      if (u.mieCoefficient && base.sky.mieCoefficient !== null && near(u.mieCoefficient.value, lastWritten.mie))
+        u.mieCoefficient.value = base.sky.mieCoefficient;
+      if (u.mieDirectionalG && base.sky.mieDirectionalG !== null && near(u.mieDirectionalG.value, lastWritten.mieG))
+        u.mieDirectionalG.value = base.sky.mieDirectionalG;
+    }
+    if (refs.sunLight && base.sun) {
+      if (Math.abs(refs.sunLight.intensity - lastWritten.sunI) <= 0.02)
+        refs.sunLight.intensity = base.sun.intensity;
+      const c = refs.sunLight.color;
+      if (near(c.r, lastWritten.sunR) && near(c.g, lastWritten.sunG) && near(c.b, lastWritten.sunB))
+        c.copy(base.sun.color);
+    }
+    if (refs.hemiLight && base.hemi) {
+      if (Math.abs(refs.hemiLight.intensity - lastWritten.hemiI) <= 0.02)
+        refs.hemiLight.intensity = base.hemi.intensity;
+      const c = refs.hemiLight.color;
+      if (near(c.r, lastWritten.hemiR) && near(c.g, lastWritten.hemiG) && near(c.b, lastWritten.hemiB))
+        c.copy(base.hemi.color);
+      const g = refs.hemiLight.groundColor;
+      if (near(g.r, lastWritten.gndR) && near(g.g, lastWritten.gndG) && near(g.b, lastWritten.gndB))
+        g.copy(base.hemi.groundColor);
+    }
+  }
+
+  function isUnderwaterFog() {
+    if (!scene.fog?.isFog) return false;
+    if (applied && lastWritten) {
+      return Math.abs(scene.fog.near - lastWritten.fogNear) > 1 && scene.fog.near < 150;
+    }
+    return scene.fog.near < 150;
+  }
+
+  function hideParticles() {
+    rain.visible = false;
+    spray.visible = false;
+    for (const m of puddleMeshes) m.visible = false;
+    for (const r of rings) r.visible = false;
+  }
+
   // ---------- animação: intensidade com transição suave ----------
   let intensity = 0;
   registry.animated.push((t, dt, app) => {
-    const target = app.weather && app.mode === 'real' ? 1 : 0;
-    if (intensity === 0 && target === 0) return; // desligado: custo ~0
+    const isReal = app.mode === 'real';
+    const modeChanged = lastMode !== '' && (app.mode !== lastMode || app.night !== lastNight);
+    lastMode = app.mode;
+    lastNight = app.night;
+
+    // main.js reaplica só parte de fog/luzes/céu em troca de modo ou
+    // dia/noite; restaura o que ainda é nosso e descarta o snapshot antigo
+    // para nunca restaurar valores de outro regime.
+    if (modeChanged) {
+      restoreWrittenFields(findAtmoRefs());
+      applied = false;
+      base = null;
+      lastWritten = null;
+      overcastDome.visible = false;
+    }
+
+    if (!isReal) {
+      intensity = 0;
+      weatherState.intensity = 0;
+      weatherState.overcast = 0;
+      overcastDome.visible = false;
+      hideParticles();
+      return;
+    }
+
+    const under = isUnderwaterFog();
+    if (under) {
+      if (applied) restoreAtmosphere(findAtmoRefs(), true);
+      overcastDome.visible = false;
+      hideParticles();
+      weatherState.intensity = intensity;
+      weatherState.overcast = 0;
+      return;
+    }
+
+    const target = app.weather ? 1 : 0;
+    if (intensity === 0 && target === 0) {
+      if (applied) restoreAtmosphere(findAtmoRefs());
+      overcastDome.visible = false;
+      weatherState.intensity = 0;
+      weatherState.overcast = 0;
+      return; // desligado: custo ~0
+    }
+
     intensity += Math.sign(target - intensity) * Math.min(Math.abs(target - intensity), dt * 0.55);
+    if (intensity < 0.0005 && target === 0) intensity = 0;
+
+    // à noite não clarear nem acinzentar céu/fog: overcast fica 0
+    const overcast = app.night ? 0 : intensity;
+    weatherState.intensity = intensity;
+    weatherState.overcast = overcast;
+
+    const refs = findAtmoRefs();
+    if (overcast > 0.001) {
+      applyOvercast(refs, overcast);
+      overcastDome.visible = true;
+      overcastUniforms.uTime.value = t;
+      overcastUniforms.uOpacity.value = 0.90 * overcast;
+    } else {
+      if (applied) restoreAtmosphere(refs);
+      overcastDome.visible = false;
+    }
+
     const on = intensity > 0.02;
     rain.visible = spray.visible = on;
     for (const m of puddleMeshes) m.visible = on;
     if (!on) { for (const r of rings) r.visible = false; return; }
+
+    const night = !!app.night;
     rainUniforms.uTime.value = t;
     rainUniforms.uIntensity.value = intensity;
-    rainUniforms.uColor.value.setHex(app.night ? 0x8fb4cc : 0xcfe4f2);
+    rainUniforms.uAlpha.value = night ? 0.38 : 0.62;
+    rainUniforms.uColor.value.setHex(night ? 0x6f8fa8 : 0x9cb4c8);
+
     sprayUniforms.uTime.value = t;
     sprayUniforms.uIntensity.value = intensity;
-    puddleMat.opacity = 0.68 * intensity;
+    sprayUniforms.uAlpha.value = night ? 0.36 : 0.68;
+    sprayUniforms.uColor.value.setHex(night ? 0x4d687d : 0xddebf5);
+
+    puddleMat.envMapIntensity = night ? 1.2 : 2.2;
+    puddleMat.opacity = (night ? 0.62 : 0.82) * intensity;
+
+    const ringAlpha = night ? 0.34 : 0.62;
     for (const ring of rings) {
       const c = (t * 0.9 + ring.userData.phase) % 1;
       ring.visible = true;
-      ring.scale.setScalar(0.4 + c * 1.7);
-      ring.material.opacity = 0.4 * intensity * (1 - c);
+      ring.scale.setScalar(0.55 + c * 2.4);
+      ring.material.opacity = ringAlpha * intensity * (1 - c);
     }
   });
 
