@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, actuator, horizontalVessel, verticalVessel, lattice, railing, label } from '../builders.js?v=5.10.0';
-import { registerPart, registry } from '../catalog.js?v=5.10.0';
-import { DECK_Y } from '../ship.js?v=5.10.0';
+import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, actuator, horizontalVessel, verticalVessel, lattice, railing, label } from '../builders.js?v=5.10.1';
+import { registerPart, registry } from '../catalog.js?v=5.10.1';
+import { DECK_Y } from '../ship.js?v=5.10.1';
 
 // =====================================================================
 // SISTEMA DE FLARE / QUEIMA — teste de poço (well test) em drillship
@@ -413,7 +413,7 @@ export function buildFlare(scene) {
   const flameLayers = [ // [raio, altura, camada]
     [2.6, 24, 0], [1.65, 19.5, 1], [0.95, 14.5, 2],
   ];
-  const layerMats = flameLayers.map(([, , layer]) => layerMats[layer]);
+  const layerMats = flameLayers.map(([, , layer]) => makeFlameMat(layer));
   const sparkCount = 90;
   for (const t of boomTips) {
     const flame = new THREE.Group();

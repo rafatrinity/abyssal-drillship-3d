@@ -520,3 +520,9 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   Verificação visual no site publicado neste ciclo (mexeu em visual).
 - Próxima fila: issue #50 (passagem centro→vante; exige PR + merge do
   Rafael), roadmap LOD e sincronizar issues com o código.
+  Correção v5.10.1: a verificação visual achou a cena presa no loading —
+  a troca para materiais compartilhados tinha reescrito a própria
+  definição de `layerMats` (ReferenceError em buildFlare; o revisor
+  Gemini tinha apontado a linha e a arbitragem errou ao contestar).
+  Corrigido, com smoke test local de buildFlare+animação (stub do
+  Three) verde antes do push.
