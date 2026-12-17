@@ -205,15 +205,19 @@ export function buildShip(scene) {
   // baleeiras (2 por bordo) — pescantes em A, berço longitudinal e quedas redundantes p/ corte lateral coerente
   const boats = new THREE.Group();
   for (const s of [-1, 1]) {
-    // passarela/viga longitudinal ligando os dois berços à lateral das acomodações (x=61..95, |z|=18)
+    // passarela/viga longitudinal ligando os dois berços à lateral das acomodações.
+    // Parede reta |z|=18 só até x=90; de x=90 a 95 o chanfro recua até |z|=13
+    // (chamfer(34,36,5) em x=78) — apoios além de x=90 descem até o convés.
+    const wallZ = (x) => x <= 90 ? 18 : 18 - (x - 90);
     boats.add(box(24, .45, 3.6, M.steelDark, 87, DECK_Y + 11.4, s * 19.6));
     boats.add(railing([75.2, DECK_Y + 11.62, s * 21.25], [98.8, DECK_Y + 11.62, s * 21.25], M.yellow));
     for (const gx of [76, 84, 92, 95]) {
-      boats.add(pipeBetween([gx, DECK_Y + 9.4, s * 18.1], [gx, DECK_Y + 11.4, s * 18.1], .2, M.steelDark));
-      boats.add(pipeBetween([gx, DECK_Y + 9.6, s * 18.0], [gx, DECK_Y + 11.4, s * 20.8], .16, M.steelDark));
+      const baseY = gx <= 90 ? DECK_Y + 9.4 : DECK_Y;
+      boats.add(pipeBetween([gx, baseY, s * 18.1], [gx, DECK_Y + 11.4, s * 18.1], .2, M.steelDark));
+      boats.add(pipeBetween([gx, DECK_Y + 9.6, s * wallZ(gx)], [gx, DECK_Y + 11.4, s * 20.8], .16, M.steelDark));
     }
-    // travamento diagonal da proa do berço de x=94 até a parede das acomodações (x=95)
-    boats.add(pipeBetween([94.6, DECK_Y + 9.2, s * 18.0], [98.2, DECK_Y + 11.4, s * 18.6], .16, M.steelDark));
+    // travamento diagonal da proa do berço de x=94 até o chanfro das acomodações
+    boats.add(pipeBetween([94.6, DECK_Y + 9.2, s * wallZ(94.6)], [98.2, DECK_Y + 11.4, s * 18.6], .16, M.steelDark));
     for (const x of [80, 94]) {
       const boat = new THREE.Group();
       boat.add(prism([[-4.25,-.9],[-3.4,-1.6],[3.2,-1.6],[4.25,-.7],[4.25,.7],[3.2,1.6],[-3.4,1.6],[-4.25,.9]], 2.4, M.orange, 0, -1.2, 0));
@@ -234,7 +238,11 @@ export function buildShip(scene) {
       boats.add(boat);
       // pescantes de gravidade (pórticos em A) com apoios em múltiplos z
       for (const dx of [x - 3.6, x + 3.6]) {
-        boats.add(pipeBetween([dx, DECK_Y + 9.6, s * 18.2], [dx, DECK_Y + 17.7, s * 18.2], .2, M.yellow));
+        // pescante além do trecho reto (dx>90, ex. 97,6) apoia em coluna até o convés
+        const davitBaseY = dx <= 90 ? DECK_Y + 9.6 : DECK_Y;
+        boats.add(pipeBetween([dx, davitBaseY, s * 18.2], [dx, DECK_Y + 17.7, s * 18.2], .2, M.yellow));
+        if (dx > 90 && dx <= 95)
+          boats.add(pipeBetween([dx, DECK_Y + 9.6, s * wallZ(dx)], [dx, DECK_Y + 11.4, s * 18.2], .14, M.steelDark));
         boats.add(pipeBetween([dx, DECK_Y + 17.5, s * 18.2], [dx, DECK_Y + 15.8, s * 20.6], .22, M.yellow));
         boats.add(pipeBetween([dx, DECK_Y + 14.5, s * 18.2], [dx, DECK_Y + 16.5, s * 19.6], .13, M.yellow));
         boats.add(pipeBetween([dx, DECK_Y + 9.8, s * 18.1], [dx, DECK_Y + 11.4, s * 20.8], .16, M.steelDark));
