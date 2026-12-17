@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, actuator, horizontalVessel, verticalVessel, lattice, railing, label } from '../builders.js?v=5.9.1';
-import { registerPart, registry } from '../catalog.js?v=5.9.1';
-import { DECK_Y } from '../ship.js?v=5.9.1';
+import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, actuator, horizontalVessel, verticalVessel, lattice, railing, label } from '../builders.js?v=5.10.0';
+import { registerPart, registry } from '../catalog.js?v=5.10.0';
+import { DECK_Y } from '../ship.js?v=5.10.0';
 
 // =====================================================================
 // SISTEMA DE FLARE / QUEIMA — teste de poço (well test) em drillship
@@ -215,7 +215,7 @@ export function buildFlare(scene) {
     burner.add(box(1.5, 2.1, .8, M.yellow, -1.8, -.4, 0));                         // painel de ignição
     add(burner, meta(`flare-tip-${sideName}`, `Queimador (flare tip) — ${sideName}`,
       'Ponta do queimador em Inconel com 3 pilotos acesos 24h, sensores UV/IR e ignição automática.',
-      '<p>Os pilotos queimam gás combustível continuamente — são o “fósforo permanente” que acende o gás do teste instantaneamente. Sensores ultravioleta/infravermelho confirmam a chama e reacendem automaticamente se um piloto apagar.</p><p>O bocal tipo Coanda usa o efeito de arraste de ar para queima sem fumaça; água atomizada ajuda a queimar o óleo do teste com mínima emissão.</p>',
+      '<p>Os pilotos queimam gás combustível continuamente — são o “fósforo permanente” que acende o gás do teste instantaneamente. Sensores ultravioleta/infravermelho confirmam a chama e reacendem automaticamente se um piloto apagar.</p><p>O bocal tipo Coanda usa o efeito de arraste de ar para queima sem fumaça; água atomizada ajuda a queimar o óleo do teste com mínima emissão.</p><p>A chama modelada (camadas com ruído, núcleo branco-amarelado, línguas laranja/vermelhas, base azulada curta e fagulhas) é <b>REFERÊNCIA TÍPICA</b> visual de flare de teste; comprimento e inclinação pelo vento são <b>HIPÓTESE DE PROJETO</b> ligados ao controle de vazão, sem cálculo de radiação (API 521) por trás do desenho.</p>',
       'Inconel 625/800H (resiste a >1.000 °C e corrosão), pilotos em inox 316',
       'Ø ~1,2 m · 3 pilotos · chama de até ~25 m na vazão máxima',
       'API 537 · BP GIS 22-201'));
@@ -346,37 +346,104 @@ export function buildFlare(scene) {
   rails.add(railing([-52, Y, 10.5], [-52, Y, 19.8], M.yellow));
   g.add(rails);
 
-  // ---------- chama principal (shader simples + partículas) ----------
+  // ---------- chama principal (camadas FBM + fresnel + fagulhas) ----------
+  // Avaliação v5.10 (docs/research/chamas-flare-v510.md): THREE.Fire
+  // (ray-marching ~20 passos/pixel) e VolumetricFire (fatias orientadas à
+  // câmera, geometria regenerada por frame) custam fill-rate/CPU demais
+  // para uma chama de ~24 m que pode ocupar a tela no mobile. Três cones
+  // concêntricos com ruído FBM 3D (sem costura UV), fade de fresnel na
+  // silhueta e cor por "temperatura" dão línguas e núcleo quente com
+  // custo de 3 draws aditivos. Classificação: forma/cor TÍPICO de flare
+  // de teste de poço; dimensões HIPÓTESE (até ~25 m na vazão máxima).
   const flameGroup = new THREE.Group(); g.add(flameGroup);
-  const flameMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    uniforms: { uTime: { value: 0 }, uFlow: { value: .65 } },
-    vertexShader: `
-      uniform float uTime; uniform float uFlow; varying vec2 vUv; varying float vY;
-      void main(){ vUv=uv; vec3 p=position;
-        float h = uv.y;
-        p.x += sin(uTime*7.0 + h*9.0) * 0.55 * h * h;
-        p.z += cos(uTime*5.3 + h*7.0) * 0.45 * h * h;
-        p.x += h*h*7.0*uFlow;               // vento empurra a chama p/ fora
-        vY=h;
-        gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.0); }`,
-    fragmentShader: `
-      uniform float uTime; uniform float uFlow; varying vec2 vUv; varying float vY;
-      void main(){
-        float flicker = 0.82 + 0.18*sin(uTime*23.0 + vY*28.0) * sin(uTime*17.0);
-        vec3 core = vec3(1.0,0.78,0.34); vec3 mid = vec3(0.98,0.42,0.05); vec3 edge = vec3(0.72,0.12,0.01);
-        vec3 col = mix(core, mid, smoothstep(0.05,0.45,vY));
-        col = mix(col, edge, smoothstep(0.45,1.0,vY));
-        float a = (1.0-vY)*(0.55+0.45*uFlow)*flicker;
-        gl_FragColor = vec4(col*1.15, a*0.8); }`,
-  });
+  const flameMats = [];
+  const makeFlameMat = (layer) => {
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      uniforms: { uTime: { value: 0 }, uFlow: { value: .65 }, uLayer: { value: layer } },
+      vertexShader: `
+        uniform float uTime; uniform float uFlow;
+        varying vec2 vUv; varying vec3 vPos; varying vec3 vNormalW; varying vec3 vWorldPos;
+        void main(){ vUv=uv; vPos=position;
+          vec3 p=position; float h=uv.y;
+          p.x += sin(uTime*7.0 + h*9.0) * 0.7 * h * h;
+          p.z += cos(uTime*5.3 + h*7.0) * 0.55 * h * h;
+          p.x += h*h*7.0*uFlow;               // vento empurra a chama p/ fora
+          vNormalW = normalize(mat3(modelMatrix) * normal);
+          vec4 wp = modelMatrix * vec4(p,1.0); vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix*viewMatrix*wp; }`,
+      fragmentShader: `
+        uniform float uTime; uniform float uFlow; uniform float uLayer;
+        varying vec2 vUv; varying vec3 vPos; varying vec3 vNormalW; varying vec3 vWorldPos;
+        float hash(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); }
+        float noise(vec3 p){ vec3 i=floor(p); vec3 f=fract(p); f=f*f*(3.0-2.0*f);
+          return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),
+                         mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+                     mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),
+                         mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z); }
+        float fbm(vec3 p){ float v=0.0; float a=0.55;
+          for(int i=0;i<3;i++){ v+=a*noise(p); p=p*2.03+vec3(11.3); a*=0.5; } return v; }
+        void main(){
+          float h = vUv.y;
+          // ruído 3D na posição local: sem costura de UV; sobe com o tempo
+          vec3 np = vPos*vec3(0.55,0.30,0.55) + uLayer*7.31;
+          np.y -= uTime*2.4;
+          float n = fbm(np + 0.6*fbm(np*1.7 - uTime*0.35));
+          // línguas: limiar sobe com a altura, pontas se desprendem
+          float tongue = smoothstep(0.02, 0.34, n - h*0.52 + 0.30);
+          float body = (1.0-h)*(0.45+0.55*uFlow);
+          // silhueta macia: centro do cone mais denso que a borda
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          float facing = abs(dot(normalize(vNormalW), V));
+          float edge = pow(facing, 0.65);
+          float flicker = 0.86 + 0.14*sin(uTime*23.0 + h*28.0)*sin(uTime*17.0);
+          float a = body * tongue * edge * flicker * (0.34 + 0.24*uLayer);
+          if (a < 0.003) discard;
+          float heat = clamp((1.0-h)*0.72 + n*0.38 + uLayer*0.22 - 0.12, 0.0, 1.0);
+          vec3 col = mix(vec3(0.55,0.07,0.01), vec3(0.98,0.42,0.05), smoothstep(0.05,0.5,heat));
+          col = mix(col, vec3(1.0,0.82,0.42), smoothstep(0.5,0.85,heat));
+          col = mix(col, vec3(1.0,0.97,0.88), smoothstep(0.85,1.0,heat));
+          // base azulada curta (gás premisturado junto ao bocal) — TÍPICO
+          col = mix(vec3(0.25,0.45,1.0), col, smoothstep(0.0,0.07,h));
+          gl_FragColor = vec4(col*1.25, a); }`,
+    });
+    flameMats.push(mat);
+    return mat;
+  };
+  const flameLayers = [ // [raio, altura, camada]
+    [2.6, 24, 0], [1.65, 19.5, 1], [0.95, 14.5, 2],
+  ];
+  const layerMats = flameLayers.map(([, , layer]) => layerMats[layer]);
+  const sparkCount = 90;
   for (const t of boomTips) {
-    const flame = new THREE.Mesh(new THREE.ConeGeometry(2.5, 24, 24, 24, true), flameMat);
-    flame.userData.noBatch = true;
+    const flame = new THREE.Group();
+    for (const [r, hgt, layer] of flameLayers) {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(r, hgt, 24, 16, true), layerMats[layer]);
+      cone.userData.noBatch = true;
+      cone.position.y = (hgt - 24) / 2;      // bases alinhadas
+      cone.renderOrder = 2;
+      flame.add(cone);
+    }
+    // fagulhas incandescentes subindo pela chama (determinísticas)
+    const sparkPos = new Float32Array(sparkCount * 3);
+    const sparkSeed = new Float32Array(sparkCount * 2);
+    for (let i = 0; i < sparkCount; i++) {
+      sparkSeed[i * 2] = Math.sin(i * 127.1) * .5 + .5;
+      sparkSeed[i * 2 + 1] = Math.sin(i * 311.7) * .5 + .5;
+    }
+    const sparkGeo = new THREE.BufferGeometry();
+    sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3).setUsage(THREE.DynamicDrawUsage));
+    const sparks = new THREE.Points(sparkGeo, new THREE.PointsMaterial({
+      color: 0xffc266, size: .32, transparent: true, opacity: .85,
+      blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true,
+    }));
+    sparks.userData.noBatch = true; sparks.renderOrder = 3; sparks.frustumCulled = false;
+    flame.add(sparks);
     flame.position.copy(t.pos).add(new THREE.Vector3(0, 10.5, t.side * 4.5));
     flame.rotation.z = -.32; flame.rotation.x = t.side * .42;
     flame.visible = t.side > 0;                       // queima a boreste por padrão
-    flameGroup.add(flame); state.flames.push({ mesh: flame, side: t.side });
+    flameGroup.add(flame);
+    state.flames.push({ mesh: flame, side: t.side, sparks, sparkPos, sparkSeed });
     const light = new THREE.PointLight(0xff8c3a, 0, 190, 1.6);
     light.position.copy(t.pos).add(new THREE.Vector3(2, 8, t.side * 6));
     flameGroup.add(light); state.lights.push({ light, side: t.side });
@@ -577,12 +644,24 @@ export function buildFlare(scene) {
   // animação do sistema
   registry.animated.push((t, dt, app) => {
     const on = app.flareOn, f = app.flowRate;
-    flameMat.uniforms.uTime.value = t;
-    flameMat.uniforms.uFlow.value = f;
-    for (const { mesh, side } of state.flames) {
+    for (const m of flameMats) { m.uniforms.uTime.value = t; m.uniforms.uFlow.value = f; }
+    for (const fl of state.flames) {
+      const { mesh, side } = fl;
       mesh.visible = on && side === app.burnSide;
       const s = .35 + f * 1.05;
       mesh.scale.set(s, .4 + f * 1.15, s);
+      if (mesh.visible) {                     // fagulhas: sobem e reciclam
+        const pos = fl.sparkPos, seed = fl.sparkSeed;
+        for (let i = 0; i < pos.length / 3; i++) {
+          const life = (t * (.14 + seed[i * 2] * .12) + seed[i * 2 + 1]) % 1;
+          const ang = seed[i * 2] * 6.283 + life * 2.2;
+          const rad = (1 - life) * 1.5 * seed[i * 2 + 1];
+          pos[i * 3] = Math.cos(ang) * rad + life * life * 6.5 * f;
+          pos[i * 3 + 1] = -11 + life * 23;
+          pos[i * 3 + 2] = Math.sin(ang) * rad;
+        }
+        fl.sparks.geometry.attributes.position.needsUpdate = true;
+      }
     }
     for (const { light, side } of state.lights)
       light.intensity = on && side === app.burnSide ? (2600 + Math.sin(t * 19) * 500 + Math.sin(t * 31) * 300) * (.3 + f) : 0;

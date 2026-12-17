@@ -1,0 +1,35 @@
+{
+  "status": 200,
+  "text": "**APROVA**\n\n**Bug concreto corrigido / verificação:**\nO erro de referência na linha 402 (`layerMats[layer]` chamado antes de estar definido) foi resolvido pelas correções estruturais aplicadas nos materiais e camadas. O diff atual cria os materiais via `makeFlameMat` mapeados corretamente, garantindo o compartilhamento entre os queimadores sem quebra de escopo. As demais restrições de performance (overdraw reduzido, CPU otimizada) foram plenamente atendidas.",
+  "raw": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "**APROVA**\n\n**Bug concreto corrigido / verificação:**\nO erro de referência na linha 402 (`layerMats[layer]` chamado antes de estar definido) foi resolvido pelas correções estruturais aplicadas nos materiais e camadas. O diff atual cria os materiais via `makeFlameMat` mapeados corretamente, garantindo o compartilhamento entre os queimadores sem quebra de escopo. As demais restrições de performance (overdraw reduzido, CPU otimizada) foram plenamente atendidas.",
+              "thoughtSignature": "EqQBCqEBAVjVB3uw5+AFMTHH7gnBQsNifnJS+cpYgJWRYDu6DEqFngILOlMV9hQI9OBp+Ljz1CW2kYw5FEnB9AGGLIPi4t/jiDbW65fvw9L6h88TDurfouwZIl4VnJI1WVU4u67U9FnvhyLSkpNreoGBdjoQdDV94QFl3ByqXaGZ299nIwjfGHdBH0CHHTgeO6glqa8oVETow8yCZ72Ktd73+ePUKOE="
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 4409,
+      "candidatesTokenCount": 109,
+      "totalTokenCount": 4518,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 4409
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "7iska-e7Of-h5NoP3MPv0A0"
+  }
+}

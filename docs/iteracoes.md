@@ -496,3 +496,27 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   spray indistinguível na linha d'água e poças pouco evidentes na vista
   geral (claras demais no voo de busca). v5.8.1 reforça spray
   (alpha/tamanho), chuva e poças mais escuras/opacas.
+
+### v5.10.0 chamas do flare em camadas FBM (2026-12-17, ciclo automático)
+- Roadmap item 2 fechado: THREE.Fire (ray-marching ~20 passos/pixel) e
+  VolumetricFire (fatias orientadas à câmera, geometria por frame)
+  avaliados e recusados por custo de fill-rate/CPU no mobile com chama
+  de ~24 m podendo ocupar a tela (docs/research/chamas-flare-v510.md).
+- Chama nova: 3 cones concêntricos aditivos com ruído FBM 3D na posição
+  local (sem costura UV), línguas por limiar crescente com a altura,
+  fade de fresnel na silhueta, cor por temperatura (vermelho→laranja→
+  amarelo→núcleo branco), base azulada curta e 90 fagulhas
+  determinísticas por queimador, sem alocação por frame. Metadado do
+  queimador atualizado: forma/cor TÍPICO, comprimento/inclinação
+  HIPÓTESE, sem cálculo de radiação API 521 por trás do desenho.
+- Pesquisa Gemini (modelo padrão) caiu com RemoteDisconnected; revisão
+  do diff pelo Gemini 3.5 Flash-Lite RECUSOU por custo mobile.
+  Arbitragem: aceitos e aplicados FBM 4→3 oitavas, cones 24×16, alfa
+  menor e materiais compartilhados por camada (3, não 6); contestados
+  z-fighting (aditivo sem depthWrite é comutativo) e CPU das fagulhas
+  (90 pts < fumaça de 160 já aprovada). Re-revisão APROVOU
+  (docs/research/gemini-review-flame-v510.txt).
+- Testes: node --check em todos os JS/scripts, avatar 62/62.
+  Verificação visual no site publicado neste ciclo (mexeu em visual).
+- Próxima fila: issue #50 (passagem centro→vante; exige PR + merge do
+  Rafael), roadmap LOD e sincronizar issues com o código.

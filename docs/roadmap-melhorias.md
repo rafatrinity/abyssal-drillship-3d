@@ -1,7 +1,6 @@
 # Roadmap de melhorias propostas (fila viva)
 1. Performance: LOD (tubos/parafusos/geometrias compartilhadas feitos na v5.0.0)
-2. Chamas: avaliar THREE.Fire/VolumetricFire vs shader atual (custo mobile)
-3. Sincronizar issues do GitHub com o código (moonpool, DECK_Y)
+2. Sincronizar issues do GitHub com o código (moonpool, DECK_Y)
 
 Concluídos: saídas óleo/água do separador (v1.7) · pluma de cascalhos +
 skips (v1.9) · recoil do riser no EDS (v2.0) · realismo fase 1 (v2.1) ·
@@ -12,4 +11,4 @@ activity (v2.6) · textura CC0 Poly Haven (v2.7) · anodos/bilge keels
 toe board (v3.0.0) · iluminação noturna do helideck CAP 437 (v4.1.0) ·
 interior do casco + corte lateral (v4.2.0) · treliças em InstancedMesh
 (~1.104 membros → 15 draw calls, v4.3.0) · chuva/spray + convés molhado e imbornais (v5.8.0) · builders com geometrias
-compartilhadas + parafusos de flange instanciados (~183 → 15, v5.0.0).
+compartilhadas + parafusos de flange instanciados (~183 → 15, v5.0.0). · chamas FBM em camadas, THREE.Fire/VolumetricFire avaliados e recusados por custo mobile (v5.10.0)
