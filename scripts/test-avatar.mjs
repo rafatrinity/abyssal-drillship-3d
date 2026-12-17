@@ -393,17 +393,20 @@ const key = (type, k) => keyListeners[type]({ key: k, target: { tagName: 'BODY' 
 
   const bfs05 = runBfs(0.5);
   ok(borderViolations === 0, '0 violações de borda do casco (AVATAR_GUARD = 0,9 m)');
-  ok(bfs05.spawnArea >= 1000, `BFS 0,5 m: spawn alcança ${bfs05.spawnArea.toFixed(1)} m² (>= 1000)`);
+  ok(bfs05.spawnArea >= 2800, `BFS 0,5 m: spawn alcança ${bfs05.spawnArea.toFixed(1)} m² (>= 2800, ${((100 * bfs05.spawnArea) / bfs05.totalArea).toFixed(1)}%)`);
   ok(bfs05.hasPoint(-15, 10) && bfs05.hasPoint(-43, 0.5) && bfs05.hasPoint(-15, -10),
     'BFS 0,5 m: spawn conecta pontos-alvo centrais e de bombordo');
+  ok(bfs05.hasPoint(-100, 0) && bfs05.hasPoint(-70, 5) && bfs05.hasPoint(30, 0),
+    'BFS 0,5 m: spawn conecta popa (-100, 0 / -70, 5) e vante (30, 0)');
 
-  // Em grade 0,25 m a passagem real de 0,80 m entre fgr-skid e water-cone conecta popa ao spawn.
+  // Em grade 0,25 m spawn conecta centro, popa e vante (issue #50).
   const bfs025 = runBfs(0.25);
-  ok(bfs025.spawnArea >= 2000 && bfs025.hasPoint(-100, 0) && bfs025.hasPoint(-70, 5),
-    `BFS 0,25 m: spawn conecta popa via fresta real de 0,80 m (${bfs025.spawnArea.toFixed(1)} m², ${((100 * bfs025.spawnArea) / bfs025.totalArea).toFixed(1)}%)`);
-  // Limite físico documentado: vante (+30, 0) continua isolado por painel do flare / peneiras+secador.
-  ok(nav.isWalkable(30, 0, 0.35) && !bfs025.hasPoint(30, 0),
-    'BFS 0,25 m: vante (30, 0) é caminhável mas fisicamente isolado (limite de layout 3D)');
+  ok(bfs025.spawnArea >= 2800 && bfs025.hasPoint(-100, 0) && bfs025.hasPoint(-70, 5) && bfs025.hasPoint(30, 0),
+    `BFS 0,25 m: spawn conecta centro, popa e vante (${bfs025.spawnArea.toFixed(1)} m², ${((100 * bfs025.spawnArea) / bfs025.totalArea).toFixed(1)}%)`);
+  // Passagem limpa a boreste (2,30 m entre torre z=14,3 e pedestal do flare z=16,6; >=1,2 m) — issue #50.
+  ok(nav.isWalkable(19, 15.45, 0.35) && nav.isWalkable(21, 15.45, 0.35) &&
+     nav.isWalkable(21, 14.9, 0.35) && nav.isWalkable(21, 16.0, 0.35),
+    'passagem limpa a boreste (2,30 m, >=1,2 m) entre torre e pedestal do flare boom está livre');
   // Corredor real de 2,30 m a bombordo entre subestrutura da torre e pedestal do flare boom.
   ok(nav.isWalkable(21, -15.45, 0.35),
     'passagem lateral real a bombordo (2,30 m) entre torre e pedestal do flare boom está livre');

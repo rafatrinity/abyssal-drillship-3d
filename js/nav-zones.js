@@ -75,7 +75,7 @@ export const NAV_OBSTACLES = Object.freeze([
 
   // Skid de bombas de líquidos do flare (flare-liquids.js) e tanque de dreno (flare.js).
   { id: 'liquid-pump-skid', minX: -52.5, maxX: -45.5, minZ: 6.9, maxZ: 11.1 },
-  { id: 'flare-drain-tank', minX: -48.5, maxX: -39.5, minZ: 6.2, maxZ: 9.8 },
+  { id: 'flare-drain-tank', minX: -48.5, maxX: -39.5, minZ: 6.6, maxZ: 10.2 },
   // Tanques de água produzida (separator-outlets.js): cilindros reais.
   { id: 'water-tank', x: -37, z: 3.5, r: 2.3 },
   { id: 'water-cone', x: -42.5, z: 3.5, r: 1.7 },
@@ -125,8 +125,8 @@ export const NAV_OBSTACLES = Object.freeze([
   // local 1,6 × 0,7 m em (-17,9, 17,6) — porção externa ao skid sem sobrepor.
   { id: 'flare-choke', minX: -17.75, maxX: -10.25, minZ: 13.7, maxZ: 18.3 },
   { id: 'flare-choke-esd-panel', minX: -18.7, maxX: -17.75, minZ: 17.25, maxZ: 17.95 },
-  // Painel de ignição/controle do flare (flare.js): caixa 3,4 × 1 m em (19, 15,5).
-  { id: 'flare-control-panel', minX: 17.3, maxX: 20.7, minZ: 15.0, maxZ: 16.0 },
+  // Painel de ignição/controle do flare (flare.js): caixa 3,4 × 1 m em (17, 17.5) — issue #50.
+  { id: 'flare-control-panel', minX: 15.3, maxX: 18.7, minZ: 17.0, maxZ: 18.0 },
   // Guarda-corpo interno da área de teste (flare.js): trilho longitudinal
   // z=19,8 (x=-52..4) e transversal x=-52 (z=10,5..19,8).
   { id: 'flare-test-rail-long', minX: -52, maxX: 4, minZ: 19.65, maxZ: 20.2 },
