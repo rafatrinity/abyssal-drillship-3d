@@ -51,12 +51,12 @@ export function buildDrilling(scene) {
   // [DX-8,FLOOR-4,7]->[DX-1.5,FLOOR+1.5,2.5]
   pipeHandler.add(lattice([0, 0, 0], [6.5, 5.5, -4.5], 1.6, 1.1, M.yellow, 5));
   pipeHandler.add(box(1.4, .8, 1.4, M.steelDark, 6.5, 5.5, -4.5));              // garra do handler
-  pipeHandler.add(cyl(.5, .6, 1.6, M.blue, 0, .8, 0, 14));                       // pedestal giratório
+  pipeHandler.add(cyl(.5, .6, 1.6, M.blue, 0, .7, 0, 14));                       // pedestal giratório (base no topo do catwalk)
   floor.add(pipeHandler);
   registerPart(pipeHandler, meta('pipe-handler', 'Pipe handler / catwalk',
     'Braço que levanta tubos do catwalk e os entrega ao centro do drill floor.',
     '<p>O catwalk recebe os tubos do convés de tubos e o handler os eleva até a posição vertical sobre a mesa rotativa, reduzindo trabalho manual na zona de risco.</p><p><b>Classificação: REFERÊNCIA TÍPICA</b> de manuseio mecanizado de tubos.</p>',
-    'Aço estrutural, atuadores hidráulicos', 'Lança ~8,5 m · catwalk 16 × 2,6 m'));
+    'Aço estrutural, atuadores hidráulicos', 'Lança ~9,6 m · catwalk 16 × 2,6 m'));
   // stands de tubo no fingerboard
   for (let i = 0; i < 9; i++) {
     const x = DX - 6.4 + (i % 3) * 1.1, z = -6.6 + Math.floor(i / 3) * 1.1;
@@ -79,13 +79,15 @@ export function buildDrilling(scene) {
   // mesa rotativa detalhada: bucha mestra, slips e guarda do acionamento
   const rotaryAssembly = new THREE.Group();
   rotaryAssembly.position.set(DX, FLOOR, 0);
+  // Segmentos/slips no perímetro da mesa (r=2,45): dentro do diverter
+  // (r<=2,1) e do anel tensionador (r=2,9, y>=FLOOR+1,9) ficariam ocluídos.
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    const seg = box(.9, .5, .55, M.steel, Math.cos(a) * 1.35, 1.15, Math.sin(a) * 1.35);
+    const seg = box(.55, .5, .9, M.steel, Math.cos(a) * 2.45, .8, Math.sin(a) * 2.45);
     seg.rotation.y = -a; rotaryAssembly.add(seg);                                // segmentos da bucha
   }
-  const slips = new THREE.Mesh(new THREE.TorusGeometry(.78, .16, 8, 24), M.orange);
-  slips.rotation.x = Math.PI / 2; slips.position.y = 1.55;
+  const slips = new THREE.Mesh(new THREE.TorusGeometry(2.45, .14, 8, 32), M.orange);
+  slips.rotation.x = Math.PI / 2; slips.position.y = 1.15;
   slips.castShadow = true; slips.receiveShadow = true; rotaryAssembly.add(slips);
   rotaryAssembly.add(cyl(2.35, 2.5, .35, M.yellow, 0, .18, 0, 24));              // guarda perimetral
   floor.add(rotaryAssembly);
@@ -106,9 +108,9 @@ export function buildDrilling(scene) {
   // fingerboard: dedos que separam os stands
   const fingerboard = new THREE.Group();
   for (let i = 0; i < 4; i++)
-    fingerboard.add(box(.18, .35, 4.6, M.yellow, DX - 7.1 + i * 1.2, FLOOR + 24.45, -5.5));
+    fingerboard.add(box(.18, .35, 4.6, M.yellow, DX - 7.1 + i * 1.2, FLOOR + 24.425, -5.5));
   for (let i = 0; i < 4; i++)
-    fingerboard.add(box(4.6, .35, .18, M.yellow, DX - 5.3, FLOOR + 24.45, -7.3 + i * 1.2));
+    fingerboard.add(box(4.6, .35, .18, M.yellow, DX - 5.3, FLOOR + 24.425, -7.3 + i * 1.2));
   floor.add(fingerboard);
   registerPart(fingerboard, meta('fingerboard', 'Fingerboard',
     'Grade no alto da torre que organiza os stands de tubo encostados.',
@@ -117,15 +119,31 @@ export function buildDrilling(scene) {
   // cabine do sondador (driller's cabin) a vante-bombordo do drill floor,
   // fora da perna da torre (15,5,-7,5) e do roughneck (12,6,3,4)
   const cabin = new THREE.Group();
-  cabin.position.set(DX + 10.4, FLOOR, -5.8);
-  cabin.add(box(3.6, .5, 3.4, M.steelDark, 0, -.85, 0));                         // saia de apoio
-  cabin.add(box(3.6, 2.9, 3.4, M.white, 0, 1.45, 0));
-  cabin.add(box(3.8, .25, 3.6, M.steelDark, 0, 3.02, 0));                        // teto
-  cabin.add(box(.08, 1.5, 2.9, M.glass, -1.82, 1.95, 0));                        // vidro p/ mesa
-  cabin.add(box(2.9, 1.5, .08, M.glass, 0, 1.95, 1.72));                         // vidro lateral
+  // Centro recuado p/ corpo/teto dentro da laje da subestrutura (x<=20);
+  // saia de 1,30 m apoia de FLOOR-1,30 (topo da laje) até o piso da cabine.
+  cabin.position.set(DX + 10.2, FLOOR, -5.8);
+  cabin.add(box(3.6, 1.3, 3.4, M.steelDark, 0, -.65, 0));                        // saia de apoio
+  cabin.add(box(3.6, .12, 3.4, M.steelDark, 0, .06, 0));                         // piso
+  // Paredes reais com aberturas (sem volume maciço): fundo (+x) e lateral -z
+  // fechadas; frente (-x, p/ mesa) e lateral +z com faixa envidraçada.
+  cabin.add(box(.12, 2.9, 3.4, M.white, 1.74, 1.45, 0));                         // parede de fundo
+  cabin.add(box(3.6, 2.9, .12, M.white, 0, 1.45, -1.64));                        // parede lateral -z
+  cabin.add(box(.12, 1.1, 3.4, M.white, -1.74, .55, 0));                         // peitoril frontal
+  cabin.add(box(.12, .35, 3.4, M.white, -1.74, 2.725, 0));                       // verga frontal
+  cabin.add(box(2.15, 1.1, .12, M.white, -.725, .55, 1.64));                     // peitoril lateral
+  cabin.add(box(.55, 2.9, .12, M.white, 1.525, 1.45, 1.64));                     // trecho lateral pós-porta
+  cabin.add(box(3.6, .35, .12, M.white, 0, 2.725, 1.64));                        // verga lateral
+  cabin.add(box(.1, 1.45, .12, M.steelDark, .3, 1.825, 1.64));                   // montante vidro/porta
+  const cabinGlass = new THREE.MeshPhysicalMaterial({ color: 0x9fd4e8, roughness: .08,
+    metalness: .1, transparent: true, opacity: .38, depthWrite: false });
+  const glassFront = box(.06, 1.45, 3.16, cabinGlass, -1.74, 1.825, 0);          // vidro p/ mesa
+  const glassSide = box(2.05, 1.45, .06, cabinGlass, -.775, 1.825, 1.64);        // vidro lateral (termina antes da porta)
+  glassFront.castShadow = glassSide.castShadow = false;
+  cabin.add(glassFront, glassSide);
+  cabin.add(box(3.6, .25, 3.4, M.steelDark, 0, 3.02, 0));                        // teto
   cabin.add(box(1.6, .9, .7, M.steelDark, -1.1, .95, 0));                        // console
   cabin.add(box(.7, 1.1, .7, M.blue, -.2, .55, .8));                             // cadeira do sondador
-  cabin.add(box(.9, 2.1, .08, M.steel, .8, 1.05, 1.72));                         // porta
+  cabin.add(box(.9, 2.1, .08, M.steel, .8, 1.05, 1.66));                         // porta
   floor.add(cabin);
   registerPart(cabin, meta('drillers-cabin', 'Cabine do sondador',
     'Cabine envidraçada de onde o sondador comanda perfuração, guincho e top drive.',
