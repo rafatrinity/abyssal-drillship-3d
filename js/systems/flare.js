@@ -382,17 +382,181 @@ export function buildFlare(scene) {
     flameGroup.add(light); state.lights.push({ light, side: t.side });
   }
 
-  // fumaça/partículas subindo da chama
-  const smokeCount = 240;
+  // fumaça contínua e suave (textura procedural em canvas + atributos por partícula)
+  const smokeCount = 160;
+  const createSmokeTexture = () => {
+    const size = 128;
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, size, size);
+    const lobes = [
+      [0.50, 0.50, 0.44, 0.62],
+      [0.42, 0.46, 0.30, 0.38],
+      [0.58, 0.48, 0.28, 0.34],
+      [0.49, 0.58, 0.30, 0.32],
+      [0.52, 0.40, 0.26, 0.28],
+    ];
+    for (const [cx, cy, r, a] of lobes) {
+      const gx = cx * size;
+      const gy = cy * size;
+      const gr = r * size;
+      const grad = ctx.createRadialGradient(gx, gy, gr * 0.08, gx, gy, gr);
+      grad.addColorStop(0.0, `rgba(215, 220, 226, ${a})`);
+      grad.addColorStop(0.42, `rgba(170, 177, 185, ${a * 0.62})`);
+      grad.addColorStop(0.75, `rgba(120, 128, 136, ${a * 0.22})`);
+      grad.addColorStop(1.0, 'rgba(95, 102, 110, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.needsUpdate = true;
+    return tex;
+  };
+  const smokeHash = (n) => {
+    const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+    return s - Math.floor(s);
+  };
   const smokeGeo = new THREE.BufferGeometry();
   const smokePos = new Float32Array(smokeCount * 3);
-  const smokeSeed = new Float32Array(smokeCount);
-  for (let i = 0; i < smokeCount; i++) smokeSeed[i] = Math.random();
-  smokeGeo.setAttribute('position', new THREE.BufferAttribute(smokePos, 3));
-  const smoke = new THREE.Points(smokeGeo, new THREE.PointsMaterial({
-    color: 0x565d63, size: 2.1, transparent: true, opacity: .2, depthWrite: false,
-  }));
-  flameGroup.add(smoke); state.smoke = { points: smoke, seed: smokeSeed, tips: boomTips };
+  const smokeSize = new Float32Array(smokeCount);
+  const smokeAlpha = new Float32Array(smokeCount);
+  const smokeAngle = new Float32Array(smokeCount);
+  const smokeShade = new Float32Array(smokeCount);
+  // Buffers internos determinísticos (sem alocações no loop animado)
+  const smokeAge = new Float32Array(smokeCount);
+  const smokeLife = new Float32Array(smokeCount);
+  const smokePhase = new Float32Array(smokeCount);
+  const smokeSpreadX = new Float32Array(smokeCount);
+  const smokeSpreadZ = new Float32Array(smokeCount);
+  const smokeSizeMul = new Float32Array(smokeCount);
+  const smokeRot0 = new Float32Array(smokeCount);
+  const smokeRotSpd = new Float32Array(smokeCount);
+  const smokeTone = new Float32Array(smokeCount);
+  const smokeDelay = new Float32Array(smokeCount);
+  const smokeBorn = new Uint8Array(smokeCount);
+  for (let i = 0; i < smokeCount; i++) {
+    const h1 = smokeHash(i * 1.17 + 0.31);
+    const h2 = smokeHash(i * 2.41 + 1.73);
+    const h3 = smokeHash(i * 3.89 + 4.19);
+    const h4 = smokeHash(i * 5.03 + 7.11);
+    const h5 = smokeHash(i * 6.77 + 2.53);
+    smokeLife[i] = 6.2 + h1 * 4.4;
+    smokePhase[i] = h2 * Math.PI * 2;
+    smokeSpreadX[i] = (h3 - 0.5) * 2.0;
+    smokeSpreadZ[i] = (h4 - 0.5) * 2.0;
+    smokeSizeMul[i] = 0.8 + h5 * 0.55;
+    smokeRot0[i] = h1 * Math.PI * 2;
+    smokeRotSpd[i] = (h3 - 0.5) * 0.24;
+    smokeTone[i] = 0.3 + h4 * 0.45;
+  }
+  const posAttr = new THREE.BufferAttribute(smokePos, 3);
+  const sizeAttr = new THREE.BufferAttribute(smokeSize, 1);
+  const alphaAttr = new THREE.BufferAttribute(smokeAlpha, 1);
+  const angleAttr = new THREE.BufferAttribute(smokeAngle, 1);
+  const shadeAttr = new THREE.BufferAttribute(smokeShade, 1);
+  posAttr.setUsage(THREE.DynamicDrawUsage);
+  sizeAttr.setUsage(THREE.DynamicDrawUsage);
+  alphaAttr.setUsage(THREE.DynamicDrawUsage);
+  angleAttr.setUsage(THREE.DynamicDrawUsage);
+  shadeAttr.setUsage(THREE.DynamicDrawUsage);
+  smokeGeo.setAttribute('position', posAttr);
+  smokeGeo.setAttribute('aSize', sizeAttr);
+  smokeGeo.setAttribute('aAlpha', alphaAttr);
+  smokeGeo.setAttribute('aAngle', angleAttr);
+  smokeGeo.setAttribute('aShade', shadeAttr);
+  smokeGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(46, Y + 48, 66), 72);
+
+  const smokeMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: THREE.NormalBlending,
+    uniforms: {
+      uMap: { value: createSmokeTexture() },
+      uPixelRatio: { value: Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 1.5) },
+      uOpacity: { value: 0.28 },
+    },
+    vertexShader: `
+      attribute float aSize;
+      attribute float aAlpha;
+      attribute float aAngle;
+      attribute float aShade;
+      uniform float uPixelRatio;
+      varying float vAlpha;
+      varying float vAngle;
+      varying float vShade;
+      void main() {
+        vAlpha = aAlpha;
+        vAngle = aAngle;
+        vShade = aShade;
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        float dist = max(1.0, -mvPosition.z);
+        gl_PointSize = clamp(aSize * uPixelRatio * 290.0 / dist, 1.0, 220.0);
+        gl_Position = projectionMatrix * mvPosition;
+      }`,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform float uOpacity;
+      varying float vAlpha;
+      varying float vAngle;
+      varying float vShade;
+      void main() {
+        vec2 uv = gl_PointCoord - 0.5;
+        float ca = cos(vAngle);
+        float sa = sin(vAngle);
+        vec2 ruv = vec2(uv.x * ca - uv.y * sa, uv.x * sa + uv.y * ca) + 0.5;
+        float radial = smoothstep(0.5, 0.14, length(uv));
+        vec4 tex = texture2D(uMap, ruv);
+        float alpha = tex.a * radial * vAlpha * uOpacity;
+        if (alpha < 0.004) discard;
+        vec3 soot = vec3(0.20, 0.19, 0.19);
+        vec3 haze = vec3(0.46, 0.49, 0.52);
+        vec3 col = mix(soot, haze, clamp(vShade, 0.0, 1.0));
+        gl_FragColor = vec4(col, alpha);
+      }`,
+  });
+
+  const smoke = new THREE.Points(smokeGeo, smokeMat);
+  smoke.name = 'FlareSmokePlume';
+  smoke.userData.noBatch = true;
+  smoke.frustumCulled = true;
+  smoke.renderOrder = -1;
+  flameGroup.add(smoke);
+  state.smoke = {
+    points: smoke,
+    geo: smokeGeo,
+    mat: smokeMat,
+    tips: boomTips,
+    pos: smokePos,
+    size: smokeSize,
+    alpha: smokeAlpha,
+    angle: smokeAngle,
+    shade: smokeShade,
+    posAttr,
+    sizeAttr,
+    alphaAttr,
+    angleAttr,
+    shadeAttr,
+    age: smokeAge,
+    life: smokeLife,
+    phase: smokePhase,
+    spreadX: smokeSpreadX,
+    spreadZ: smokeSpreadZ,
+    sizeMul: smokeSizeMul,
+    rot0: smokeRot0,
+    rotSpd: smokeRotSpd,
+    tone: smokeTone,
+    delay: smokeDelay,
+    born: smokeBorn,
+    initialized: false,
+    lastSide: null,
+    wasOn: false,
+  };
 
   // ---------- caminhos de fluxo animado ----------
   const flow = (points, speed = 1, side = 0) => {
@@ -439,20 +603,107 @@ export function buildFlare(scene) {
       v.mesh.scale.setScalar(scale); v.mesh.material.opacity=v.baseOpacity*(.35+.65*Math.max(0,Math.min(1,Number(f)||0)));
     });
     legend.visible=showRadiation; legend.position.z=25*app.burnSide; radiation.visible=showRadiation;
-    // fumaça
-    const { points, seed, tips } = state.smoke;
-    const tip = tips.find((x) => x.side === app.burnSide).pos;
-    points.visible = on;
-    if (on) {
-      const arr = points.geometry.attributes.position.array;
-      for (let i = 0; i < seed.length; i++) {
-        const life = (t * .055 * (0.6 + f) + seed[i]) % 1;
-        arr[i * 3] = tip.x + life * 40 + Math.sin(seed[i] * 40 + t) * (1 + life * 7);
-        arr[i * 3 + 1] = tip.y + 14 + life * 42;
-        arr[i * 3 + 2] = tip.z + app.burnSide * 6 + life * 16 * app.burnSide + Math.cos(seed[i] * 31 + t * .6) * (1 + life * 8);
+    // fumaça contínua e suave (sem alocações por frame, sem teleporte ao trocar bordo)
+    const sm = state.smoke;
+    const side = app.burnSide >= 0 ? 1 : -1;
+    const flow = Math.max(0, Math.min(1, Number(f) || 0));
+    const tipEntry = sm.tips.find((x) => x.side === side) || sm.tips[0];
+    const tip = tipEntry.pos;
+    const stepDt = Math.min(Math.max(Number(dt) || 0, 0), 0.08);
+    sm.mat.uniforms.uPixelRatio.value = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 1.5);
+    sm.points.visible = !!on;
+    if (!on) {
+      sm.wasOn = false;
+      sm.initialized = false;
+    } else {
+      const sideChanged = sm.initialized && sm.lastSide !== side;
+      if (!sm.initialized) {
+        // Primeira ativação: pré-aquece a pluma com idades estratificadas (sem pulsos)
+        sm.initialized = true;
+        sm.lastSide = side;
+        for (let i = 0; i < smokeCount; i++) {
+          const stratified = (i + smokeHash(i * 4.31 + 0.77)) / smokeCount;
+          sm.age[i] = stratified * sm.life[i];
+          sm.delay[i] = 0;
+          sm.born[i] = 1;
+        }
+      } else if (sideChanged) {
+        // Troca de bordo: limpa imediatamente o bordo apagado e reemite progressivamente na ponta nova
+        sm.lastSide = side;
+        for (let i = 0; i < smokeCount; i++) {
+          sm.age[i] = 0;
+          sm.delay[i] = ((i + smokeHash(i * 3.17 + 0.21)) / smokeCount) * 3.2;
+          sm.born[i] = 0;
+          sm.alpha[i] = 0;
+          sm.pos[i * 3] = tip.x;
+          sm.pos[i * 3 + 1] = tip.y + 10.5;
+          sm.pos[i * 3 + 2] = tip.z + side * 4.5;
+        }
       }
-      points.geometry.attributes.position.needsUpdate = true;
-      points.material.opacity = .05 + f * .13;
+      sm.wasOn = true;
+
+      const emitterX = tip.x + 2.8 + flow * 5.2;
+      const emitterY = tip.y + 11.5 + flow * 8.5;
+      const emitterZ = tip.z + side * (5.2 + flow * 3.6);
+      const driftX = 32.0 + flow * 24.0;
+      const riseY = 28.0 + flow * 20.0;
+      const driftZ = (11.0 + flow * 12.0) * side;
+      const speedMul = 0.75 + flow * 0.65;
+      const sizeScale = 0.72 + flow * 0.55;
+      const basePos = sm.pos;
+
+      for (let i = 0; i < smokeCount; i++) {
+        if (!sm.born[i]) {
+          sm.delay[i] -= stepDt;
+          if (sm.delay[i] <= 0) {
+            sm.born[i] = 1;
+            sm.age[i] = -sm.delay[i];
+            sm.delay[i] = 0;
+          } else {
+            sm.alpha[i] = 0;
+            continue;
+          }
+        } else {
+          sm.age[i] += stepDt * speedMul;
+          if (sm.age[i] >= sm.life[i]) {
+            sm.age[i] %= sm.life[i];
+          }
+        }
+
+        const u = sm.age[i] / sm.life[i];
+        const curve = u * u * 0.35 + u * 0.65;
+        const spread = 1.4 + u * (10.5 + flow * 5.5);
+        const phase = sm.phase[i];
+        const turbX = Math.sin(t * 0.55 + phase + u * 3.6) * (0.5 + u * 2.8);
+        const turbY = Math.sin(t * 0.42 + phase * 1.3 + u * 2.8) * (0.35 + u * 1.6);
+        const turbZ = Math.cos(t * 0.48 + phase * 0.9 + u * 3.2) * (0.5 + u * 3.0);
+
+        basePos[i * 3] = emitterX + curve * driftX + sm.spreadX[i] * spread * 0.65 + turbX;
+        basePos[i * 3 + 1] = emitterY + Math.pow(u, 0.86) * riseY + turbY;
+        basePos[i * 3 + 2] = emitterZ + curve * driftZ + sm.spreadZ[i] * spread + turbZ;
+
+        // Expansão gradual, fade-in curto e fade-out suave
+        const grow = 0.28 + Math.pow(u, 0.72) * 0.95;
+        sm.size[i] = (5.2 + grow * 17.5) * sm.sizeMul[i] * sizeScale;
+        const fadeIn = Math.min(1, u / 0.14);
+        const fadeOut = Math.pow(Math.max(0, 1 - u), 1.45);
+        sm.alpha[i] = fadeIn * fadeIn * (3 - 2 * fadeIn) * fadeOut;
+        sm.angle[i] = sm.rot0[i] + sm.age[i] * sm.rotSpd[i];
+        sm.shade[i] = sm.tone[i] * 0.55 + u * 0.45;
+      }
+
+      sm.mat.uniforms.uOpacity.value = 0.14 + flow * 0.24;
+      sm.posAttr.needsUpdate = true;
+      sm.sizeAttr.needsUpdate = true;
+      sm.alphaAttr.needsUpdate = true;
+      sm.angleAttr.needsUpdate = true;
+      sm.shadeAttr.needsUpdate = true;
+      sm.geo.boundingSphere.center.set(
+        emitterX + driftX * 0.48,
+        emitterY + riseY * 0.52,
+        emitterZ + driftZ * 0.48
+      );
+      sm.geo.boundingSphere.radius = 38.0 + flow * 24.0;
     }
   });
 
