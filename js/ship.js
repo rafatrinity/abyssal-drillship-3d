@@ -222,48 +222,70 @@ export function buildShip(scene) {
   (registry.windowMats ??= []).push(winMat);
   accom.add(prism(chamfer(34,36,5), 21, winMat, 88, DECK_Y, 0));
   accom.add(prism(chamfer(36,38,5.5), 1.2, M.steelDark, 88, DECK_Y + 21, 0));
-  // ponte de comando com vidros inclinados
-  accom.add(prism(chamfer(13,40,6), 4.6, M.white, 99.5, DECK_Y + 22.1, 0));
-  accom.add(prism(chamfer(14,41,6.5), .7, M.steelDark, 99.5, DECK_Y + 26.7, 0));
-  // vidro local translúcido: consoles do passadiço legíveis sem atravessar painéis
+  // ponte de comando oca: parapeito, núcleo interno e faixa envidraçada
+  // seguindo o perímetro chanfrado (face frontal x=106 |z|<=14; chanfros
+  // x+|z|=120; ré x=93). Interior legível através do vidro translúcido.
+  accom.add(prism(chamfer(13,40,6), 1.5, M.white, 99.5, DECK_Y + 22.1, 0)); // parapeito
+  accom.add(prism(chamfer(12.8,39.8,5.9), .16, M.steelDark, 99.5, DECK_Y + 22.1, 0)); // piso/soleira interna
+  accom.add(prism(chamfer(5,34,2), 4.6, M.steelDark, 95.5, DECK_Y + 22.1, 0)); // núcleo interno (ré)
+  accom.add(prism(chamfer(14,41,6.5), .7, M.steelDark, 99.5, DECK_Y + 26.7, 0)); // teto
   const bridgeGlass = new THREE.MeshPhysicalMaterial({ color: 0x16384d, roughness: .08, metalness: .1,
     transparent: true, opacity: .5, envMapIntensity: 1.6, side: THREE.DoubleSide });
-  for (let i=0;i<9;i++){ const gz=-16+i*4;
-    const pane=box(.3,3.1,3.6,bridgeGlass,106.95-Math.abs(gz)*.045,DECK_Y+24.9,gz);
-    pane.rotation.z=-.18; pane.rotation.y=-gz*.012; accom.add(pane); }
-  for (const s of [-1, 1]) { const wing=box(10.5,3.1,.3,bridgeGlass,100,DECK_Y+24.9,s*20.05);
-    wing.rotation.x=s*.1; accom.add(wing); }
-  // consoles DP/navegação em faixa recuada entre a face do bloco (x local 106)
-  // e os painéis (x local ~106,8): apoiados em soleira, sem cruzar o vidro.
+  const glassY = DECK_Y + 25.15; // faixa 23,6..26,7 (sobre o parapeito, sob o teto)
+  for (let i = 0; i < 8; i++) { const gz = -12.25 + i * 3.5; // painéis frontais
+    const pane = box(.18, 3.1, 3.4, bridgeGlass, 106.05, glassY, gz);
+    pane.rotation.z = -.06; accom.add(pane); }
+  for (let i = 0; i <= 8; i++) // montantes frontais apoiados no parapeito/teto
+    accom.add(box(.24, 3.1, .22, M.steelDark, 106.05, glassY, -14 + i * 3.5));
+  for (const s of [-1, 1]) { // painéis dos chanfros de vante e de ré + ré
+    const fwd = box(.18, 3.1, 8.2, bridgeGlass, 103.06, glassY, s * 17.06);
+    fwd.rotation.y = -s * Math.PI / 4; accom.add(fwd);
+    const aft = box(.18, 3.1, 8.2, bridgeGlass, 96.06, glassY, s * 17.06);
+    aft.rotation.y = s * Math.PI / 4; accom.add(aft);
+    accom.add(box(.24, 3.1, .24, M.steelDark, 106, glassY, s * 14)); // canto vante
+    accom.add(box(.24, 3.1, .24, M.steelDark, 100, glassY, s * 20)); // canto lateral
+    accom.add(box(.24, 3.1, .24, M.steelDark, 93, glassY, s * 14)); } // canto ré
+  accom.add(box(.18, 3.1, 27.6, bridgeGlass, 92.95, glassY, 0)); // painel de ré
+  // consoles DP/navegação recuados dentro do perímetro envidraçado:
+  // corpo x 103,1..104,1, telas até x~104,45 — atrás da face frontal
+  // (x=106) e dos chanfros (x+|z|=120); cadeiras em x~102, visíveis.
   const consoles = new THREE.Group();
-  consoles.add(box(1.5, .35, 31, M.steelDark, 106.25, DECK_Y + 22.45, 0)); // soleira
   const screenMat = new THREE.MeshStandardMaterial({ color: 0x0a2e3a, emissive: 0x1fb6d4,
     emissiveIntensity: .9, roughness: .3 });
   for (let i = 0; i < 6; i++) { const cz = -13.75 + i * 5.5;
-    consoles.add(box(.95, 1.15, 3.4, M.steelDark, 106.3, DECK_Y + 23.2, cz));
-    const desk = box(1.15, .14, 3.6, M.steel, 106.3, DECK_Y + 23.85, cz);
+    consoles.add(box(1.0, 1.15, 3.4, M.steelDark, 103.6, DECK_Y + 22.85, cz));
+    const desk = box(1.2, .14, 3.6, M.steel, 103.6, DECK_Y + 23.5, cz);
     desk.rotation.z = -.22; consoles.add(desk);
     for (const dz of [-1.05, 0, 1.05]) {
-      const scr = box(.1, .95, .95, screenMat, 106.38, DECK_Y + 24.45, cz + dz);
-      scr.rotation.z = -.28; consoles.add(scr); }
-    consoles.add(cyl(.32, .38, .9, M.rubber, 105.35, DECK_Y + 23.05, cz, 10)); // cadeira
-    consoles.add(box(.16, .85, .8, M.rubber, 105.02, DECK_Y + 23.75, cz)); }
-  for (const s of [-1, 1]) { // consoles das asas, dentro do vidro lateral
-    consoles.add(box(3.2, 1.15, .9, M.steelDark, 101.5, DECK_Y + 23.2, s * 19.35));
-    const scr = box(1.1, .9, .1, screenMat, 101.5, DECK_Y + 24.4, s * 19.55);
-    scr.rotation.x = s * .25; consoles.add(scr); }
+      const scr = box(.1, .95, .95, screenMat, 104.25, DECK_Y + 24.15, cz + dz);
+      scr.rotation.z = -.28; consoles.add(scr);
+      consoles.add(box(.5, .08, .12, M.steelDark, 104.0, DECK_Y + 23.72, cz + dz)); } // braço da tela
+    consoles.add(cyl(.3, .36, .85, M.steelDark, 102.2, DECK_Y + 22.7, cz, 10)); // pedestal cadeira
+    consoles.add(box(.85, .16, .85, M.rubber, 102.2, DECK_Y + 23.2, cz)); // assento
+    consoles.add(box(.16, 1.1, .8, M.rubber, 101.78, DECK_Y + 23.85, cz)); } // encosto
+  for (const s of [-1, 1]) { // consoles das asas paralelos ao chanfro, dentro dele
+    const wing = new THREE.Group();
+    wing.position.set(101.8, 0, s * 17.2); wing.rotation.y = (2 - s) * Math.PI / 4; // +z local = normal externa do chanfro
+    wing.add(box(3.2, 1.15, .9, M.steelDark, 0, DECK_Y + 22.85, 0));
+    wing.add(box(3.3, .14, 1.05, M.steel, 0, DECK_Y + 23.5, 0));
+    const scr = box(1.4, .9, .1, screenMat, 0, DECK_Y + 24.15, .52);
+    scr.rotation.x = .25; wing.add(scr);
+    wing.add(cyl(.3, .36, .85, M.steelDark, 0, DECK_Y + 22.7, -1.15, 10));
+    wing.add(box(.85, .16, .85, M.rubber, 0, DECK_Y + 23.2, -1.15));
+    wing.add(box(.8, 1.1, .16, M.rubber, 0, DECK_Y + 23.85, -1.57));
+    consoles.add(wing); }
   accom.add(consoles);
   registerPart(consoles, {
     id: 'bridge-consoles', system: 'dp', name: 'Consoles do passadiço (DP/navegação)',
     brief: 'Fileira de consoles com telas de DP, ECDIS, radar e comunicações atrás dos vidros inclinados da ponte.',
     detail: '<p>Seis estações frontais e uma em cada asa de ponte, com telas inclinadas legíveis através do vidro. Arranjo típico de ponte DP3 com visão para o helideck à vante e para as asas sobre os costados (HIPÓTESE de arranjo; equipamentos reais variam por unidade).</p>',
     material: 'Consoles de aço, telas LCD, cadeiras de operador',
-    dimensions: '6 estações frontais + 2 de asa · faixa ~31 m',
+    dimensions: '6 estações frontais + 2 de asa, recuadas atrás do envidraçado',
     standard: 'IMO MSC/Circ.645 (DP) · SOLAS V',
   });
   // mastro, yardarms, radares e antenas (grupo registrado antes do pai)
   const mast = new THREE.Group();
-  mast.add(pipeBetween([94, DECK_Y + 22, 0], [94, DECK_Y + 40, 0], .28, M.steel));
+  mast.add(pipeBetween([94, DECK_Y + 22, 0], [94, DECK_Y + 40.25, 0], .28, M.steel));
   mast.add(cyl(.9, 1.15, 1.6, M.steelDark, 94, DECK_Y + 22.6, 0, 12)); // base/pedestal
   for (const [yy, len] of [[DECK_Y + 37.6, 11], [DECK_Y + 34.8, 8.5]]) {
     mast.add(pipeBetween([94, yy, -len / 2], [94, yy, len / 2], .09, M.steel)); // yardarm
@@ -273,21 +295,31 @@ export function buildShip(scene) {
   mast.add(box(3.4, .16, 3.4, M.steelDark, 94, DECK_Y + 32.2, 0)); // plataforma
   mast.add(railing([92.4, DECK_Y + 32.28, -1.6], [92.4, DECK_Y + 32.28, 1.6], M.yellow));
   mast.add(railing([95.6, DECK_Y + 32.28, -1.6], [95.6, DECK_Y + 32.28, 1.6], M.yellow));
-  for (let i = 0; i < 9; i++) // escada de gato
-    mast.add(box(.08, .08, .62, M.steelDark, 93.55, DECK_Y + 23.4 + i * 1.05, 0));
+  for (const s of [-1, 1]) // montantes da escada de gato, do teto à plataforma
+    mast.add(pipeBetween([93.55, DECK_Y + 27.4, s * .31], [93.55, DECK_Y + 32.28, s * .31], .045, M.steelDark));
+  for (let i = 0; i < 6; i++) // degraus entre os montantes
+    mast.add(box(.08, .08, .62, M.steelDark, 93.55, DECK_Y + 28 + i * .8, 0));
+  for (const yy of [28.2, 30.2, 32.1]) // afastadores escada->mastro
+    mast.add(pipeBetween([93.55, DECK_Y + yy, 0], [94, DECK_Y + yy, 0], .04, M.steelDark));
   mast.add(cyl(.55, .7, .8, M.steelDark, 94, DECK_Y + 35.55, 0, 12)); // pedestal radar S
   mast.add(box(7, .35, 1.1, M.white, 94, DECK_Y + 36.1, 0));
-  mast.add(cyl(.45, .6, .7, M.steelDark, 94, DECK_Y + 32.85, 0, 12)); // pedestal radar X
+  mast.add(cyl(.45, .62, .75, M.steelDark, 94, DECK_Y + 32.65, 0, 12)); // pedestal radar X sobre a plataforma
+  mast.add(cyl(.34, .4, .35, M.steel, 94, DECK_Y + 33.15, 0, 12)); // mancal até a barra
   const radar = box(5.4, .3, .8, M.white, 94, DECK_Y + 33.45, 0); radar.userData.noBatch = true; mast.add(radar);
   registry.animated.push((t) => { radar.rotation.y = t * 1.4; });
   mast.add(sphere(.55, M.white, 91.8, DECK_Y + 23.1, 5.5)); // domo GPS
   mast.add(cyl(.3, .4, .9, M.steelDark, 91.8, DECK_Y + 22.55, 5.5, 10));
-  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2; // anemômetro
+  mast.add(cyl(.14, .14, .3, M.steelDark, 94, DECK_Y + 39.1, 0, 10)); // cubo do anemômetro no mastro
+  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2; // conchas com braços ao cubo
+    mast.add(pipeBetween([94, DECK_Y + 39.1, 0],
+      [94 + Math.cos(a) * .42, DECK_Y + 39.1, Math.sin(a) * .42], .035, M.steelDark));
     mast.add(sphere(.17, M.steelDark, 94 + Math.cos(a) * .42, DECK_Y + 39.1, Math.sin(a) * .42)); }
-  const horn = cyl(.16, .5, 1.3, M.white, 95.1, DECK_Y + 30.6, 0, 12); horn.rotation.z = Math.PI / 2; mast.add(horn);
-  mast.add(box(.55, .55, .55, M.steelDark, 95.2, DECK_Y + 29.4, 0)); // holofote
+  mast.add(pipeBetween([94, DECK_Y + 30.6, 0], [95, DECK_Y + 30.6, 0], .07, M.steelDark)); // suporte buzina
+  const horn = cyl(.16, .5, 1.3, M.white, 94.85, DECK_Y + 30.6, 0, 12); horn.rotation.z = Math.PI / 2; mast.add(horn);
+  mast.add(pipeBetween([94, DECK_Y + 29.4, 0], [94.85, DECK_Y + 29.4, 0], .07, M.steelDark)); // braço holofote
+  mast.add(box(.55, .55, .55, M.steelDark, 94.85, DECK_Y + 29.4, 0)); // holofote no braço
   const obstMat = new THREE.MeshStandardMaterial({ color: 0x550000, emissive: 0xff2222, emissiveIntensity: .8 });
-  mast.add(sphere(.22, obstMat, 94, DECK_Y + 40.35, 0)); // luz de obstrução apoiada no topo
+  mast.add(sphere(.22, obstMat, 94, DECK_Y + 40.35, 0)); // luz de obstrução sobre o topo (40,25)
   accom.add(mast);
   registerPart(mast, {
     id: 'bridge-mast', system: 'dp', name: 'Mastro principal, radares e antenas',
@@ -351,7 +383,7 @@ export function buildShip(scene) {
   // chevron preto na origem do OFS (setor livre à vante, +x), apontando ao centro
   for (const sgn of [-1, 1]) {
     const arm = box(2.6, .1, .62, paintBlack, 104 + 10.15, DECK_Y + 16.11, sgn * .92);
-    arm.rotation.y = sgn * Math.PI / 4; markings.add(arm); }
+    arm.rotation.y = -sgn * Math.PI / 4; markings.add(arm); } // ápice interno, abre p/ vante
   // D-value, massa máxima e identificação pintados na faixa de ré, legíveis da aproximação
   const txt = document.createElement('canvas'); txt.width = 1024; txt.height = 256;
   const tc = txt.getContext('2d'); tc.clearRect(0, 0, 1024, 256);
@@ -366,8 +398,9 @@ export function buildShip(scene) {
   markings.add(txtPlane);
   // pontos de amarração (tie-downs) em dois anéis, fora do TD/PM
   for (const rr of [8.6, 10.6]) for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + .26;
-    if (Math.cos(a) < -.72 && rr > 10) continue; // não cobrir o texto de ré
-    markings.add(cyl(.3, .3, .1, M.steelDark, 104 + Math.cos(a) * rr, DECK_Y + 16.08, Math.sin(a) * rr, 10)); }
+    const tx = 104 + Math.cos(a) * rr, tz = Math.sin(a) * rr;
+    if (Math.abs(tx - 94.95) < 1.8 && Math.abs(tz) < 5.3) continue; // fora do texto de ré
+    markings.add(cyl(.3, .3, .1, M.steelDark, tx, DECK_Y + 16.08, tz, 10)); }
   heli.add(markings);
   registerPart(markings, {
     id: 'helideck-markings', system: 'safety', name: 'Marcações CAP 437 do helideck',
@@ -387,12 +420,16 @@ export function buildShip(scene) {
   meshTex.wrapS = meshTex.wrapT = THREE.RepeatWrapping; meshTex.repeat.set(72, 3);
   const netMat = new THREE.MeshStandardMaterial({ map: meshTex, transparent: true, alphaTest: .25,
     roughness: .7, metalness: .5, side: THREE.DoubleSide });
-  const net = new THREE.Mesh(new THREE.CylinderGeometry(12.9, 14.7, .32, 8, 1, true), netMat);
+  const net = new THREE.Mesh(new THREE.CylinderGeometry(13.02, 14.85, .32, 8, 1, true), netMat);
   net.rotation.y = Math.PI/8; net.position.set(104, DECK_Y + 15.89, 0);
   net.castShadow = true; heli.add(net);
+  // outriggers: raio interno acompanha a borda real do octógono por ângulo
+  // (apótema do convés 12,01 m; da borda externa da rede 13,72 m), embutidos
+  const edgeR = (a, apothem) => apothem / Math.cos(((a + Math.PI / 8) % (Math.PI / 4)) - Math.PI / 8);
   for (let i = 0; i < 16; i++) { const a = i/16*Math.PI*2;
-    heli.add(pipeBetween([104+Math.cos(a)*12.9, DECK_Y+16.05, Math.sin(a)*12.9],
-      [104+Math.cos(a)*14.7, DECK_Y+15.73, Math.sin(a)*14.7], .06, M.steel)); }
+    const rIn = edgeR(a, 12.01) - .25, rOut = edgeR(a, 13.72) - .1;
+    heli.add(pipeBetween([104+Math.cos(a)*rIn, DECK_Y+16.05, Math.sin(a)*rIn],
+      [104+Math.cos(a)*rOut, DECK_Y+15.73, Math.sin(a)*rOut], .06, M.steel)); }
   // treliça de suporte + escada de acesso
   for (let i = 0; i < 8; i++) { const a = (i/8)*Math.PI*2 + Math.PI/8;
     heli.add(pipeBetween([104+Math.cos(a)*12.2, DECK_Y+15, Math.sin(a)*12.2],
