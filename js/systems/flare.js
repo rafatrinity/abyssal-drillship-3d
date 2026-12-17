@@ -316,22 +316,26 @@ export function buildFlare(scene) {
   g.add(label('PSV de alívio', [TEST_X - 16, Y + 13.6, 14], '#ff7a1a', .85));
 
   // ---------- painel de ignição/controle + cabos ----------
-  const panel = new THREE.Group(); panel.position.set(19, Y, 15.5);
+  // Reposicionado para (17, Y, 17.5) para liberar corredor limpo de 2,30 m a boreste (issue #50).
+  const panel = new THREE.Group(); panel.position.set(17, Y, 17.5);
   panel.add(box(3.4, 2.6, 1, M.steelDark, 0, 1.7, 0));
   panel.add(box(3, 1.7, .12, M.glass, 0, 1.95, .55));
   for (let i = 0; i < 5; i++)
     panel.add(sphere(.09, new THREE.MeshStandardMaterial({ color: i ? 0x22ff88 : 0xffaa00, emissive: i ? 0x0a6622 : 0x664400 }), -1.2 + i * .6, 1.05, .56));
-  panel.add(tubePath([[0, .5, 0], [3, .3, 2.5], [5, 2.5, 4.2], [5, 11, 4.2]], .09, M.rubber));   // cabo de comando
-  panel.add(tubePath([[.8, .5, 0], [-8, .3, 1.5], [-24, .3, 1.8], [-40, 1.2, 1.2]], .07, M.rubber)); // cabo p/ área de teste
+  // Cabo de comando contorna por dentro (z<18) a base do suporte do header
+  // (x 18,9–21,1, z 18,0–20,2, y Y–Y+0,5) e só sobe após x=21,1 — revisão PR #57.
+  panel.add(tubePath([[0, .5, 0], [2.5, .35, -.1], [4.5, .6, 0], [6, 2.5, 1.6], [7, 11, 2.2]], .09, M.rubber));   // cabo de comando
+  panel.add(tubePath([[.8, .5, 0], [-6, .3, -0.5], [-22, .3, -0.2], [-38, 1.2, -0.8]], .07, M.rubber)); // cabo p/ área de teste
   add(panel, meta('ignition-panel', 'Painel de ignição e controle do flare',
     'Comanda pilotos, ignição, válvulas do queimador e monitora chama, pressão e radiação.',
     '<p>Daqui (e da sala de controle) o operador acende/apaga pilotos, abre o gás do teste, acompanha sensores UV/IR e alarmes de radiação térmica. Cabos de comando e instrumentação correm em bandejas até a área de teste e os booms.</p>',
     'Gabinete inox 316L IP66, cabos armados offshore',
     '3,4 × 2,6 m'));
-  g.add(label('Painel de ignição', [19, Y + 5.6, 15.5], '#ff7a1a'));
+  g.add(label('Painel de ignição', [17, Y + 5.6, 17.5], '#ff7a1a'));
 
   // ---------- tanque de drenos / óleo de teste ----------
-  const drain = new THREE.Group(); drain.position.set(TEST_X - 30, Y, 8);
+  // Deslocado +0,40 m em Z (8 → 8,4) para abrir 1,40 m até o water-cone na grade BFS 0,50 m (issue #50).
+  const drain = new THREE.Group(); drain.position.set(TEST_X - 30, Y, 8.4);
   drain.add(horizontalVessel(8, 1.6, M.blue));
   drain.position.y = Y + 2.9;
   add(drain, meta('drain-tank', 'Tanque de drenos e óleo de teste',
