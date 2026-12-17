@@ -52,7 +52,8 @@ export function buildMgsDual(scene) {
   const bypass = new THREE.Group(); bypass.userData.noBatchSubtree = true;
   bypass.add(tubePath([[-6.4, Y + 6.9, -15.6], [-5.9, Y + 8.6, -16.2], [-6.8, Y + 10.2, -16.8], [-7.75, Y + 11.4, -17]], .13, M.pipeYellow, 28));
   const bypassValve = valve(.24, M.pipeYellow); bypassValve.position.set(-6.15, Y + 8.9, -16.35); bypass.add(bypassValve);
-  const bypassActuator = actuator(.3); bypassActuator.position.set(-5.55, Y + 8.55, -16.1); bypass.add(bypassActuator);
+  const bypassActuator = actuator(.3); bypassActuator.position.set(-6.15, Y + 9.18, -16.35); bypass.add(bypassActuator);
+  bypass.add(pipeBetween([-6.15, Y + 8.95, -16.35], [-6.15, Y + 9.22, -16.35], .09, M.steelDark)); // suporte/haste válvula -> atuador
   mgs.add(bypass);
   registerPart(bypass, { id: 'mgs-vent-bypass', system: 'mud', name: 'Bypass de vent do MGS (manutenção)',
     brief: 'Ramal pequeno normalmente fechado para vent/manutenção, ligado à saída de gás existente.',

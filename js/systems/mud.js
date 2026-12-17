@@ -28,12 +28,14 @@ export function buildMud(scene) {
     const feedRoll = cyl(.7, .7, 3.6, M.yellow, 0, -.4, 3.4, 12); feedRoll.rotation.z = Math.PI / 2; sh.add(feedRoll);
     // motores vibratórios laterais com massas excêntricas animadas (pivot local)
     const eccentrics = [];
-    for (const sx of [-2.45, 2.45]) {
-      const motor = cyl(.42, .42, 1.15, M.orange, sx, .55, -.4, 16); motor.rotation.z = Math.PI / 2; sh.add(motor);
+    // Conjunto recuado/encurtado: extremo do excêntrico em |x|=2,50,
+    // vizinha começa em 5,2-2,50=2,70 => folga positiva de 0,20 m.
+    for (const sx of [-2.0, 2.0]) {
+      const motor = cyl(.42, .42, .7, M.orange, sx, .55, -.4, 16); motor.rotation.z = Math.PI / 2; sh.add(motor);
       sh.add(box(.3, .9, 1.0, M.steelDark, sx * .92, .1, -.4));
-      const ecc = new THREE.Group(); ecc.position.set(sx + Math.sign(sx) * .68, .55, -.4);
-      ecc.add(cyl(.34, .34, .16, M.steelDark, 0, 0, 0, 16)).children;
-      ecc.children[0].rotation.z = Math.PI / 2;
+      const ecc = new THREE.Group(); ecc.position.set(sx + Math.sign(sx) * .42, .55, -.4);
+      const eccDisc = cyl(.34, .34, .16, M.steelDark, 0, 0, 0, 16);
+      eccDisc.rotation.z = Math.PI / 2; ecc.add(eccDisc);
       ecc.add(box(.14, .5, .3, M.pipeRed, 0, .3, 0));
       sh.add(ecc); eccentrics.push(ecc);
     }
@@ -66,7 +68,7 @@ export function buildMud(scene) {
     tank.add(box(10, 5.4, 13, M.steelDark, x, 4.2, -9));
     tank.add(box(9.2, .5, 12.2, mudSurface, x, 6.6, -9));
     // agitador: motor sobre o tanque, eixo e impelidor mergulhado (pivot no eixo)
-    const agitator = new THREE.Group(); agitator.position.set(x + 3.4, 8.4, -13);
+    const agitator = new THREE.Group(); agitator.position.set(x + 3.4, 7.02, -13); // base apoiada no topo do tanque (y=6,9); impelidor segue submerso
     agitator.add(cyl(.5, .5, 1.5, M.yellow, 0, .95, 0, 12));
     agitator.add(box(1.15, .35, 1.15, M.steelDark, 0, .05, 0));
     const impeller = new THREE.Group(); impeller.position.set(0, -3.4, 0);
@@ -110,6 +112,7 @@ export function buildMud(scene) {
     pump.add(cyl(.5, .5, 1.7, M.yellow, 5.2, 5.6, 0, 16));
     pump.add(sphere(.5, M.yellow, 5.2, 6.45, 0));
     const gauge = cyl(.34, .34, .14, M.white, 4.1, 6.9, .8, 18); gauge.rotation.x = Math.PI / 2; pump.add(gauge);
+    pump.add(pipeBetween([4.28, 6.8, .74], [5.05, 6.25, .25], .07, M.steel)); // haste manômetro -> garrafa
     // dampener de sucção na frente, alimentado por baixo
     pump.add(sphere(.95, M.steel, -5.3, 2.6, 0));
     pump.add(cyl(.42, .42, 1.4, M.steelDark, -5.3, 4.1, 0, 14));
@@ -138,7 +141,7 @@ export function buildMud(scene) {
   add(aux, meta('mud-aux', 'Desgaseificador, centrífuga e laboratório de lama',
     'Remoção de gás e sólidos finos da lama; laboratório controla densidade e reologia.',
     '<p>Se gás entrar na lama, o desgaseificador o retira antes dos tanques. A centrífuga recupera barita e descarta sólidos ultrafinos.</p>',
-    'Aço carbono / inoxidável',
+    'Aço carbono / aço inoxidável',
     'Skids de convés típicos'));
 
   // SILOS DE GRANEL E UNIDADE DE CIMENTO — acessórios e interligações.
