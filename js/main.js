@@ -89,28 +89,118 @@ scene.add(sunLight);
 const hemiLight = new THREE.HemisphereLight(0xbfe3ff, 0x1c3a4a, .85);
 scene.add(hemiLight);
 
-// estrelas (só à noite, modo realista) — Points barato, sem textura
+// estrelas (só à noite, modo realista) — 1 draw call, tamanho/brilho variáveis e atenuação no horizonte
 const stars = (() => {
-  const n = 1400, pos = new Float32Array(n * 3);
+  const n = 1600;
+  const pos = new Float32Array(n * 3);
+  const col = new Float32Array(n * 3);
+  const size = new Float32Array(n);
+  const alpha = new Float32Array(n);
   for (let i = 0; i < n; i++) {
-    const a = Math.random() * Math.PI * 2, e = Math.asin(Math.random() * .98 + .02), r = 4200;
-    pos.set([Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r], i * 3);
+    const a = Math.random() * Math.PI * 2;
+    const sinE = Math.random() * .985 + .015;
+    const e = Math.asin(sinE);
+    const r = 4200;
+    const cosE = Math.cos(e);
+    pos.set([Math.cos(a) * cosE * r, sinE * r, Math.sin(a) * cosE * r], i * 3);
+    const horizon = THREE.MathUtils.smoothstep(sinE, .02, .28);
+    const bright = Math.pow(Math.random(), 2.2);
+    size[i] = 1.1 + bright * 2.5;
+    alpha[i] = (.28 + bright * .72) * horizon;
+    const temp = Math.random();
+    if (temp < .22) col.set([.78, .86, 1], i * 3);
+    else if (temp > .82) col.set([1, .91, .78], i * 3);
+    else col.set([.92, .95, 1], i * 3);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const pts = new THREE.Points(geo, new THREE.PointsMaterial({
-    color: 0xdfeaff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: .9, fog: false,
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+  geo.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1));
+  const pts = new THREE.Points(geo, new THREE.ShaderMaterial({
+    uniforms: { uPixelRatio: { value: renderer.getPixelRatio() } },
+    vertexShader: `
+      attribute float aSize;
+      attribute float aAlpha;
+      varying vec3 vColor;
+      varying float vAlpha;
+      uniform float uPixelRatio;
+      void main() {
+        vColor = color;
+        vAlpha = aAlpha;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = aSize * uPixelRatio;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vColor;
+      varying float vAlpha;
+      void main() {
+        float d = length(gl_PointCoord - 0.5);
+        float mask = smoothstep(0.5, 0.06, d);
+        if (mask < 0.01) discard;
+        gl_FragColor = vec4(vColor, mask * vAlpha);
+      }
+    `,
+    transparent: true, depthWrite: false, vertexColors: true, fog: false,
   }));
+  pts.frustumCulled = false;
   pts.visible = false;
   scene.add(pts);
   return pts;
 })();
 
+// normal map procedural tileable (sem costura e sem asset externo):
+// harmônicas periódicas inteiras (kx, ky ∈ ℤ) garantem continuidade exata
+// do campo e de suas derivadas nas bordas 0 e 2π.
+function createWaterNormalMap(size = 256) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(size, size);
+  const data = img.data;
+  const waves = [
+    [1, 0, .55, .4], [0, 1, .50, 1.7], [1, 1, .42, 2.9], [-1, 1, .38, .8],
+    [2, 1, .28, 3.6], [1, -2, .26, 5.1], [2, 2, .20, 1.2], [-3, 1, .17, 4.4],
+    [3, 2, .14, 2.1], [-2, 3, .13, .5], [4, -1, .11, 3.1], [1, 4, .10, 5.7],
+    [5, 2, .075, 1.9], [-4, 4, .065, 4.2], [6, -3, .05, .9], [-3, -6, .048, 2.6],
+  ];
+  const tau = Math.PI * 2;
+  const slope = .28;
+  for (let y = 0; y < size; y++) {
+    const v = (y / size) * tau;
+    for (let x = 0; x < size; x++) {
+      const u = (x / size) * tau;
+      let dhdx = 0, dhdy = 0;
+      for (let w = 0; w < waves.length; w++) {
+        const wave = waves[w];
+        const dc = wave[2] * Math.cos(wave[0] * u + wave[1] * v + wave[3]);
+        dhdx += wave[0] * dc;
+        dhdy += wave[1] * dc;
+      }
+      let nx = -dhdx * slope, ny = -dhdy * slope, nz = 1;
+      const inv = 1 / Math.hypot(nx, ny, nz);
+      nx *= inv; ny *= inv; nz *= inv;
+      const i = (y * size + x) * 4;
+      data[i] = Math.round((nx * .5 + .5) * 255);
+      data[i + 1] = Math.round((ny * .5 + .5) * 255);
+      data[i + 2] = Math.round((nz * .5 + .5) * 255);
+      data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 8;
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+const waterNormalMap = createWaterNormalMap(256);
 const water = new Water(new THREE.PlaneGeometry(16000, 16000), {
   textureWidth: 512, textureHeight: 512,
-  waterNormals: new THREE.TextureLoader().load(
-    'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/textures/waternormals.jpg',
-    (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }),
+  waterNormals: waterNormalMap,
   sunDirection: sun.clone().normalize(),
   sunColor: 0xffe9c4, waterColor: 0x06344d,
   distortionScale: 7.5, fog: true, alpha: .93,
@@ -118,11 +208,21 @@ const water = new Water(new THREE.PlaneGeometry(16000, 16000), {
 water.rotation.x = -Math.PI / 2;
 scene.add(water);
 
-// mar noturno: o shader do Water segue claro mesmo com sol/agua escuros;
-// a noite entra um plano escuro simples que recebe o brilho dos floodlights
+// mar noturno: reutiliza o normal map procedural (sem gerar pixels extras)
+// com maior rugosidade e menor metalicidade/envMap para evitar manchas laranjas
+// e brancas borradas sob os floodlights.
+const nightWaterNormals = waterNormalMap.clone();
+nightWaterNormals.wrapS = nightWaterNormals.wrapT = THREE.RepeatWrapping;
+nightWaterNormals.repeat.set(480, 480); // tile ~33 m no plano de 16 km
+nightWaterNormals.anisotropy = 8;
+nightWaterNormals.colorSpace = THREE.NoColorSpace;
+nightWaterNormals.needsUpdate = true;
 const nightSea = new THREE.Mesh(
   new THREE.PlaneGeometry(16000, 16000),
-  new THREE.MeshStandardMaterial({ color: 0x04121e, roughness: .32, metalness: .55 }));
+  new THREE.MeshStandardMaterial({
+    color: 0x030c15, roughness: .58, metalness: .22, envMapIntensity: .18,
+    normalMap: nightWaterNormals, normalScale: new THREE.Vector2(.34, .34), fog: true,
+  }));
 nightSea.rotation.x = -Math.PI / 2;
 nightSea.position.y = -.15;
 nightSea.visible = false;
@@ -674,6 +774,9 @@ const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 const shipPositionTmp = new THREE.Vector3();
 const shipQuaternionTmp = new THREE.Quaternion();
+const _avatarOriginTmp = new THREE.Vector3();
+const _pickWorldSphere = new THREE.Sphere();
+const _pickCandidates = [];
 const tooltip = document.getElementById('tooltip');
 let downPos = null;
 function isAvatarActive() {
@@ -685,9 +788,41 @@ function effectivelyVisible(object) {
   for (let o = object; o; o = o.parent) if (!o.visible) return false;
   return true;
 }
+function getLocalBoundingSphere(object) {
+  if (object.isInstancedMesh || object.isBatchedMesh) {
+    if (!object.boundingSphere && typeof object.computeBoundingSphere === 'function') {
+      object.computeBoundingSphere();
+    }
+    return object.boundingSphere || null;
+  }
+  const geom = object.geometry;
+  if (!geom) return null;
+  if (!geom.boundingSphere && typeof geom.computeBoundingSphere === 'function') {
+    geom.computeBoundingSphere();
+  }
+  return geom.boundingSphere || null;
+}
+function passesPickSphere(object) {
+  const local = getLocalBoundingSphere(object);
+  if (!local || !Number.isFinite(local.radius) || local.radius < 0) return true;
+  _pickWorldSphere.copy(local).applyMatrix4(object.matrixWorld);
+  _pickWorldSphere.radius = _pickWorldSphere.radius * 1.02 + .15;
+  if (Number.isFinite(raycaster.far)) {
+    const maxDist = raycaster.far + _pickWorldSphere.radius;
+    if (raycaster.ray.origin.distanceToSquared(_pickWorldSphere.center) > maxDist * maxDist) {
+      return false;
+    }
+  }
+  return raycaster.ray.intersectsSphere(_pickWorldSphere);
+}
 function pickableHits() {
-  return raycaster.intersectObjects(
-    registry.pickables.filter(effectivelyVisible), false);
+  _pickCandidates.length = 0;
+  const pickables = registry.pickables;
+  for (let i = 0; i < pickables.length; i++) {
+    const obj = pickables[i];
+    if (effectivelyVisible(obj) && passesPickSphere(obj)) _pickCandidates.push(obj);
+  }
+  return raycaster.intersectObjects(_pickCandidates, false);
 }
 function pick(ev) {
   if (isAvatarActive()) return null;
@@ -705,7 +840,7 @@ function avatarWorldPoint() {
   if (!isAvatarActive()) return camera.position;
   const s = avatarController.getState();
   ship.updateWorldMatrix(true, false);
-  return ship.localToWorld(new THREE.Vector3(s.x, s.y + 1.3, s.z));
+  return ship.localToWorld(_avatarOriginTmp.set(s.x, s.y + 1.3, s.z));
 }
 function pickWithRay(maxDist) {
   const origin = avatarWorldPoint();
@@ -1080,6 +1215,7 @@ addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  stars.material.uniforms.uPixelRatio.value = renderer.getPixelRatio();
 });
 
 // ---------- loop ----------
@@ -1090,6 +1226,10 @@ function animate() {
   const t = clock.elapsedTime;
 
   water.material.uniforms.time.value += dt * .55;
+  if (nightSea.visible) {
+    nightWaterNormals.offset.x = (nightWaterNormals.offset.x + dt * .0005) % 1;
+    nightWaterNormals.offset.y = (nightWaterNormals.offset.y + dt * .00035) % 1;
+  }
   // balanço suave do navio (heave/roll/pitch de DP em mar calmo)
   const sway = app.mode === 'real' ? 1 : .25;
   ship.position.y = Math.sin(t * .5) * .9 * sway;
@@ -1163,7 +1303,7 @@ function animate() {
       _fog.color.setHex(under ? 0x06283d : (app.night ? NIGHT.fog : DAY.fog));
       _fog.near = under ? 60 : 700; _fog.far = under ? 520 : 2600;
       scene.fog = _fog;
-      scene.background = under ? _bg.setHex(0x06283d) : (app.night ? _bg.setHex(0x040912) : null);
+      scene.background = under ? _bg.setHex(0x06283d) : (app.night ? _bg.setHex(NIGHT.fog) : null);
     }
   }
   if (app.mode === 'real') {
@@ -1177,6 +1317,5 @@ function animate() {
 }
 
 applyMode();
-if (innerWidth > 900) selectPart('flare-tip-boreste');
 animate();
 setTimeout(() => document.getElementById('loading').classList.add('done'), 500);
