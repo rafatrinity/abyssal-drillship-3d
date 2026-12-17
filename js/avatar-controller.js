@@ -13,6 +13,7 @@ const PITCH_LIMIT = 1.35;
 const CAMERA_DISTANCE = 4.2;
 const CAMERA_SHOULDER = 0.55;
 const CAMERA_MIN_DISTANCE = 1.1;
+const OCCLUSION_STEP = 0.08;
 // "Visão Geral" sai para órbita ampla/elevada, não rente ao convés (#31).
 const EXIT_MIN_DISTANCE = 48;
 const EXIT_MAX_DISTANCE = 340;
@@ -98,16 +99,19 @@ export function createAvatarController(deps) {
         Math.cos(state.yaw) * CAMERA_SHOULDER;
       let scale = 1;
       if (typeof nav.isWalkable === 'function') {
-        for (let dist = CAMERA_DISTANCE; dist >= CAMERA_MIN_DISTANCE; dist -= 0.1) {
-          scale = dist / CAMERA_DISTANCE;
-          let clear = true;
-          for (const t of [0.3, 0.55, 0.8, 1]) {
-            if (!nav.isWalkable(state.x + offsetX * scale * t,
-              state.z + offsetZ * scale * t, 0.1)) { clear = false; break; }
+        const rayLen = Math.hypot(offsetX, offsetZ);
+        const dirX = rayLen > 1e-6 ? offsetX / rayLen : 0;
+        const dirZ = rayLen > 1e-6 ? offsetZ / rayLen : 0;
+        const steps = Math.max(1, Math.ceil(rayLen / OCCLUSION_STEP));
+        let clearDist = rayLen;
+        for (let i = 1; i <= steps; i++) {
+          const d = Math.min(rayLen, i * OCCLUSION_STEP);
+          if (!nav.isWalkable(state.x + dirX * d, state.z + dirZ * d, 0.1, state.y)) {
+            clearDist = Math.max(CAMERA_MIN_DISTANCE, d - OCCLUSION_STEP);
+            break;
           }
-          if (clear) break;
-          if (dist - 0.1 < CAMERA_MIN_DISTANCE) scale = CAMERA_MIN_DISTANCE / CAMERA_DISTANCE;
         }
+        scale = rayLen > 1e-6 ? clamp(clearDist / rayLen, CAMERA_MIN_DISTANCE / rayLen, 1) : 1;
       }
       localPosition = {
         x: state.x + offsetX * scale,
@@ -153,6 +157,7 @@ export function createAvatarController(deps) {
       cameraPosition: copyVector(camera.position),
       target: copyVector(controls.target),
       up: copyVector(camera.up),
+      near: Number.isFinite(camera.near) && camera.near > 0 ? camera.near : 0.5,
       controlsEnabled: controls.enabled,
     };
     if (typeof controls.update === 'function') {
@@ -203,7 +208,9 @@ export function createAvatarController(deps) {
     }
 
     controls.enabled = orbitSnapshot?.controlsEnabled ?? true;
-    camera.near = 0.5;
+    camera.near = Number.isFinite(orbitSnapshot?.near) && orbitSnapshot.near > 0
+      ? orbitSnapshot.near
+      : 0.5;
     camera.updateProjectionMatrix();
     setAvatarPose?.({ speed: 0, phase, firstPerson: false });
     ui.setView('third');

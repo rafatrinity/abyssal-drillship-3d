@@ -275,5 +275,208 @@ const key = (type, k) => keyListeners[type]({ key: k, target: { tagName: 'BODY' 
     'arrasto de mouse na metade esquerda olha, sem virar joystick');
   ui.destroy();
 }
+// 7) Conectividade BFS, bordas, moonpool e sobreposições documentadas (issue #38)
+{
+  const HULL_SECTIONS = [
+    [-114, 17.5], [-108, 20.4], [-92, 21], [-50, 21], [0, 21],
+    [50, 21], [82, 20.6], [98, 18.5], [108, 13.5], [114, 4.5],
+  ];
+  const halfBeamAt = (x) => {
+    if (x < HULL_SECTIONS[0][0] || x > HULL_SECTIONS[HULL_SECTIONS.length - 1][0]) return -Infinity;
+    for (let i = 0; i < HULL_SECTIONS.length - 1; i++) {
+      const [x0, z0] = HULL_SECTIONS[i];
+      const [x1, z1] = HULL_SECTIONS[i + 1];
+      if (x <= x1) return z0 + (z1 - z0) * ((x - x0) / (x1 - x0));
+    }
+    return HULL_SECTIONS[HULL_SECTIONS.length - 1][1];
+  };
+  const pairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+  const obsOverlap = (a, b) => {
+    const ac = 'r' in a;
+    const bc = 'r' in b;
+    if (ac && bc) return Math.hypot(a.x - b.x, a.z - b.z) < a.r + b.r;
+    if (!ac && !bc) return a.minX < b.maxX && a.maxX > b.minX && a.minZ < b.maxZ && a.maxZ > b.minZ;
+    const c = ac ? a : b;
+    const box = ac ? b : a;
+    const nx = Math.max(box.minX, Math.min(c.x, box.maxX));
+    const nz = Math.max(box.minZ, Math.min(c.z, box.maxZ));
+    return (c.x - nx) ** 2 + (c.z - nz) ** 2 < c.r ** 2;
+  };
+
+  // Spawns fora de obstáculos e em piso válido
+  for (const sp of nav.NAV_SPAWNS) {
+    ok(nav.isWalkable(sp.x, sp.z, 0.35), `spawn ${sp.id} caminhável em (${sp.x}, ${sp.z})`);
+  }
+
+  // Moonpool bloqueado no centro e nas bordas
+  for (const [label, x, z] of [
+    ['centro', 8, 0],
+    ['borda oeste', -5.2, 0],
+    ['borda leste', 21.2, 0],
+    ['borda bombordo', 8, -6.5],
+    ['borda boreste', 8, 6.5],
+  ]) {
+    ok(!nav.isWalkable(x, z, 0), `moonpool bloqueado (${label}: ${x}, ${z})`);
+  }
+
+  // 0 violações de borda do casco (AVATAR_GUARD = 0,9 m) + BFS em grade 0,5 m e 0,25 m
+  const radius = 0.35;
+  let borderViolations = 0;
+  const runBfs = (step) => {
+    const xs = [];
+    const zs = [];
+    for (let x = -114; x <= 114; x += step) xs.push(Number(x.toFixed(4)));
+    for (let z = -21; z <= 21; z += step) zs.push(Number(z.toFixed(4)));
+    const nx = xs.length;
+    const nz = zs.length;
+    const walk = new Uint8Array(nx * nz);
+    const vis = new Uint8Array(nx * nz);
+    let total = 0;
+    for (let ix = 0; ix < nx; ix++) {
+      for (let iz = 0; iz < nz; iz++) {
+        if (nav.isWalkable(xs[ix], zs[iz], radius)) {
+          walk[ix * nz + iz] = 1;
+          total++;
+          const safe = Math.min(halfBeamAt(xs[ix] - radius), halfBeamAt(xs[ix] + radius)) - 0.9;
+          if (Math.abs(zs[iz]) + radius > safe + 1e-9) borderViolations++;
+        }
+      }
+    }
+    const sx = xs.findIndex((v) => Math.abs(v - (-15)) <= step / 2);
+    const sz = zs.findIndex((v) => Math.abs(v - 10) <= step / 2);
+    const reached = new Set();
+    const q = [[sx, sz]];
+    vis[sx * nz + sz] = 1;
+    let head = 0;
+    while (head < q.length) {
+      const [cx, cz] = q[head++];
+      reached.add(`${xs[cx]},${zs[cz]}`);
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const tx = cx + dx;
+        const tz = cz + dz;
+        if (tx < 0 || tx >= nx || tz < 0 || tz >= nz) continue;
+        const tid = tx * nz + tz;
+        if (walk[tid] && !vis[tid]) {
+          vis[tid] = 1;
+          q.push([tx, tz]);
+        }
+      }
+    }
+    let comps = 1;
+    for (let ix = 0; ix < nx; ix++) {
+      for (let iz = 0; iz < nz; iz++) {
+        const id = ix * nz + iz;
+        if (!walk[id] || vis[id]) continue;
+        comps++;
+        const cq = [[ix, iz]];
+        vis[id] = 1;
+        let ch = 0;
+        while (ch < cq.length) {
+          const [cx, cz] = cq[ch++];
+          for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const tx = cx + dx;
+            const tz = cz + dz;
+            if (tx < 0 || tx >= nx || tz < 0 || tz >= nz) continue;
+            const tid = tx * nz + tz;
+            if (walk[tid] && !vis[tid]) {
+              vis[tid] = 1;
+              cq.push([tx, tz]);
+            }
+          }
+        }
+      }
+    }
+    const cellArea = step * step;
+    const hasPoint = (px, pz) => reached.has(`${px},${pz}`);
+    return { totalArea: total * cellArea, spawnArea: q.length * cellArea, comps, hasPoint };
+  };
+
+  const bfs05 = runBfs(0.5);
+  ok(borderViolations === 0, '0 violações de borda do casco (AVATAR_GUARD = 0,9 m)');
+  ok(bfs05.spawnArea >= 1000, `BFS 0,5 m: spawn alcança ${bfs05.spawnArea.toFixed(1)} m² (>= 1000)`);
+  ok(bfs05.hasPoint(-15, 10) && bfs05.hasPoint(-43, 0.5) && bfs05.hasPoint(-15, -10),
+    'BFS 0,5 m: spawn conecta pontos-alvo centrais e de bombordo');
+
+  // Em grade 0,25 m a passagem real de 0,80 m entre fgr-skid e water-cone conecta popa ao spawn.
+  const bfs025 = runBfs(0.25);
+  ok(bfs025.spawnArea >= 2000 && bfs025.hasPoint(-100, 0) && bfs025.hasPoint(-70, 5),
+    `BFS 0,25 m: spawn conecta popa via fresta real de 0,80 m (${bfs025.spawnArea.toFixed(1)} m², ${((100 * bfs025.spawnArea) / bfs025.totalArea).toFixed(1)}%)`);
+  // Limite físico documentado: vante (+30, 0) continua isolado por painel do flare / peneiras+secador.
+  ok(nav.isWalkable(30, 0, 0.35) && !bfs025.hasPoint(30, 0),
+    'BFS 0,25 m: vante (30, 0) é caminhável mas fisicamente isolado (limite de layout 3D)');
+  // Corredor real de 2,30 m a bombordo entre subestrutura da torre e pedestal do flare boom.
+  ok(nav.isWalkable(21, -15.45, 0.35),
+    'passagem lateral real a bombordo (2,30 m) entre torre e pedestal do flare boom está livre');
+
+  // Sobreposições: zero par não documentado e zero entrada obsoleta
+  const documented = new Set(nav.NAV_DOCUMENTED_OVERLAPS.map((e) => pairKey(e.a, e.b)));
+  const found = new Set();
+  const undocumented = [];
+  for (let i = 0; i < nav.NAV_OBSTACLES.length; i++) {
+    for (let j = i + 1; j < nav.NAV_OBSTACLES.length; j++) {
+      const a = nav.NAV_OBSTACLES[i];
+      const b = nav.NAV_OBSTACLES[j];
+      if (obsOverlap(a, b)) {
+        const k = pairKey(a.id, b.id);
+        found.add(k);
+        if (!documented.has(k)) undocumented.push(k);
+      }
+    }
+  }
+  const stale = [...documented].filter((k) => !found.has(k));
+  ok(undocumented.length === 0, `0 sobreposições não documentadas (${found.size} reais documentadas)`);
+  ok(stale.length === 0, '0 entradas obsoletas em NAV_DOCUMENTED_OVERLAPS');
+}
+// 8) Câmera: snapshot/restore de camera.near e anti-oclusão densa (issue #38)
+{
+  const { controller, camera } = makeController();
+  camera.near = 0.27;
+  controller.enter();
+  ok(near(camera.near, 0.12, 0.001), 'entrar no avatar reduz camera.near para 0,12');
+  controller.exit();
+  ok(near(camera.near, 0.27, 0.001), `sair restaura camera.near original (${camera.near})`);
+  controller.dispose();
+
+  const { controller: cFallback, camera: camFallback } = makeController();
+  camFallback.near = Number.NaN;
+  cFallback.enter();
+  cFallback.exit();
+  ok(camFallback.near === 0.5, 'camera.near inválido faz fallback seguro para 0,5');
+  cFallback.dispose();
+
+  // Obstáculo fino (0,3 m) entre avatar e câmera (ex.: flare-test-rail-cross em x=-52,15..-51,85)
+  const { controller: cThin, camera: camThin } = makeController();
+  cThin.enter({ x: -50.2, y: 20, z: 12.5, yaw: 0, zoneId: 'aft-deck' });
+  ok(camThin.position.x > -51.85,
+    `anti-oclusão densa bloqueia câmera antes do trilho fino x=-51,85 (x=${camThin.position.x.toFixed(2)})`);
+  cThin.dispose();
+}
+// 9) Mecanismo de conectores verticais (NAV_CONNECTORS vazio sem rota fantasma)
+{
+  ok(Array.isArray(nav.NAV_CONNECTORS) && nav.NAV_CONNECTORS.length === 0,
+    'NAV_CONNECTORS permanece vazio (sem rampa fantasma)');
+  const fixture = [{
+    id: 'test-ramp-drill-floor',
+    kind: 'ramp',
+    name: 'Rampa de teste',
+    from: { x: -10, y: 20, z: 0, zoneId: 'aft-deck' },
+    to: { x: 0, y: 29, z: 0, zoneId: 'drill-floor' },
+    halfWidth: 1.5,
+  }];
+  const opts = { connectors: fixture };
+  ok(nav.isWalkable(-5, 0, 0.35, { y: 24.5, ...opts }),
+    'conector vertical libera passagem com y interpolado');
+  ok(!nav.isWalkable(-5, 0, 0.35, { y: 20, ...opts }),
+    'conector vertical respeita diferença de altura (maxDeltaY)');
+  ok(!nav.isWalkable(-5, 1.4, 0.35, { y: 24.5, ...opts }),
+    'conector vertical respeita meia-largura com raio do avatar');
+  const zMid = nav.getZone({ x: -5, y: 24.5, z: 0 }, opts);
+  ok(zMid?.connectorId === 'test-ramp-drill-floor' && near(zMid.y, 24.5, 0.01),
+    'getZone retorna conector vertical e y interpolado');
+  const start = nav.createNavState(-10, 0, 0, 20, opts);
+  const moved = nav.resolveMove(start, 5, 0, 0.35, opts);
+  ok(near(moved.x, -5, 0.01) && near(moved.y, 24.5, 0.25),
+    `resolveMove interpola y ao subir rampa (y=${moved.y.toFixed(2)})`);
+}
 Object.defineProperty(performance, 'now', { value: realNow, configurable: true, writable: true });
-console.log(`\nPASS — ${asserts} asserts (issues #31+#33)`);
+console.log(`\nPASS — ${asserts} asserts (issues #31+#33+#38)`);
