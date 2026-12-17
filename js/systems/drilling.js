@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, lattice, label, person } from '../builders.js?v=5.10.1';
-import { registerPart, registry } from '../catalog.js?v=5.10.1';
-import { DECK_Y } from '../ship.js?v=5.10.1';
+import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, lattice, label, person } from '../builders.js?v=5.11.0';
+import { registerPart, registry } from '../catalog.js?v=5.11.0';
+import { DECK_Y } from '../ship.js?v=5.11.0';
 
 // =====================================================================
 // SISTEMA DE PERFURAÇÃO — drill floor, riser, tensionadores, BOP/LMRP,
@@ -145,8 +145,8 @@ export function buildDrilling(scene) {
   glassFront.castShadow = glassSide.castShadow = false;
   cabin.add(glassFront, glassSide);
   cabin.add(box(3.6, .25, 3.4, M.steelDark, 0, 3.02, 0));                        // teto
-  cabin.add(box(1.4, .38, .6, M.steelDark, -1.1, .31, 0));                       // pedestal do console (piso y=.12 até base y=.50)
-  cabin.add(box(1.6, .9, .7, M.steelDark, -1.1, .95, 0));                        // console
+  cabin.add(box(1.4, .38, .6, M.steelDark, -.92, .31, 0));                       // pedestal do console (piso y=.12 até base y=.50)
+  cabin.add(box(1.6, .9, .7, M.steelDark, -.92, .95, 0));                        // console
   cabin.add(box(.7, 1.1, .7, M.blue, -.2, .55, .8));                             // cadeira do sondador
   cabin.add(box(.9, 2.1, .08, M.steel, .8, 1.05, 1.66));                         // porta
   cabin.add(box(.9, .45, .1, M.white, .8, 2.325, 1.64));                         // bandeira sobre a porta (y 2,10–2,55)

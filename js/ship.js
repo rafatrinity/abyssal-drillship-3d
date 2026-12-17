@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.10.1';
-import { registerPart, registry } from './catalog.js?v=5.10.1';
-import { buildCrewMember } from './crew.js?v=5.10.1';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.11.0';
+import { registerPart, registry } from './catalog.js?v=5.11.0';
+import { buildCrewMember } from './crew.js?v=5.11.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 10000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -321,9 +321,7 @@ export function buildShip(scene) {
     drillLines.forEach((l) => { l.scale.y = l.userData.len * (topY - (y + 9.5)) / (topY - (baseY + 44)); l.position.y = (topY + y + 9.5) / 2; });
   });
   derrick.add(pipeBetween([dx, topY, 0], [dx, baseY + 2, 0], .32, M.steelDark)); // coluna de perfuração
-  // cabine do sondador + drawworks
-  derrick.add(box(7, 4, 6, M.white, dx + 13.5, baseY + 2, 9));
-  derrick.add(box(7.2, 1.8, 6.2, M.glass, dx + 13.5, baseY + 3.2, 9));
+  // drawworks (cabine do sondador detalhada em drilling.js — integração v5.11.0)
   derrick.add(box(10, 5, 7, M.blue, dx - 15, baseY + 2.5, -6));
   add(derrick, {
     id: 'derrick', system: 'drilling', name: 'Torre de perfuração (derrick)',
@@ -434,22 +432,8 @@ export function buildShip(scene) {
   });
   ship.add(label('Propulsores DP3', [-88, -24, 13], '#ff2fd6'));
 
-  // ---------- ancoragem auxiliar (proa/popa) ----------
-  const mooring = new THREE.Group();
-  for (const [x, s] of [[104, -1], [104, 1], [-106, -1], [-106, 1]]) {
-    mooring.add(cyl(1.7, 1.7, 2.6, M.steelDark, x, DECK_Y + 1.3, s * 14, 18));
-    mooring.add(box(4.6, 2.2, 3.4, M.blue, x - Math.sign(x) * 5, DECK_Y + 1.1, s * 14));
-    const anchor = box(.7, 3.6, 2.6, M.rubber, x + Math.sign(x) * 4, DECK_Y - 5, s * 19.5);
-    mooring.add(anchor);
-  }
-  add(mooring, {
-    id: 'mooring', system: 'mooring', name: 'Ancoragem e amarração auxiliar',
-    brief: 'Guinchos, cabeços e âncoras de emergência/porto. Em operação ultraprofunda quem segura o navio é o DP, não a âncora.',
-    detail: '<p>Navios sonda modernos quase não ancoram em lâmina d’água profunda: usam DP3. O sistema de ancoragem serve para porto, emergência e águas rasas, além de amarração a cais e a embarcações de apoio.</p>',
-    material: 'Aço fundido, amarras de aço grau R3/R4',
-    dimensions: 'Âncoras ~12–15 t · guinchos de amarração',
-    standard: 'ABS / DNV Mooring · OCIMF MEG',
-  });
+  // ancoragem/amarração detalhada em mooring-instruments.js (integração v5.11.0;
+  // bloco simplificado removido — registry.mooringGroup segue nas catenárias)
 
   // guarda-corpos do convés principal
   const rails = new THREE.Group();
