@@ -15,17 +15,19 @@ import { DECK_Y } from '../ship.js?v=5.11.2';
 
 const Y = DECK_Y;                 // convés principal
 const TEST_X = -14;               // área de teste a ré da torre, boreste
-const state = { flames: [], pilots: [], curtains: [], lights: [], smoke: null, panelLamps: [] };
+const state = { flames: [], pilots: [], curtains: [], lights: [], smoke: null, panelLamps: [], tipLamps: [] };
 
 // Falha/reacendimento de piloto DETERMINÍSTICO (sem Math.random): ciclo de
-// 36 s por piloto, defasado de 6 s entre os 6 pilotos — um apaga por vez,
-// o sensor UV/IR acusa, a ignição reacende com rampa tremulante.
+// 90 s por piloto, defasado de 15 s entre os 6 pilotos — um apaga por vez,
+// o sensor UV/IR acusa, a ignição reacende com rampa tremulante. A janela
+// de falha/reacendimento (3,4 s) é curta frente ao ciclo: o painel passa a
+// maior parte do tempo em verde, como numa instalação saudável.
 // Retorna intensidade 0..1 (0 = apagado, 0<k<1 = reacendendo).
 function pilotIntensity(t, idx) {
-  const phase = ((t + idx * 6) % 36 + 36) % 36;
-  if (phase >= 30 && phase < 32.2) return 0;                       // falha
-  if (phase >= 32.2 && phase < 33.4) {                             // reacendimento
-    const k = (phase - 32.2) / 1.2;
+  const phase = ((t + idx * 15) % 90 + 90) % 90;
+  if (phase >= 84 && phase < 86.2) return 0;                       // falha
+  if (phase >= 86.2 && phase < 87.4) {                             // reacendimento
+    const k = (phase - 86.2) / 1.2;
     return k * (0.75 + 0.25 * Math.sin(t * 47 + idx * 9.1));
   }
   return 1;
@@ -132,8 +134,8 @@ export function buildFlare(scene) {
   // raio interno 1,85 m, visível no raio-X.
   const koDeflector = new THREE.Group();
   koDeflector.add(box(.14, 2.3, 2.3, M.steel, .95, 8.19, 0));                      // placa defletora frente à entrada
-  koDeflector.add(box(.7, .14, .14, M.steelDark, 1.35, 9.15, .8));                 // suportes à parede
-  koDeflector.add(box(.7, .14, .14, M.steelDark, 1.35, 7.23, -.8));
+  koDeflector.add(box(.6, .14, .14, M.steelDark, 1.3, 9.15, .8));                  // suportes à parede (canto r=1,82 < 1,85)
+  koDeflector.add(box(.6, .14, .14, M.steelDark, 1.3, 7.23, -.8));
   const koInletNozzle = cyl(.34, .34, 1.1, M.pipe, 1.55, 8.19, 0, 14);
   koInletNozzle.rotation.z = Math.PI / 2; koDeflector.add(koInletNozzle);          // bocal interno da entrada
   ko.add(koDeflector);
@@ -453,8 +455,12 @@ export function buildFlare(scene) {
     tipPanel.add(box(1.5, 2.1, .8, M.yellow, -1.8, -.4, 0));                       // caixa de ignição no tip
     tipPanel.add(box(1.3, 1.7, .08, M.steelDark, -1.8, -.3, .44));                 // porta
     tipPanel.add(sphere(.09, new THREE.MeshStandardMaterial({ color: 0xff2222, emissive: 0xaa0000 }), -1.8, .28, .5)); // E-stop
-    for (let i = 0; i < 3; i++)
-      tipPanel.add(sphere(.07, new THREE.MeshStandardMaterial({ color: 0x22ff88, emissive: 0x0a6622 }), -2.15 + i * .35, -.35, .5));
+    for (let i = 0; i < 3; i++) {                                                  // lâmpada por piloto deste bordo (animada)
+      const tipLampMat = new THREE.MeshStandardMaterial({ color: 0x22ff88, emissive: 0x0a6622 });
+      const tipLamp = sphere(.07, tipLampMat, -2.15 + i * .35, -.35, .5);
+      tipLamp.userData.noBatch = true; tipPanel.add(tipLamp);
+      state.tipLamps.push({ mat: tipLampMat, pilotIdx: state.pilots.length - 3 + i });
+    }
     tipPanel.add(tubePath([[-1.8, -1.45, 0], [-2.4, -2.8, -s * 1.1]], .06, M.rubber)); // cabo descendo o boom
     burner.add(tipPanel);
     registerPart(tipPanel, meta(`flare-tip-ignition-box-${sideName}`, `Caixa de ignição do tip — ${sideName}`,
@@ -581,7 +587,7 @@ export function buildFlare(scene) {
   panel.add(box(.05, .62, .03, M.yellow, 1.05, 2.12, .62));
   panel.add(box(1.7, .3, .03, M.white, 0, 2.72, .62));                             // placa de identificação
   for (let i = 0; i < 5; i++) {                                                    // lâmpadas de status (animadas)
-    const lampMat = new THREE.MeshStandardMaterial({ color: i ? 0x22ff88 : 0xffaa00, emissive: i ? 0x0a6622 : 0x664400 });
+    const lampMat = new THREE.MeshStandardMaterial({ color: 0x22ff88, emissive: 0x0a6622 });
     const lamp = sphere(.09, lampMat, -1.2 + i * .6, 1.05, .6);
     lamp.userData.noBatch = true; panel.add(lamp); state.panelLamps.push(lampMat);
   }
@@ -945,7 +951,7 @@ export function buildFlare(scene) {
     // lâmpada do painel acompanham (verde=aceso, âmbar=reacendendo, vermelho=apagado)
     let anyPilotOut = false, anyPilotRelight = false;
     for (const p of state.pilots) {
-      const k = pilotIntensity(t, p.idx);
+      const k = pilotIntensity(t, p.idx); p.k = k;
       if (k === 0) anyPilotOut = true; else if (k < 1) anyPilotRelight = true;
       const flick = .9 + Math.sin(t * 13 + p.idx * 2.1) * .18;
       p.mesh.visible = k > 0;
@@ -954,9 +960,14 @@ export function buildFlare(scene) {
       p.sensorMat.color.setHex(c); p.sensorMat.emissive.setHex(k === 0 ? 0xaa0000 : k < 1 ? 0x664400 : 0x0a6622);
     }
     state.panelLamps.forEach((m, i) => {
-      if (i === 0) { const c = anyPilotOut ? 0xff2222 : anyPilotRelight ? 0xffaa00 : 0xffaa00;
-        m.color.setHex(c); m.emissive.setHex(anyPilotOut ? 0xaa0000 : 0x664400); }
+      if (i === 0) { const c = anyPilotOut ? 0xff2222 : anyPilotRelight ? 0xffaa00 : 0x22ff88;
+        m.color.setHex(c); m.emissive.setHex(anyPilotOut ? 0xaa0000 : anyPilotRelight ? 0x664400 : 0x0a6622); }
     });
+    for (const { mat, pilotIdx } of state.tipLamps) {                              // lâmpada individual de cada piloto no tip
+      const k = state.pilots[pilotIdx]?.k ?? 1;
+      mat.color.setHex(k === 0 ? 0xff2222 : k < 1 ? 0xffaa00 : 0x22ff88);
+      mat.emissive.setHex(k === 0 ? 0xaa0000 : k < 1 ? 0x664400 : 0x0a6622);
+    }
     state.curtains.forEach((c) => { c.visible = on; c.material.opacity = .1 + f * .1; });
 
     const showInstruments=app.mode==='xray' && app.activeSystems?.has('flare');
