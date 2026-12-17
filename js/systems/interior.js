@@ -7,7 +7,11 @@ import { registerPart } from '../catalog.js?v=5.8.1';
 export function buildInterior(scene) {
   const g = new THREE.Group(); scene.add(g);
   const add = (o, m) => { g.add(o); if (m) registerPart(o, m); return o; };
-  const bulkMat = new THREE.MeshStandardMaterial({ color: 0x7d8f9c, roughness: .8, metalness: .3, emissive: 0x22303c, emissiveIntensity: .55, side: THREE.DoubleSide });
+  const bulkMat = new THREE.MeshStandardMaterial({ color: 0x8ea0ad, roughness: .8, metalness: .3, emissive: 0x2d4252, emissiveIntensity: .7, side: THREE.DoubleSide });
+  // materiais locais c/ emissivo suave p/ legibilidade no corte/raio-X (interior fica oculto no realista)
+  const deckIntMat = new THREE.MeshStandardMaterial({ color: 0x5c6e7c, roughness: .75, metalness: .35, emissive: 0x1e2d3a, emissiveIntensity: .55 });
+  const engMat = new THREE.MeshStandardMaterial({ color: 0x3b76a8, roughness: .5, metalness: .35, emissive: 0x10283d, emissiveIntensity: .45 });
+  const stripMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xe8f4ff, emissiveIntensity: 1.3, roughness: .3 });
 
   // anteparas transversais estanques (com reforços verticais)
   const bulkheads = new THREE.Group();
@@ -26,7 +30,7 @@ export function buildInterior(scene) {
   // conveses internos (tween decks) com vigas
   const decks = new THREE.Group();
   for (const y of [2, 10]) for (const [cx, len] of [[-70, 76], [62, 76]]) {
-    decks.add(box(len, .45, 37, M.steelDark, cx, y, 0));
+    decks.add(box(len, .45, 37, deckIntMat, cx, y, 0));
     for (let x = cx - len / 2 + 4; x < cx + len / 2; x += 8)
       decks.add(box(.6, 1.1, 37, bulkMat, x, y - .8, 0));
   }
@@ -39,7 +43,7 @@ export function buildInterior(scene) {
   // fundo duplo + quilha
   const bottom = new THREE.Group();
   bottom.add(box(196, .5, 36, bulkMat, 0, -9.5, 0));
-  bottom.add(box(200, 1.6, 1.2, M.steelDark, 0, -11.2, 0));
+  bottom.add(box(200, 1.6, 1.2, deckIntMat, 0, -11.2, 0));
   for (let x = -96; x <= 96; x += 12) bottom.add(box(.8, 2.2, 36, bulkMat, x, -10.6, 0));
   add(bottom, { id: 'double-bottom', system: 'power', name: 'Fundo duplo e quilha',
     brief: 'Estrutura de fundo com tanques de lastro/combustível e proteção contra encalhe.',
@@ -50,8 +54,8 @@ export function buildInterior(scene) {
   const engine = new THREE.Group();
   for (let i = 0; i < 3; i++) {
     const x = -84 + i * 14;
-    engine.add(box(9, 4.6, 4.2, M.blue, x, -4.5, -8));
-    engine.add(box(9, 4.6, 4.2, M.blue, x, -4.5, 8));
+    engine.add(box(9, 4.6, 4.2, engMat, x, -4.5, -8));
+    engine.add(box(9, 4.6, 4.2, engMat, x, -4.5, 8));
     engine.add(cyl(.8, .8, 16, M.steelDark, x, 5, -8, 10));
     engine.add(cyl(.8, .8, 16, M.steelDark, x, 5, 8, 10));
   }
@@ -66,7 +70,7 @@ export function buildInterior(scene) {
   // tanques de combustível e lama internos com tubulação
   const tanksIn = new THREE.Group();
   for (const [x, z, c] of [[-34, -11, 0x8a6d1f], [-34, 11, 0x8a6d1f], [40, -11, 0x5e35b1], [40, 11, 0x5e35b1], [64, 0, 0x37474f]]) {
-    const mat = new THREE.MeshStandardMaterial({ color: c, roughness: .65, metalness: .3 });
+    const mat = new THREE.MeshStandardMaterial({ color: c, roughness: .65, metalness: .3, emissive: c, emissiveIntensity: .22 });
     tanksIn.add(box(18, 9, 13, mat, x, -4.5, z));
     tanksIn.add(pipeBetween([x, .5, z], [x, 12, z], .32, M.pipe));
   }
@@ -75,5 +79,10 @@ export function buildInterior(scene) {
     detail: '<p>Capacidade total de lama e consumíveis sustenta semanas de operação sem reabastecimento; o PSV repõe diesel, barita, cimento e químicos.</p>',
     material: 'Aço com revestimento interno', dimensions: 'Blocos ~18 × 13 × 9 m (hipótese)',
     standard: 'MARPOL · DNV (referência)' });
+  // luminárias lineares baratas nos tetos internos (sem PointLights)
+  const strips = new THREE.Group();
+  for (const y of [1.65, 9.65]) for (const x of [-82, -56, 38, 66]) for (const z of [-7, 7])
+    strips.add(box(6.5, .18, .55, stripMat, x, y, z));
+  g.add(strips);
   return g;
 }

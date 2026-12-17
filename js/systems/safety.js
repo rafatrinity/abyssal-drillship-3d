@@ -78,19 +78,70 @@ export function buildSafety(scene) {
     'IMO MODU Code · IEC 60079 (áreas classificadas)'));
   g.add(label('Detecção + ESD', [-27, Y + 8, 15], '#ff3355', .9));
 
-  // baleeira de queda livre na popa + balsas
+  // baleeira de queda livre na popa + balsas (suportes em múltiplos z/longitudinal p/ corte lateral)
   const abandon = new THREE.Group();
+  const rampAng = .42, rampCos = Math.cos(rampAng), rampSin = Math.sin(rampAng);
   for (const s of [-1, 1]) {
-    const ramp = box(15, .7, 4.6, M.steelDark, -106, Y + 7.5, s * 11);
-    ramp.rotation.z = .42; abandon.add(ramp);
-    const boat = new THREE.Group(); boat.position.set(-103, Y + 10.6, s * 11); boat.rotation.z = .42;
+    const zc = s * 11;
+    const ramp = box(15, .7, 4.6, M.steelDark, -106, Y + 7.5, zc);
+    ramp.rotation.z = rampAng; abandon.add(ramp);
+    // trilhos-guia amarelos ao longo da rampa
+    for (const sd of [-1, 1]) {
+      const rail = box(14.6, .35, .28, M.yellow, -106, Y + 7.95, zc + sd * 1.95);
+      rail.rotation.z = rampAng; abandon.add(rail);
+    }
+    // pórticos de sustentação redundantes (3 estações longitudinais × 3 planos em z)
+    const stations = [-5.5, 0, 5.5];
+    const zOffs = [-1.85, 0, 1.85];
+    const stPos = stations.map((lx) => ({
+      x: -106 + lx * rampCos,
+      y: Y + 7.5 + lx * rampSin - .35,
+    }));
+    stPos.forEach((p, idx) => {
+      abandon.add(box(.5, .36, 4.2, M.steelDark, p.x, p.y - .15, zc));
+      const midY = Y + (p.y - Y) * .5;
+      abandon.add(pipeBetween([p.x, midY, zc - 1.85], [p.x, midY, zc + 1.85], .12, M.steelDark));
+      for (const zOff of zOffs) {
+        abandon.add(pipeBetween([p.x, Y, zc + zOff], [p.x, p.y, zc + zOff], .18, M.steelDark));
+        if (idx < stPos.length - 1) {
+          const nxt = stPos[idx + 1];
+          abandon.add(pipeBetween([p.x, Y + .5, zc + zOff], [nxt.x, nxt.y - .3, zc + zOff], .11, M.steelDark));
+        }
+      }
+    });
+    // plataforma e escada de embarque na extremidade superior da rampa;
+    // escada deslocada para dentro p/ não atravessar os contêineres de popa
+    abandon.add(box(2.6, .32, 4.2, M.steelDark, -99.8, Y + 9.8, zc));
+    const stairZ = zc - s * 2.6;
+    for (const sd of [-1, 1]) {
+      abandon.add(pipeBetween([-98.8, Y, zc + sd * 1.7], [-98.8, Y + 9.8, zc + sd * 1.7], .16, M.steelDark));
+      abandon.add(pipeBetween([-94.8, Y, stairZ + sd * 1.0], [-98.8, Y + 9.8, stairZ + sd * 1.0], .12, M.yellow));
+    }
+    for (let k = 0; k < 8; k++) {
+      const t = (k + .5) / 8;
+      abandon.add(box(.75, .14, 2.2, M.steelDark, -94.8 - t * 4.0, Y + t * 9.8, stairZ));
+    }
+    const boat = new THREE.Group(); boat.position.set(-103, Y + 10.6, zc); boat.rotation.z = rampAng;
     const hullB = box(9.5, 3, 3.6, M.orange, 0, 0, 0); boat.add(hullB);
     boat.add(box(8.4, 1.7, 3.1, M.orange, .3, 2.1, 0));
     boat.add(box(8.5, .9, 3.2, M.glass, .3, 2.4, 0));
+    // patins de quilha apoiados na rampa, verdugo, faixa superior e escotilha traseira
+    for (const sd of [-1, 1]) {
+      boat.add(box(7.8, .35, .45, M.steelDark, -.2, -1.65, sd * 1.05));
+      boat.add(box(9.2, .22, .16, M.rubber, 0, .4, sd * 1.84));
+    }
+    boat.add(box(6.6, .1, .65, M.white, .2, 3.0, 0));
+    boat.add(box(.24, 1.55, 1.35, M.white, 4.6, .75, 0));
+    boat.add(box(.26, 1.15, .95, M.steelDark, 4.64, .75, 0));
+    // trava de retenção na popa da cápsula
+    abandon.add(pipeBetween([-99.4, Y + 9.9, zc], [-98.7, Y + 12.1, zc], .18, M.yellow));
     abandon.add(boat);
-    for (let i = 0; i < 4; i++)
-      abandon.add(cyl(1.05, 1.05, 1.7, M.white, -92 + i * 2.6, Y + 1.2, s * 18.6, 14)).children,
-      abandon.children[abandon.children.length - 1].rotation.x = Math.PI / 2;
+    for (let i = 0; i < 4; i++) {
+      abandon.add(box(1.5, .45, 1.2, M.steelDark, -92 + i * 2.6, Y + .22, s * 18.6));
+      const raft = cyl(1.05, 1.05, 1.7, M.white, -92 + i * 2.6, Y + 1.2, s * 18.6, 14);
+      raft.rotation.x = Math.PI / 2;
+      abandon.add(raft);
+    }
   }
   add(abandon, meta('freefall-lifeboats', 'Baleeiras de queda livre e balsas',
     'Cápsulas laranja em rampas na popa: soltam e caem no mar com a tripulação dentro, longe do fogo.',
