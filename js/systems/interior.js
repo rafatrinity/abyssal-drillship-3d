@@ -146,41 +146,68 @@ export function buildInterior(scene) {
     'Bombas centrífugas, motores elétricos, tubulação de aço',
     '4 conjuntos · manifolds Ø ~0,75 m (hipótese)', 'SOLAS II-2 · NFPA 20 (referência)'));
 
-  // Passarelas elevadas por bordo (consolidado: piso, guarda-corpo, suportes)
+  // Passarelas elevadas por bordo (consolidado: piso, guarda-corpo, suportes).
+  // Segmentadas por praça: A x[-90,-68.7] e B x[-67.3,-46] — nenhum piso,
+  // rodapé ou corrimão atravessa a antepara estanque de x=-68 (face ±0,45
+  // com reforços); extremidades junto à antepara fechadas com travessa.
   for (const [tag, sz, bordo] of [['port', -1, 'bombordo'], ['stbd', 1, 'boreste']]) {
     const walk = new THREE.Group();
     const wz = sz * 15;
-    walk.add(box(44, .25, 2.2, deckIntMat, -68, -2.5, wz));                 // piso x -90..-46
-    walk.add(box(44, .3, .12, M.yellow, -68, -2.25, wz - sz * 1.04));       // rodapé (kick plate)
-    for (const rz of [wz - sz * 1.0, wz + sz * 1.0]) {
-      walk.add(pipeBetween([-90, -1.35, rz], [-46, -1.35, rz], .055, M.yellow)); // corrimão superior
-      walk.add(pipeBetween([-90, -1.95, rz], [-46, -1.95, rz], .045, M.yellow)); // travessa intermediária
-      for (let x = -90; x <= -46; x += 4)
-        walk.add(pipeBetween([x, -2.4, rz], [x, -1.35, rz], .045, M.yellow));    // montantes
+    const segs = [[-90, -68.7], [-67.3, -46]];
+    const landings = [[-75.8, -74.2], [-51.8, -50.2]]; // aberturas desembarque (guarda interno)
+    for (const [xa, xb] of segs) {
+      const cx = (xa + xb) / 2, len = xb - xa;
+      walk.add(box(len, .25, 2.2, deckIntMat, cx, -2.5, wz));              // piso do segmento
+      for (const [ka, kb] of landings.reduce((sp, [la, lb]) =>
+        sp.flatMap(([a, b]) => (lb <= a || la >= b) ? [[a, b]] : [[a, la], [lb, b]]), [[xa, xb]]))
+        if (kb - ka > .3) walk.add(box(kb - ka, .3, .12, M.yellow, (ka + kb) / 2, -2.25, wz - sz * 1.04)); // rodapé interno c/ abertura
+      walk.add(box(len, .3, .12, M.yellow, cx, -2.25, wz + sz * 1.04));    // rodapé externo
+      // corrimão externo contínuo; interno com abertura no desembarque da escada
+      for (const [rz, inner] of [[wz + sz * 1.0, false], [wz - sz * 1.0, true]]) {
+        let spans = [[xa, xb]];
+        if (inner) for (const [la, lb] of landings) {
+          spans = spans.flatMap(([a, b]) => (lb <= a || la >= b) ? [[a, b]] : [[a, la], [lb, b]]);
+        }
+        for (const [a, b] of spans) {
+          if (b - a < .3) continue;
+          walk.add(pipeBetween([a, -1.35, rz], [b, -1.35, rz], .055, M.yellow));
+          walk.add(pipeBetween([a, -1.95, rz], [b, -1.95, rz], .045, M.yellow));
+          for (let x = a; x <= b + .01; x += 4)
+            walk.add(pipeBetween([Math.min(x, b), -2.4, rz], [Math.min(x, b), -1.35, rz], .045, M.yellow));
+        }
+      }
     }
-    for (let x = -88; x <= -48; x += 8)
-      walk.add(box(.35, 6.6, .35, M.steelDark, x, -5.95, wz));              // suportes até o piso
+    for (const ex of [-68.7, -67.3]) {                                      // fechamento junto à antepara
+      walk.add(pipeBetween([ex, -1.35, wz - 1.0], [ex, -1.35, wz + 1.0], .055, M.yellow));
+      walk.add(pipeBetween([ex, -1.95, wz - 1.0], [ex, -1.95, wz + 1.0], .045, M.yellow));
+    }
+    for (const x of [-88, -72, -64, -48])                                   // suportes fora dos lances/desembarques
+      walk.add(box(.35, 6.6, .35, M.steelDark, x, -5.95, wz));
     add(walk, meta(`interior-walkway-${tag}`, `Passarela da praça de máquinas — ${bordo}`,
-      'Passarela elevada de inspeção ao longo das duas praças, com guarda-corpo.',
-      `<p>Passarela a ${bordo} em y=-2,5, acima dos skids e abaixo do tween deck, para inspeção dos geradores, turbo e exaustões sem descer ao piso da praça. Guarda-corpo com corrimão, travessa intermediária e rodapé nos dois lados; suportes descem ao fundo duplo entre os conjuntos.</p><p>Conecta as duas praças pelo bordo, sem atravessar a antepara de x=-68 por abertura livre — a passagem entre praças é pela porta estanque.</p>`,
+      'Passarelas elevadas de inspeção, uma por praça, com guarda-corpo.',
+      `<p>Passarela a ${bordo} em y=-2,5, acima dos skids e abaixo do tween deck, para inspeção dos geradores, turbo e exaustões sem descer ao piso da praça. Guarda-corpo com corrimão, travessa intermediária e rodapé nos dois lados; suportes descem ao fundo duplo entre os conjuntos, fora dos lances de escada.</p><p>Segmentada pela antepara estanque de x=-68: um trecho em cada praça, sem atravessá-la — a passagem entre praças é pela porta estanque, não pela passarela. O guarda-corpo interno abre no desembarque de cada escada.</p>`,
       'Chapa xadrez/galvanizada, guarda-corpo tubular pintado',
-      '44 × 2,2 m · nível y=-2,5 m (hipótese)', 'SOLAS II-1 · NR-12 (referência de acesso)'));
+      '2 trechos (21,3 + 21,3 m) × 2,2 m · nível y=-2,5 m (hipótese)', 'SOLAS II-1 · NR-12 (referência de acesso)'));
 
-    // Escadas por bordo (consolidado: um lance por praça, piso -> passarela)
+    // Escadas por bordo: lance ao lado interno da passarela (centro z=±12,7),
+    // desembarque lateral por patamar nivelado com o piso da passarela e
+    // abertura no guarda-corpo interno — nada desemboca sob o piso.
     const stairs = new THREE.Group();
+    const szc = wz - sz * 2.3;
     for (const x0 of [-82, -58]) {
       for (let i = 0; i < 14; i++)
-        stairs.add(box(.55, .12, 1.8, M.steelDark, x0 + i * .5, FLOOR + .35 + i * .48, wz)); // degraus
-      for (const rz of [wz - .85, wz + .85]) {
-        stairs.add(pipeBetween([x0 - .3, FLOOR + .2, rz], [x0 + 6.8, -2.6, rz], .09, M.steelDark)); // longarina
+        stairs.add(box(.55, .12, 1.8, M.steelDark, x0 + i * .5, FLOOR + .35 + i * .495, szc)); // degraus; topo ≈ piso passarela
+      stairs.add(box(.5, .25, 1.3, deckIntMat, x0 + 7.05, -2.5, wz - sz * 1.75)); // patamar à frente do degrau topo
+      for (const rz of [szc - .85, szc + .85]) {
+        stairs.add(pipeBetween([x0 - .3, FLOOR + .2, rz], [x0 + 6.8, -2.75, rz], .09, M.steelDark)); // longarina
         stairs.add(pipeBetween([x0 - .3, FLOOR + 1.25, rz], [x0 + 6.8, -1.55, rz], .05, M.yellow)); // corrimão
         for (let i = 0; i <= 3; i++)
-          stairs.add(pipeBetween([x0 + i * 2.2, FLOOR + .35 + i * 2.1, rz], [x0 + i * 2.2, FLOOR + 1.4 + i * 2.1, rz], .04, M.yellow));
+          stairs.add(pipeBetween([x0 + i * 2.2, FLOOR + .35 + i * 2.18, rz], [x0 + i * 2.2, FLOOR + 1.4 + i * 2.18, rz], .04, M.yellow));
       }
     }
     add(stairs, meta(`interior-stairs-${tag}`, `Escadas de acesso — ${bordo}`,
       'Lances do piso das praças à passarela elevada, um por praça.',
-      `<p>Dois lances a ${bordo} (praças A e B) ligando o piso sobre o fundo duplo à passarela de inspeção, com longarinas, degraus antiderrapantes e corrimão nos dois lados.</p><p>Os lances ficam junto ao costado, fora do envelope dos skids, e não cruzam anteparas — cada praça tem o seu acesso.</p>`,
+      `<p>Dois lances a ${bordo} (praças A e B) ligando o piso sobre o fundo duplo à passarela de inspeção, com longarinas, degraus antiderrapantes e corrimão nos dois lados.</p><p>Cada lance corre pelo lado interno da passarela, fora do envelope dos skids e dos suportes dela, e desemboca de lado num patamar nivelado com o piso da passarela, através de abertura no guarda-corpo interno. Não cruzam anteparas — cada praça tem o seu acesso.</p>`,
       'Aço galvanizado, corrimão tubular',
       '2 lances · desnível ~6,75 m (hipótese)', 'SOLAS II-1 · NR-12 (referência de acesso)'));
   }
@@ -199,27 +226,38 @@ export function buildInterior(scene) {
     standard: 'MARPOL · DNV (referência)' });
 
   // Luminárias lineares por nível (consolidado por nível: carcaça, tubo
-  // emissivo, tirantes e bandeja de cabos; sem PointLights por custo mobile)
+  // emissivo, tirantes e bandeja de cabos; sem PointLights por custo mobile).
+  // Bandejas segmentadas por compartimento (anteparas x=-92/-68/-44/-20/
+  // 28/52/76/96), pulando a região do moonpool (x=-5..21); conjunto
+  // abaixado para ficar abaixo das vigas dos tween decks (fundo da viga
+  // em teto-1,35): bandeja topo = ly+0,45 < teto-1,35.
+  const compartments = [[-92, -68], [-68, -44], [-44, -20], [28, 52], [52, 76], [76, 96]];
   const lightLevels = [
-    ['lower', 1.6, 2, [-86, -74, -62, -50, -34, 38, 64], 'nível inferior (teto do tween deck y=2)'],
-    ['upper', 9.6, 10, [-86, -74, -62, -50, -34, 38, 64], 'nível superior (teto do tween deck y=10)'],
+    ['lower', .15, 2, [-86, -74, -62, -50, -34, 38, 64], 'nível inferior (sob o tween deck y=2, abaixo das vigas)'],
+    ['upper', 8.15, 10, [-86, -74, -62, -50, -34, 38, 64], 'nível superior (sob o tween deck y=10, abaixo das vigas)'],
     ['deck', 19.35, 20, [-80, -56, 40, 64], 'sob o convés principal (y=20)'],
   ];
   for (const [tag, ly, ceilY, xs, nome] of lightLevels) {
     const lights = new THREE.Group();
     for (const z of [-7, 7]) {
-      const xMin = Math.min(...xs) - 3.5, xMax = Math.max(...xs) + 3.5;
-      lights.add(box(xMax - xMin, .14, .55, M.steelDark, (xMin + xMax) / 2, ly + .38, z)); // bandeja de cabos
+      for (const [ca, cb] of compartments) {                                 // bandeja só onde há luminária
+        const inComp = xs.filter(x => x > ca && x < cb);
+        if (!inComp.length) continue;
+        const xa = Math.max(ca + .6, Math.min(...inComp) - 3.5);
+        const xb = Math.min(cb - .6, Math.max(...inComp) + 3.5);
+        lights.add(box(xb - xa, .14, .55, M.steelDark, (xa + xb) / 2, ly + .38, z));
+      }
       for (const x of xs) {
         lights.add(box(6.5, .22, .72, M.steelDark, x, ly + .12, z));        // carcaça
         lights.add(box(6.2, .14, .45, stripMat, x, ly, z));                 // tubo/difusor emissivo
+        const top = ceilY - .225, bot = ly + .23;                           // tirante carcaça -> fundo da laje
         for (const hx of [x - 2.6, x + 2.6])
-          lights.add(cyl(.035, .035, Math.max(.2, ceilY - ly - .2), M.steel, hx, (ly + ceilY) / 2 + .1, z, 6)); // tirantes
+          lights.add(cyl(.035, .035, top - bot, M.steel, hx, (top + bot) / 2, z, 6));
       }
     }
     add(lights, meta(`interior-lighting-${tag}`, `Iluminação interna — ${nome}`,
       'Luminárias lineares de teto com carcaça, tirantes e bandeja de cabos.',
-      `<p>Fileiras de luminárias lineares no ${nome}, sobre praças de máquinas, bombas e tanques, penduradas por tirantes com bandeja de cabos longitudinal.</p><p>Representação emissiva sem luzes pontuais reais (custo mobile): a leitura no corte/raio-X vem do material emissivo, não de iluminação calculada por luminária. Em praça de máquinas real seriam luminárias estanques/à prova de explosão conforme classificação de área.</p>`,
+      `<p>Fileiras de luminárias lineares no ${nome}, sobre praças de máquinas, bombas e tanques, penduradas por tirantes com bandeja de cabos segmentada por compartimento — sem atravessar anteparas nem a região do moonpool, e abaixo das vigas dos conveses internos.</p><p>Representação emissiva sem luzes pontuais reais (custo mobile): a leitura no corte/raio-X vem do material emissivo, não de iluminação calculada por luminária. Em praça de máquinas real seriam luminárias estanques/à prova de explosão conforme classificação de área.</p>`,
       'Carcaça metálica, difusor translúcido (emissivo)',
       `${xs.length * 2} luminárias de 6,5 m (hipótese)`, 'SOLAS II-1 · IEC 60092 (referência)'));
   }
