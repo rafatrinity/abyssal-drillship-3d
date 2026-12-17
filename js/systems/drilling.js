@@ -85,6 +85,10 @@ export function buildDrilling(scene) {
     const a = (i / 8) * Math.PI * 2;
     const seg = box(.55, .5, .9, M.steel, Math.cos(a) * 2.45, .8, Math.sin(a) * 2.45);
     seg.rotation.y = -a; rotaryAssembly.add(seg);                                // segmentos da bucha
+    // suporte radial: apoia o segmento (base y=.55) na guarda (topo y=.355)
+    // e encosta no cone da mesa (r~2,08 em y=.45), sem vão vertical/radial
+    const bracket = box(.75, .2, .5, M.steelDark, Math.cos(a) * 2.38, .45, Math.sin(a) * 2.38);
+    bracket.rotation.y = -a; rotaryAssembly.add(bracket);
   }
   const slips = new THREE.Mesh(new THREE.TorusGeometry(2.45, .14, 8, 32), M.orange);
   slips.rotation.x = Math.PI / 2; slips.position.y = 1.15;
@@ -141,9 +145,11 @@ export function buildDrilling(scene) {
   glassFront.castShadow = glassSide.castShadow = false;
   cabin.add(glassFront, glassSide);
   cabin.add(box(3.6, .25, 3.4, M.steelDark, 0, 3.02, 0));                        // teto
+  cabin.add(box(1.4, .38, .6, M.steelDark, -1.1, .31, 0));                       // pedestal do console (piso y=.12 até base y=.50)
   cabin.add(box(1.6, .9, .7, M.steelDark, -1.1, .95, 0));                        // console
   cabin.add(box(.7, 1.1, .7, M.blue, -.2, .55, .8));                             // cadeira do sondador
   cabin.add(box(.9, 2.1, .08, M.steel, .8, 1.05, 1.66));                         // porta
+  cabin.add(box(.9, .45, .1, M.white, .8, 2.325, 1.64));                         // bandeira sobre a porta (y 2,10–2,55)
   floor.add(cabin);
   registerPart(cabin, meta('drillers-cabin', 'Cabine do sondador',
     'Cabine envidraçada de onde o sondador comanda perfuração, guincho e top drive.',
