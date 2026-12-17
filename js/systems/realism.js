@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere } from '../builders.js?v=5.11.2';
+import { M, box, cyl, sphere, glowSprite } from '../builders.js?v=5.11.2';
 import { registerPart, registry } from '../catalog.js?v=5.11.2';
 import { BOOT_BOT_Y, BOOT_TOP_Y, DECK_Y, HULL_SECTIONS, hullHalfBeamAt, hullProfileZ } from '../ship.js?v=5.11.2';
 
@@ -215,5 +215,164 @@ export function buildRealism(scene) {
     detail: '<p>Duas talhas de ~27,5 t içam a junta com flutuadores (Ø 1,37 m) sobre as pilhas de 3–4 camadas. Cerca de 112–131 juntas a bordo para lâminas ultraprofundas.</p>',
     material: 'Aço pintado amarelo segurança', dimensions: 'Vão ~17 m · altura livre ~8,5 m (hipótese)', standard: 'ABS/DNV Lifting' });
   g.add(gantry);
+
+  // ===== Fase 3 (issue #9): escorridos, sinalização, luz noturna, gaivotas =====
+  // Escorridos de ferrugem sob imbornais/bujonas: planos com gradiente alfa
+  // colados ao costado entre o convés e bem acima do boot-top (y>=8), sem
+  // cobrir boot-top, Plimsoll (x~0) nem o nome na proa (x>95 evitado).
+  const streakTex = (() => {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 256;
+    const ctx = c.getContext('2d');
+    const grd = ctx.createLinearGradient(0, 0, 0, 256);
+    grd.addColorStop(0, 'rgba(122,66,32,.85)');
+    grd.addColorStop(.55, 'rgba(110,58,30,.38)');
+    grd.addColorStop(1, 'rgba(100,52,28,0)');
+    ctx.fillStyle = grd;
+    for (const [x0, w] of [[8, 14], [26, 9], [40, 16]]) ctx.fillRect(x0, 0, w, 256);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return t;
+  })();
+  const streakMat = new THREE.MeshStandardMaterial({ map: streakTex, transparent: true,
+    roughness: .95, metalness: .05, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
+  const streaks = new THREE.Group();
+  const streakXs = [-96, -78, -58, -38, -18, 14, 34, 54, 74, 88];
+  streakXs.forEach((x, i) => {
+    const h = 6 + (i % 3) * 1.6, w = .9 + (i % 4) * .35;
+    for (const sd of [-1, 1]) {
+      const yTop = Y - .4, yMid = yTop - h / 2;
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(w, h), streakMat);
+      pl.position.set(x, yMid, sd * (hullHalfBeamAt(x, yMid) + .09));
+      if (sd < 0) pl.rotation.y = Math.PI;
+      pl.castShadow = false; pl.receiveShadow = true;
+      streaks.add(pl);
+    }
+  });
+  g.add(streaks);
+  registerPart(streaks, { id: 'rust-streaks', system: 'hull', name: 'Escorridos de ferrugem do costado',
+    brief: 'Manchas de óxido escorrendo dos imbornais e bujonas sobre a pintura do casco.',
+    detail: '<p>Água de convés e de chuva escoa pelos imbornais carregando óxido de ferragens, deixando escorridos verticais típicos de navios em operação — mesmo com pintura em bom estado. No modelo são gradientes alfa colados ao costado, do convés até acima do boot-top, sem cobrir a marca de linha de carga nem o nome.</p><p><b>Classificação:</b> TÍPICO (fenômeno real); intensidade e posições são HIPÓTESE visual.</p>',
+    material: 'Óxido de ferro sobre tinta de costado', dimensions: 'Escorridos de 6–9 m de altura sob imbornais', standard: 'Prática de manutenção de pintura (PSPC/IMO)' });
+
+  // Sinalização de convés: zebrado amarelo/preto no perímetro do moonpool e
+  // setas de rota de fuga sobre as passarelas — pintura rente ao piso
+  // (y+0,11), sem volume: não bloqueia avatar nem altera nav-zones.
+  const markings = new THREE.Group();
+  // Zebrado de verdade: segmentos amarelos/pretos alternados lado a lado
+  // (paralelogramos que ladrilham sem vão nem sobreposição), em planos sem
+  // espessura coplanares ao piso com polygonOffset — pintura, não placa.
+  const zebraMat = (color) => new THREE.MeshStandardMaterial({ color, roughness: .85, metalness: .05,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const zebraY = zebraMat(0xf2b705), zebraK = zebraMat(0x1c1c1c);
+  const segShape = new THREE.Shape();
+  segShape.moveTo(-.5, -.3); segShape.lineTo(.5, -.3);
+  segShape.lineTo(.95, .3); segShape.lineTo(-.05, .3); segShape.closePath();
+  const segGeo = new THREE.ShapeGeometry(segShape);
+  segGeo.rotateX(-Math.PI / 2);   // deita o paralelogramo no plano do convés
+  const zebraRun = (x0, z0, dx, dz, count, seg, rotY) => {
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(segGeo, i % 2 ? zebraK : zebraY);
+      m.scale.x = seg;
+      m.rotation.y = rotY;
+      m.position.set(x0 + dx * (i + .5) * seg, Y + .115, z0 + dz * (i + .5) * seg);
+      m.castShadow = false; m.receiveShadow = true;
+      markings.add(m);
+    }
+  };
+  // lados longos cobrem os cantos; lados curtos só entre as faixas (sem
+  // dupla pintura coplanar nos cantos)
+  zebraRun(-8.35, 7.35, 1, 0, 50, .654, 0);
+  zebraRun(-8.35, -7.35, 1, 0, 50, .654, Math.PI);
+  zebraRun(-8.35, -7.05, 0, 1, 20, .705, Math.PI / 2);
+  zebraRun(24.35, -7.05, 0, 1, 20, .705, -Math.PI / 2);
+  const arrowShape = new THREE.Shape();
+  arrowShape.moveTo(1.1, 0); arrowShape.lineTo(-.2, .75); arrowShape.lineTo(-.2, .3);
+  arrowShape.lineTo(-1.3, .3); arrowShape.lineTo(-1.3, -.3); arrowShape.lineTo(-.2, -.3);
+  arrowShape.lineTo(-.2, -.75); arrowShape.closePath();
+  const arrowGeo = new THREE.ShapeGeometry(arrowShape);
+  const arrowMat = paint(0xf5f7fa);
+  for (const sd of [-1, 1]) for (const ax of [-72, -38, -4, 30, 58]) {
+    const ar = new THREE.Mesh(arrowGeo, arrowMat);
+    ar.rotation.x = -Math.PI / 2;
+    ar.rotation.z = ax < 0 ? Math.PI : 0;   // aponta para a saída mais próxima (popa/vante)
+    ar.position.set(ax, Y + .115, sd * 17.6);
+    ar.receiveShadow = true;
+    markings.add(ar);
+  }
+  g.add(markings);
+  registerPart(markings, { id: 'deck-markings', system: 'safety', name: 'Sinalização de convés (zebrado e setas)',
+    brief: 'Zebrado de advertência ao redor do moonpool e setas de rota de fuga nas passarelas.',
+    detail: '<p>Áreas de risco — bordas de moonpool, aberturas e zonas de içamento — são demarcadas com zebrado amarelo/preto; rotas de fuga recebem setas direcionais apontando para os pontos de reunião. No modelo é pintura rente ao convés, sem volume.</p><p><b>Classificação:</b> TÍPICO (sinalização de segurança SOLAS/IMO); layout exato é HIPÓTESE de projeto.</p>',
+    material: 'Tinta de convés antiderrapante', dimensions: 'Zebrado no perímetro do moonpool (26 × 12,5 m) · 10 setas de fuga', standard: 'SOLAS cap. II-2 · sinalização IMO' });
+
+  // Iluminação noturna de rotas/moonpool/pórtico: luminárias embutidas rentes
+  // ao piso (sem poste/volume — não bloqueiam a passagem do avatar) ligadas
+  // ao mecanismo existente: registry.deckLampMats (main.js sobe a emissão à
+  // noite) + glowSprite (halo só à noite, fora do Raio-X).
+  const nightLights = new THREE.Group();
+  const routeLampMat = new THREE.MeshStandardMaterial({ color: 0x6b5200, emissive: 0xffc266, emissiveIntensity: .55 });
+  registry.deckLampMats.push(routeLampMat);
+  const lampGeo = new THREE.CylinderGeometry(.14, .17, .12, 10);
+  const lampPts = [];
+  for (const sd of [-1, 1]) for (let x = -82; x <= 62; x += 12) lampPts.push([x, sd * 18.78]);
+  for (const [x, z] of [[-8.6, 7.6], [-8.6, -7.6], [24.6, 7.6], [24.6, -7.6], [8, 7.6], [8, -7.6]])
+    lampPts.push([x, z]);
+  const lamps = new THREE.InstancedMesh(lampGeo, routeLampMat, lampPts.length);
+  lampPts.forEach(([x, z], i) => {
+    m4.compose(new THREE.Vector3(x, Y + .08, z), quat, one);
+    lamps.setMatrixAt(i, m4);
+  });
+  lamps.instanceMatrix.needsUpdate = true; lamps.frustumCulled = false;
+  lamps.computeBoundingSphere(); lamps.computeBoundingBox();
+  nightLights.add(lamps);
+  for (const [x, z] of [[-70, 17.6], [-34, -17.6], [2, 17.6], [38, -17.6], [8, 7.6], [8, -7.6]]) {
+    const gl = glowSprite(0xffc266, 4.5); gl.position.set(x, Y + .7, z); nightLights.add(gl);
+  }
+  // floodlights do pórtico de risers (viga em x=-66, z=13±8,5, topo Y+8,8)
+  for (const dz of [-8.5, 0, 8.5]) {
+    nightLights.add(box(.5, .35, .5, M.steelDark, -66, Y + 8.05, 13 + dz));
+    nightLights.add(box(.42, .28, .42, routeLampMat, -66, Y + 7.82, 13 + dz));
+    const gl = glowSprite(0xffe2a8, 6); gl.position.set(-66, Y + 7.6, 13 + dz); nightLights.add(gl);
+  }
+  g.add(nightLights);
+  registerPart(nightLights, { id: 'deck-night-lighting', system: 'safety', name: 'Iluminação noturna de rotas e moonpool',
+    brief: 'Balizadores embutidos nas rotas de fuga, cantos do moonpool e floodlights do pórtico.',
+    detail: '<p>À noite (botão 🌙) as rotas de circulação e fuga são balizadas por luminárias embutidas rentes ao convés, os cantos do moonpool ganham luz âmbar de advertência e o pórtico de risers é iluminado por floodlights para operação noturna de movimentação de juntas. Luminárias rentes ao piso não obstruem a circulação.</p><p><b>Classificação:</b> TÍPICO (iluminação de emergência/rotas SOLAS); posições e intensidade são HIPÓTESE visual.</p>',
+    material: 'Luminárias LED embutidas e floodlights', dimensions: `${lampPts.length} balizadores + 3 floodlights do pórtico`, standard: 'SOLAS cap. II-1/II-2 · iluminação de emergência' });
+
+  // Gaivotas: vida marinha — entram no registry.lifeGroup existente (toggle
+  // "tripulação/vida marinha", desligado por padrão: realista abre limpo).
+  const gulls = new THREE.Group();
+  const gullWhite = paint(0xf4f6f8, .9), gullGrey = paint(0xb9c2ca, .9), gullBeak = paint(0xf28c1e, .8);
+  const flock = [];
+  for (let i = 0; i < 7; i++) {
+    const bird = new THREE.Group();
+    const body = sphere(.32, gullWhite, 0, 0, 0); body.scale.set(1.7, .8, .8); bird.add(body);
+    bird.add(sphere(.2, gullWhite, .55, .14, 0));
+    const beak = cyl(.01, .06, .42, gullBeak, .92, .1, 0, 6); beak.rotation.z = Math.PI / 2; bird.add(beak);
+    const tail = box(.5, .05, .34, gullGrey, -.62, .05, 0); bird.add(tail);
+    const wings = [];
+    for (const sd of [-1, 1]) {
+      const wing = new THREE.Group(); wing.position.set(0, .16, sd * .18);
+      const wm = box(.85, .05, 1.5, gullGrey, -.05, 0, sd * .85); wing.add(wm);
+      const tip = box(.6, .045, .8, gullWhite, -.1, 0, sd * 1.95); wing.add(tip);
+      bird.add(wing); wings.push([wing, sd]);
+    }
+    bird.userData = { r: 55 + i * 14, h: 46 + (i % 3) * 9, sp: .045 + (i % 4) * .008, ph: i * 1.37, wings };
+    bird.userData.noBatchSubtree = true;
+    flock.push(bird); gulls.add(bird);
+  }
+  registry.animated.push((t) => flock.forEach((b) => {
+    const u = b.userData, a = t * u.sp + u.ph;
+    b.position.set(Math.cos(a) * u.r - 10, u.h + Math.sin(t * .6 + u.ph) * 2.4, Math.sin(a) * u.r);
+    b.rotation.y = -a - Math.PI / 2;
+    const flap = Math.sin(t * 6.5 + u.ph * 3) * .55;
+    for (const [wing, sd] of u.wings) wing.rotation.x = sd * flap;
+  }));
+  if (registry.lifeGroup) registry.lifeGroup.add(gulls); else { gulls.visible = false; g.add(gulls); }
+  registerPart(gulls, { id: 'seagulls', system: 'hull', name: 'Gaivotas',
+    brief: 'Bando de gaivotas circulando o navio em busca de restos de comida da cozinha.',
+    detail: '<p>Gaivotas acompanham embarcações offshore atraídas por restos de comida e pelo abrigo das estruturas; pousam em mastros, guindastes e no helideck — motivo de inspeção e limpeza antes de operações aéreas. Fazem parte do toggle de tripulação/vida marinha (desligado por padrão).</p><p><b>Classificação:</b> TÍPICO; espécie e bando são HIPÓTESE visual.</p>',
+    material: 'Plumagem branca/cinza, bico laranja', dimensions: 'Envergadura ~2,3 m (modelo) · bando de 7', standard: '—' });
   return g;
 }
