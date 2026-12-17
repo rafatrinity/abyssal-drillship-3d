@@ -136,8 +136,12 @@ export const NAV_SPAWNS = Object.freeze([
   // 0,70 m — e o convés de vante só liga pela faixa de bombordo z≈-16,
   // separada do centro por secador/shakers e painel/pedestal do flare.
   // Abrir rotas reais exige mexer no layout 3D, fora desta issue.
-  { id: 'spawn-mid-port', name: 'Convés Principal', x: -15, y: DECK_Y, z: -10, yaw: 0, zoneId: 'aft-deck' },
+  // Padrão (índice 0) a boreste: corredor aberto olhando para a torre/
+  // moonpool. O spawn de bombordo fica a 0,8 m da parede escura das
+  // peneiras (z=-10,8) e a câmera de 3ª pessoa nasce colada nela,
+  // escondendo torso/cabeça do avatar (teste geral v5.7.0, issue #31).
   { id: 'spawn-mid-starboard', name: 'Convés Principal', x: -15, y: DECK_Y, z: 10, yaw: 0, zoneId: 'aft-deck' },
+  { id: 'spawn-mid-port', name: 'Convés Principal', x: -15, y: DECK_Y, z: -10, yaw: 0, zoneId: 'aft-deck' },
   { id: 'spawn-aft-mid', name: 'Convés Principal', x: -43, y: DECK_Y, z: 0.5, yaw: 0, zoneId: 'aft-deck' },
 ].map((spawn) => Object.freeze(spawn)));
 
