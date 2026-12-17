@@ -14,30 +14,65 @@ export function buildSafety(scene) {
   const meta = (id, name, brief, detail, material, dimensions, standard = 'IMO MODU Code · SOLAS · NFPA 15/72 (ref.)') =>
     ({ id, system: 'safety', name, brief, detail, material, dimensions, standard });
 
-  // anel principal de firewater ao redor do convés
+  // Anel principal de firewater no convés aberto. O ramal de vante termina
+  // em x=60 com fechamento transversal: a diagonal anterior (66→100)
+  // atravessava a projeção das acomodações. z=±19,6 fica dentro do
+  // guarda-corpo (z=±20,4); caixa de mangueira chega a 20,3.
   const ring = new THREE.Group();
   for (const s of [-1, 1]) {
-    ring.add(pipeBetween([-104, Y + 2.2, s * 19.6], [66, Y + 2.2, s * 19.6], .3, M.pipeRed));
-    ring.add(pipeBetween([66, Y + 2.2, s * 19.6], [100, Y + 2.2, s * 13], .3, M.pipeRed));
-    for (let x = -96; x <= 60; x += 24) {
-      ring.add(pipeBetween([x, Y, s * 19.6], [x, Y + 2.2, s * 19.6], .16, M.pipeRed));   // hidrante
-      const v = valve(.3, M.pipeRed); v.position.set(x, Y + 1.2, s * 19.6); ring.add(v);
-      ring.add(box(1.5, 1.9, .8, M.pipeRed, x + 2.2, Y + 1, s * 19.9));                  // caixa de mangueira
+    ring.add(pipeBetween([-104, Y + 2.2, s * 19.6], [60, Y + 2.2, s * 19.6], .3, M.pipeRed));
+    for (let x = -96; x <= 48; x += 24) {
+      const hydrant = new THREE.Group();
+      hydrant.add(pipeBetween([x, Y, s * 19.6], [x, Y + 2.2, s * 19.6], .16, M.pipeRed));
+      const v = valve(.3, M.pipeRed); v.position.set(x, Y + 1.2, s * 19.6); hydrant.add(v);
+      hydrant.add(box(1.5, 1.9, .8, M.pipeRed, x + 2.2, Y + 1, s * 19.9));   // caixa de mangueira
+      ring.add(hydrant);
+      // filho registrado antes do pai: registerPart só atribui partId a mesh
+      // sem um, então cada hidrante mantém identidade/metadados próprios.
+      registerPart(hydrant, meta(
+        `fire-hydrant-${s > 0 ? 'stbd' : 'port'}-${x < 0 ? 'm' : ''}${Math.abs(x)}` // sinal no id: |x| colidiria -48/48,
+        `Hidrante ${s > 0 ? 'boreste' : 'bombordo'} — estação x=${x}`,
+        'Hidrante de incêndio com válvula de isolamento e caixa de mangueira.',
+        '<p>Estação de conexão para mangueira da rede principal de firewater.</p><p><b>Classificação: HIPÓTESE DE PROJETO.</b> Posição e configuração esquemáticas; pressão, vazão e cobertura dependem de dimensionamento hidráulico não representado.</p>',
+        'Aço carbono revestido, válvula e conexão de bronze/inox',
+        'Ramal DN 65–100 (hipótese de projeto)',
+        'IMO MODU Code · SOLAS II-2 · NFPA 14 (referências)'));
     }
   }
+  // Fechamento transversal em x=60, antes das acomodações. Sobre o pipe
+  // deck (x até 61, z −13…−4,2, topo ≈ Y+2,3) o trecho sobe para Y+3,4
+  // para não intersectar os feixes de tubos nem os protetores em x=59,8.
+  const crossPts = [[60, Y + 2.2, 19.6], [60, Y + 2.2, -2], [60, Y + 3.4, -2],
+    [60, Y + 3.4, -15], [60, Y + 2.2, -15], [60, Y + 2.2, -19.6]];
+  for (let i = 0; i < crossPts.length - 1; i++)
+    ring.add(pipeBetween(crossPts[i], crossPts[i + 1], .3, M.pipeRed));
   ring.add(pipeBetween([-104, Y + 2.2, -19.6], [-104, Y + 2.2, 19.6], .3, M.pipeRed));
-  // bombas de incêndio (dentro do casco, visíveis no raio-X)
-  for (const [x, z] of [[-70, -12], [-70, 12], [52, 0]]) {
-    ring.add(cyl(1.5, 1.5, 4.6, M.pipeRed, x, 3.4, z, 16)).children;
-    ring.children[ring.children.length - 1].rotation.z = Math.PI / 2;
-    ring.add(box(3.4, 3, 3, M.steelDark, x + 4.6, 3.2, z));
-    ring.add(pipeBetween([x, 5.6, z], [x, Y + 2.2, z > 0 ? 19.6 : -19.6], .26, M.pipeRed));
+  // bombas de incêndio (dentro do casco, visíveis no raio-X), individualizadas
+  const firePumps = [
+    { id: 'fire-pump-main-port', name: 'Bomba principal de incêndio — bombordo', x: -70, z: -12, role: 'principal' },
+    { id: 'fire-pump-main-stbd', name: 'Bomba principal de incêndio — boreste', x: -70, z: 12, role: 'principal' },
+    { id: 'fire-pump-emergency', name: 'Bomba de incêndio de emergência', x: 52, z: 0, role: 'emergência' },
+  ];
+  for (const pump of firePumps) {
+    const unit = new THREE.Group();
+    const body = cyl(1.5, 1.5, 4.6, M.pipeRed, pump.x, 3.4, pump.z, 16);
+    body.rotation.z = Math.PI / 2;
+    unit.add(body);
+    unit.add(box(3.4, 3, 3, M.steelDark, pump.x + 4.6, 3.2, pump.z));
+    unit.add(pipeBetween([pump.x, 5.6, pump.z], [pump.x, Y + 2.2, pump.z > 0 ? 19.6 : -19.6], .26, M.pipeRed));
+    ring.add(unit);
+    registerPart(unit, meta(pump.id, pump.name,
+      `Conjunto de bombeamento de firewater — serviço ${pump.role}.`,
+      '<p>Conjunto esquemático de bomba, acionamento e conexão ao anel principal.</p><p><b>Classificação: HIPÓTESE DE PROJETO.</b> Arquitetura elétrica/diesel, redundância, sucção, vazão, pressão e autonomia exigiriam projeto hidráulico; nenhuma capacidade é declarada.</p>',
+      'Bomba centrífuga e acionamento industrial; tubulação de aço revestido',
+      'Conjunto esquemático; dimensões e capacidade não especificadas',
+      'IMO MODU Code · SOLAS II-2 · NFPA 20 (referências)'));
   }
   add(ring, meta('firewater', 'Rede de incêndio (firewater)',
-    'Anel principal pressurizado ao redor do convés, hidrantes, caixas de mangueira e três bombas de incêndio.',
-    '<p>Qualquer ponto do navio é alcançado por dois jatos de mangueira. As bombas (elétricas e diesel de emergência) mantêm o anel pressurizado 24h e alimentam deluge, cortinas d’água e espuma do helideck.</p>',
+    'Anel principal de firewater no convés aberto, hidrantes, caixas de mangueira e três conjuntos de bombeamento.',
+    '<p>O circuito fecha transversalmente em x=60 (antes das acomodações) e na popa em x=-104; hidrantes e bombas têm fichas individuais. Deluge e espuma permanecem consumidores separados, sem duplicação de coletores ou monitores.</p><p><b>Classificação: HIPÓTESE DE PROJETO.</b> Traçado esquemático: não se afirma cobertura integral, dois jatos simultâneos em qualquer ponto, pressão residual, vazão ou redundância certificada.</p>',
     'Tubulação de aço carbono revestida / Cu-Ni, pintura vermelha',
-    'Anel Ø 12″ típico · bombas ~2.400 m³/h cada (típico)'));
+    'Anel principal esquemático · diâmetro e capacidade a dimensionar'));
   g.add(label('Firewater', [-60, Y + 6.5, 19.6], '#ff3355', .9));
 
   // monitores de incêndio
@@ -54,27 +89,69 @@ export function buildSafety(scene) {
     'Bronze/aço inoxidável',
     'Alcance ~60–80 m (típico)'));
 
-  // detecção de gás/fogo + estações ESD
+  // Detecção de gás/fogo + estações ESD, pontos individualizados e fora
+  // das acomodações (removidos o detector em (70,14) e o ESD em (88,18)).
   const detection = new THREE.Group();
-  const detectorSpots = [[-14, 16], [-27, 15], [-41, 16], [8, 10], [8, -10], [30, 14], [-60, 0], [70, 14]];
-  detectorSpots.forEach(([x, z], i) => {
-    detection.add(pipeBetween([x, Y, z], [x, Y + 3.2, z], .08, M.steelDark));
-    const head = box(.55, .55, .55, i % 2 ? M.yellow : M.orange, x, Y + 3.5, z);
-    detection.add(head);
-    const eye = sphere(.14, new THREE.MeshStandardMaterial({ color: 0xff2222, emissive: 0xdd1111, emissiveIntensity: 2 }), x, Y + 3.5, z + .34);
+  const detectorSpots = [
+    { x: -88, z: 10, type: 'gas', name: 'Detector IR de gás — popa', area: 'popa' },
+    { x: -60, z: 0, type: 'h2s', name: 'Detector H₂S — área de processo', area: 'processo' },
+    { x: -41, z: 16, type: 'flame', name: 'Detector UV/IR de chama — bombordo', area: 'processo' },
+    { x: -27, z: 15, type: 'gas', name: 'Detector IR de gás — perfuração bombordo', area: 'perfuração' },
+    { x: -14, z: 16, type: 'flame', name: 'Detector UV/IR de chama — perfuração', area: 'perfuração' },
+    { x: 8, z: 10, type: 'gas', name: 'Detector IR de gás — perfuração central', area: 'perfuração' },
+    { x: 8, z: -10, type: 'h2s', name: 'Detector H₂S — perfuração boreste', area: 'perfuração' },
+    { x: 30, z: 14, type: 'flame', name: 'Detector UV/IR de chama — boreste', area: 'convés aberto' },
+    { x: 48, z: -14, type: 'gas', name: 'Detector IR de gás — convés boreste', area: 'convés aberto' },
+    { x: 58, z: 12, type: 'gas', name: 'Detector IR de gás — limite de vante', area: 'convés aberto' },
+  ];
+  const detectorKind = {
+    gas: ['gás combustível', 'infravermelho (IR)', 'Detector fixo industrial, invólucro Ex/IP66'],
+    h2s: ['H₂S', 'sensor eletroquímico', 'Detector fixo industrial, invólucro Ex/IP66'],
+    flame: ['chama', 'óptico UV/IR', 'Detector óptico UV/IR, invólucro industrial Ex'],
+  };
+  detectorSpots.forEach((spot, i) => {
+    const [what, tech, material] = detectorKind[spot.type];
+    const sensor = new THREE.Group();
+    sensor.add(pipeBetween([spot.x, Y, spot.z], [spot.x, Y + 3.2, spot.z], .08, M.steelDark));
+    sensor.add(box(.55, .55, .55, spot.type === 'flame' ? M.orange : M.yellow, spot.x, Y + 3.5, spot.z));
+    const eye = sphere(.14, new THREE.MeshStandardMaterial({
+      color: 0xff2222, emissive: 0xdd1111, emissiveIntensity: 2,
+    }), spot.x, Y + 3.5, spot.z + .34);
     eye.userData.noBatch = true;
-    detection.add(eye);
-    registry.animated.push((t) => { eye.material.emissiveIntensity = 1.2 + Math.sin(t * 2.4 + i * 1.7) * 1.1; });
+    sensor.add(eye);
+    detection.add(sensor);
+    registerPart(sensor, meta(`detector-${spot.type}-${i + 1}`, spot.name,
+      `Ponto de detecção de ${what} na área de ${spot.area}.`,
+      `<p>Sensor esquemático de ${what} por tecnologia ${tech}.</p><p><b>Classificação: HIPÓTESE DE PROJETO.</b> Quantidade, altura, orientação, setpoints, votação lógica e cobertura exigiriam estudo de dispersão e classificação de áreas; nenhum alcance certificado é declarado.</p>`,
+      material,
+      'Ponto de instalação esquemático; altura de referência 3,5 m',
+      'IMO MODU Code · IEC 60079 · IEC 61511 (referências)'));
+    registry.animated.push((t) => {
+      eye.material.emissiveIntensity = 1.2 + Math.sin(t * 2.4 + i * 1.7) * 1.1;
+    });
   });
-  for (const [x, z] of [[19, 12], [-8, 18], [58, 16], [88, 18]]) {
-    detection.add(box(.9, 1.5, .5, M.pipeRed, x, Y + 1.5, z));
-    detection.add(sphere(.2, M.yellow, x, Y + 1.9, z + .3));
+  const esdStations = [
+    { x: 19, z: 12, id: 'esd-station-drilling', name: 'Estação ESD manual — perfuração' },
+    { x: -8, z: 18, id: 'esd-station-port', name: 'Estação ESD manual — bombordo' },
+    { x: 58, z: 16, id: 'esd-station-forward', name: 'Estação ESD manual — limite de vante' },
+  ];
+  for (const station of esdStations) {
+    const panel = new THREE.Group();
+    panel.add(box(.9, 1.5, .5, M.pipeRed, station.x, Y + 1.5, station.z));
+    panel.add(sphere(.2, M.yellow, station.x, Y + 1.9, station.z + .3));
+    detection.add(panel);
+    registerPart(panel, meta(station.id, station.name,
+      'Estação manual de parada de emergência com acionamento local.',
+      '<p>Representação do hardware de um ponto manual de solicitação de ESD.</p><p><b>Classificação: HIPÓTESE DE PROJETO.</b> Níveis de parada, votação, circuitos, segregação e ações finais não são implementados por este elemento visual.</p>',
+      'Caixa industrial vermelha, botão de emergência amarelo',
+      'Painel esquemático ~0,9 × 1,5 m',
+      'IMO MODU Code · IEC 61511 · IEC 60079 (referências)'));
   }
   add(detection, meta('detection-esd', 'Detecção de gás/fogo e estações ESD',
-    'Detectores de gás, H₂S e chama vigiam as áreas de risco; botões ESD param a operação em níveis.',
-    '<p>Dois detectores confirmando gás disparam alarmes, fecham válvulas e podem disparar o ESD geral: para perfuração, isola poço e desliga fontes de ignição. As estações manuais ficam nas rotas de fuga.</p>',
-    'Sensores infravermelhos/catalíticos, caixas IP66',
-    'Cobertura por zonas de incêndio',
+    'Dez pontos identificados de detecção de gás, H₂S e chama, além de três estações ESD manuais.',
+    '<p>Sensores e estações têm fichas individuais e ficam no convés aberto, fora das acomodações. Não há lógica funcional de votação, alarme, fechamento de válvulas ou ESD automático nesta fatia: os pontos representam a instalação física esquemática.</p><p><b>Classificação: HIPÓTESE DE PROJETO.</b> Cobertura de detecção não calculada.</p>',
+    'Sensores infravermelhos/eletroquímicos/UV-IR, caixas IP66',
+    'Pontos distribuídos no convés aberto; cobertura não calculada',
     'IMO MODU Code · IEC 60079 (áreas classificadas)'));
   g.add(label('Detecção + ESD', [-27, Y + 8, 15], '#ff3355', .9));
 
@@ -272,7 +349,7 @@ export function buildSafety(scene) {
   makeDelugeZone({
     id: 'deluge-helideck', name: 'Dilúvio — helideck', area: 'helideck',
     header: heliDelugeRing,
-    feed: [[66, Y + 2.2, 19.6], [66, Y + 2.2, 19], [90, Y + 2.2, 19], [98, Y + 2.2, 17.8], [104, Y + 2.2, 15],
+    feed: [[60, Y + 2.2, 19.6], [66, Y + 2.2, 19.6], [66, Y + 2.2, 19], [90, Y + 2.2, 19], [98, Y + 2.2, 17.8], [104, Y + 2.2, 15],
       [110, Y + 18.5, 14.5]],
     nozzles: heliDelugeRing.slice(0, 8).map(([x, y, z]) => {
       const dx = 110 - x, dz = -z;
@@ -396,7 +473,7 @@ export function buildSafety(scene) {
     'SOLAS II-2 · IMO MODU Code · ISO 7010 (referências)'));
   escape.traverse((o) => { if (o.isMesh && o.material === routeMat) o.raycast = () => {}; });
 
-  flow([[-70, 4, 12], [-70, Y + 2.2, 19.6], [-20, Y + 2.2, 19.6], [40, Y + 2.2, 19.6], [84, Y + 2.2, 15]]);
+  flow([[-70, 4, 12], [-70, Y + 2.2, 19.6], [-20, Y + 2.2, 19.6], [40, Y + 2.2, 19.6], [60, Y + 2.2, 19.6], [60, Y + 2.2, 0]]);
   flow([[-70, 4, -12], [-70, Y + 2.2, -19.6], [-10, Y + 2.2, -19.6], [50, Y + 2.2, -19.6]]);
 
   return g;
