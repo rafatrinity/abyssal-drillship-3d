@@ -66,7 +66,8 @@ globalThis.window = {
   matchMedia: (q) => ({ matches: q.includes('coarse') }),
 };
 const realNow = performance.now.bind(performance);
-performance.now = () => fakeNow;
+// performance.now é read-only em alguns runtimes (Node 18): defineProperty.
+Object.defineProperty(performance, 'now', { value: () => fakeNow, configurable: true, writable: true });
 
 // ---------- controller com dublês de câmera/controles ----------
 const keyListeners = {};
@@ -201,5 +202,5 @@ const key = (type, k) => keyListeners[type]({ key: k, target: { tagName: 'BODY' 
   ok(picks.length === 3, 'clique no rótulo inspeciona');
   ui.destroy();
 }
-performance.now = realNow;
+Object.defineProperty(performance, 'now', { value: realNow, configurable: true, writable: true });
 console.log(`\nPASS — ${asserts} asserts (issue #31)`);
