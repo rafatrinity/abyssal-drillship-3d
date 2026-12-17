@@ -1,66 +1,154 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.11.0';
-import { registerPart, registry } from './catalog.js?v=5.11.0';
-import { buildCrewMember } from './crew.js?v=5.11.0';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.11.1';
+import { registerPart, registry } from './catalog.js?v=5.11.1';
+import { buildCrewMember } from './crew.js?v=5.11.1';
 
-// NS Abissal — dimensões de referência (classe Samsung 10000 / 7ª geração):
+// NS Abissal — dimensões de referência (classe Samsung 12000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
-// Torre 78 m · moonpool 14,0 × 7,9 m · BOP 18¾" 15.000 psi · DP3, 6 azimutais
+// Torre 78 m · moonpool 26 × 12,5 m · BOP 18¾" 15.000 psi · DP3, 6 azimutais
 export const DECK_Y = 20;          // convés principal acima da linha d'água
 export const BOW_X = 114, STERN_X = -114, HALF_BEAM = 21;
+export const BOOT_TOP_Y = 2.2, BOOT_BOT_Y = -0.2;
+export const MOONPOOL = { cx: 8, lenX: 26, widZ: 12.5 };
+
+// Loft de seções: [x, meia-boca no convés, meia-boca no fundo, y do fundo]
+// Inclui estações x=-5 e x=21 (bordas do moonpool) sem alterar o perfil externo.
+export const HULL_SECTIONS = [
+  [-114, 17.5, 13, -6], [-108, 20.4, 17, -11], [-92, 21, 19.5, -12],
+  [-50, 21, 20.2, -12], [-5, 21, 20.2, -12], [21, 21, 20.2, -12],
+  [50, 21, 20.2, -12], [82, 20.6, 18.5, -11.6], [98, 18.5, 13.5, -9.5],
+  [108, 13.5, 6.5, -5], [114, 4.5, 1.2, 2], [115.5, .4, .2, 9],
+];
+
+export function hullSectionAt(x) {
+  const secs = HULL_SECTIONS;
+  if (x <= secs[0][0]) return secs[0];
+  if (x >= secs[secs.length - 1][0]) return secs[secs.length - 1];
+  for (let i = 0; i < secs.length - 1; i++) {
+    const a = secs[i], b = secs[i + 1];
+    if (x >= a[0] && x <= b[0]) {
+      const t = (x - a[0]) / (b[0] - a[0]);
+      return [x, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t];
+    }
+  }
+  return secs[secs.length - 1];
+}
+
+export function hullProfileZ(s, y) {
+  const [, hb, hbb, yb] = s;
+  if (y >= 8) return hb;
+  if (y >= -2) return hb * (1 - 0.01 * ((8 - y) / 10));
+  const yChine = yb + 2.5;
+  if (y >= yChine) {
+    const t = (-2 - y) / Math.max(0.001, -2 - yChine);
+    return hb * 0.99 + (hbb - hb * 0.99) * t;
+  }
+  if (y > yb) {
+    const t = (yChine - y) / 2.5;
+    return hbb + (hbb * 0.55 - hbb) * t;
+  }
+  return hbb * 0.55;
+}
+
+export function hullHalfBeamAt(x, y) {
+  return hullProfileZ(hullSectionAt(x), y);
+}
 
 function hullGeometry() {
-  // Loft de seções: [x, meia-boca no convés, meia-boca no fundo, y do fundo]
-  const sections = [
-    [-114, 17.5, 13, -6], [-108, 20.4, 17, -11], [-92, 21, 19.5, -12],
-    [-50, 21, 20.2, -12], [0, 21, 20.2, -12], [50, 21, 20.2, -12],
-    [82, 20.6, 18.5, -11.6], [98, 18.5, 13.5, -9.5], [108, 13.5, 6.5, -5],
-    [114, 4.5, 1.2, 2], [115.5, .4, .2, 9],
+  const sections = HULL_SECTIONS;
+  const cTop = new THREE.Color(0x1b3a5c), cBoot = new THREE.Color(0x10151a), cBot = new THREE.Color(0x7a2418);
+  const paintColor = (y, band) => (band === 'top' ? cTop : band === 'boot' ? cBoot : band === 'bot' ? cBot : (y > BOOT_TOP_Y ? cTop : (y >= BOOT_BOT_Y ? cBoot : cBot)));
+  // Anéis extras nas cotas de boot-top/linha d'água (fronteiras secas de pintura)
+  const sidePt = (s, y, side, band) => {
+    const yc = Math.max(y, s[3]);
+    return [s[0], yc, side * hullProfileZ(s, yc), band];
+  };
+  const sideRingLevels = [
+    [DECK_Y, 'top'], [8, 'top'], [BOOT_TOP_Y + 0.04, 'top'], [BOOT_TOP_Y, 'boot'],
+    [BOOT_BOT_Y + 0.04, 'boot'], [BOOT_BOT_Y, 'bot'], [-2, 'bot'],
   ];
   const ring = (s) => {
-    const [x, hb, hbb, yb] = s;
-    return [
-      [x, DECK_Y, -hb], [x, 8, -hb], [x, -2, -hb * .99], [x, yb + 2.5, -hbb],
-      [x, yb, -hbb * .55], [x, yb, hbb * .55], [x, yb + 2.5, hbb],
-      [x, -2, hb * .99], [x, 8, hb], [x, DECK_Y, hb],
-    ];
+    const [x, , hbb, yb] = s;
+    const pts = [];
+    for (const [y, band] of sideRingLevels) pts.push(sidePt(s, y, -1, band));
+    pts.push([x, yb + 2.5, -hbb, 'bot']);
+    pts.push([x, yb, -hbb * .55, 'bot']);
+    pts.push([x, yb, hbb * .55, 'bot']);
+    pts.push([x, yb + 2.5, hbb, 'bot']);
+    for (let k = sideRingLevels.length - 1; k >= 0; k--) {
+      const [y, band] = sideRingLevels[k];
+      pts.push(sidePt(s, y, 1, band));
+    }
+    return pts;
   };
   const rings = sections.map(ring);
   const pos = [], col = [], uv = [], idx = [];
-  const cTop = new THREE.Color(0x1b3a5c), cMid = new THREE.Color(0x10263e), cBot = new THREE.Color(0x7a2418);
-  rings.forEach((r) => r.forEach(([x, y, z]) => {
+  rings.forEach((r) => r.forEach(([x, y, z, band]) => {
     pos.push(x, y, z);
     uv.push(x / 14, y / 14);   // UV em metros: 1 tile de textura ≈ 14 m de chapa
-    const c = y > 1.5 ? cTop : (y > -1 ? cMid : cBot);
+    const c = paintColor(y, band);
     col.push(c.r, c.g, c.b);
   }));
   const n = rings[0].length;
+  const botLeftIdx = sideRingLevels.length + 1;   // j do canto esquerdo do fundo plano
   for (let i = 0; i < rings.length - 1; i++)
     for (let j = 0; j < n - 1; j++) {
+      if (j === botLeftIdx) continue;   // fundo plano gerado abaixo com recorte do moonpool
       const a = i * n + j, b = a + n;
       idx.push(a, b, a + 1, b, b + 1, a + 1);
     }
-  // tampa do convés (leque simples entre as bordas)
-  const deckStart = pos.length / 3;
-  sections.forEach(([x, hb]) => {
-    pos.push(x, DECK_Y, -hb, x, DECK_Y, hb);
-    uv.push(x / 14, -hb / 14, x / 14, hb / 14);
-    col.push(.13, .27, .19, .13, .27, .19);
-  });
+
+  const mpMinX = MOONPOOL.cx - MOONPOOL.lenX / 2;
+  const mpMaxX = MOONPOOL.cx + MOONPOOL.lenX / 2;
+  const mpHalfZ = MOONPOOL.widZ / 2;
+  const addQuad = (p00, p01, p10, p11, color, flip = false) => {
+    const base = pos.length / 3;
+    for (const [x, y, z] of [p00, p01, p10, p11]) {
+      pos.push(x, y, z);
+      uv.push(x / 14, z / 14);
+      col.push(color[0], color[1], color[2]);
+    }
+    if (flip) idx.push(base, base + 2, base + 1, base + 2, base + 3, base + 1);
+    else idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+  };
+
+  // Tampa do convés (normal +Y) com recorte real do moonpool x=[-5,21], z=[-6.25,6.25]
+  const deckCol = [.13, .27, .19];
   for (let i = 0; i < sections.length - 1; i++) {
-    const a = deckStart + i * 2;
-    idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    const [x0, hb0] = sections[i], [x1, hb1] = sections[i + 1];
+    const inMoon = x0 >= mpMinX - 1e-4 && x1 <= mpMaxX + 1e-4;
+    if (inMoon) {
+      addQuad([x0, DECK_Y, -hb0], [x0, DECK_Y, -mpHalfZ], [x1, DECK_Y, -hb1], [x1, DECK_Y, -mpHalfZ], deckCol);
+      addQuad([x0, DECK_Y, mpHalfZ], [x0, DECK_Y, hb0], [x1, DECK_Y, mpHalfZ], [x1, DECK_Y, hb1], deckCol);
+    } else {
+      addQuad([x0, DECK_Y, -hb0], [x0, DECK_Y, hb0], [x1, DECK_Y, -hb1], [x1, DECK_Y, hb1], deckCol);
+    }
   }
-  // tampas das extremidades (popa transom + proa): leque do anel
+  // Fundo plano (normal -Y) com recorte real do moonpool
+  const botCol = [cBot.r, cBot.g, cBot.b];
+  for (let i = 0; i < sections.length - 1; i++) {
+    const [x0, , hbb0, yb0] = sections[i], [x1, , hbb1, yb1] = sections[i + 1];
+    const z0 = hbb0 * .55, z1 = hbb1 * .55;
+    const inMoon = x0 >= mpMinX - 1e-4 && x1 <= mpMaxX + 1e-4;
+    if (inMoon) {
+      addQuad([x0, yb0, -z0], [x0, yb0, -mpHalfZ], [x1, yb1, -z1], [x1, yb1, -mpHalfZ], botCol, true);
+      addQuad([x0, yb0, mpHalfZ], [x0, yb0, z0], [x1, yb1, mpHalfZ], [x1, yb1, z1], botCol, true);
+    } else {
+      addQuad([x0, yb0, -z0], [x0, yb0, z0], [x1, yb1, -z1], [x1, yb1, z1], botCol, true);
+    }
+  }
+
+  // Tampas das extremidades (popa transom + proa): leque do anel com fronteiras secas
   for (const ri of [0, rings.length - 1]) {
     const ringPts = rings[ri], cx = ringPts[0][0];
     const ci = pos.length / 3;
-    pos.push(cx, 4, 0); uv.push(cx / 14, 0); col.push(.07, .13, .2);
-    ringPts.forEach(([x, y, z]) => { pos.push(x, y, z); uv.push(x / 14, y / 14);
-      const c = y > 1.5 ? cTop : (y > -1 ? cMid : cBot); col.push(c.r, c.g, c.b); });
+    pos.push(cx, 4, 0); uv.push(cx / 14, 0); col.push(cTop.r, cTop.g, cTop.b);
+    ringPts.forEach(([x, y, z, band]) => {
+      pos.push(x, y, z); uv.push(x / 14, y / 14);
+      const c = paintColor(y, band); col.push(c.r, c.g, c.b);
+    });
     for (let j = 0; j < ringPts.length - 1; j++)
       ri === 0 ? idx.push(ci, ci + 1 + j + 1, ci + 1 + j) : idx.push(ci, ci + 1 + j, ci + 1 + j + 1);
-    // fecha topo do anel até o convés
     ri === 0 ? idx.push(ci, ci + 1, ci + ringPts.length) : idx.push(ci, ci + ringPts.length, ci + 1);
   }
   const geo = new THREE.BufferGeometry();
@@ -111,7 +199,7 @@ export function buildShip(scene) {
   add(hull, {
     id: 'hull', system: 'estrutura', name: 'Casco — navio sonda DP3',
     brief: 'Casco de navio sonda de 7ª geração, 228 × 42 m, com moonpool central e posicionamento dinâmico DP3 para lâmina d’água ultraprofunda.',
-    detail: '<p>Referência de classe: Samsung 10000 (ex.: Petrobras 10000) e Deepwater Aquila. O casco em forma de navio permite navegar entre locações a ~12 nós e manter posição só com propulsores, sem âncoras, em águas de até ~3.600 m.</p><p>Abaixo da linha d’água, tinta anti-incrustante vermelha. As placas, costuras de solda e escorridos são textura procedural (HIPÓTESE visual, tile ≈ 14 m); dimensões do casco são HIPÓTESE DE PROJETO da classe.</p>',
+    detail: '<p>Referência de classe adotada: Samsung 12000 (228 × 42 m, moonpool 25,6 × 12,48 m); Deepwater Aquila (238,4 × 42 m, moonpool 35 × 9,7 m) é referência comparativa, não a classe do NS Abissal. O casco em forma de navio permite navegar entre locações a ~12 nós e manter posição só com propulsores, sem âncoras, em águas de até ~3.600 m.</p><p>Abaixo da linha d’água, tinta anti-incrustante vermelha. As placas, costuras de solda e escorridos são textura procedural (HIPÓTESE visual, tile ≈ 14 m); dimensões do casco são HIPÓTESE DE PROJETO da classe.</p>',
     material: 'Aço naval AH36/DH36 soldado, tinta epóxi + anti-incrustante',
     dimensions: 'LOA 228 m · boca 42 m · pontal 19 m · calado ~12 m',
     standard: 'ABS / DNV MODU · IMO MODU Code',
@@ -333,20 +421,34 @@ export function buildShip(scene) {
   });
   ship.add(label('Torre de perfuração · 78 m', [dx, topY + 9, 0], '#00e5ff'));
 
-  // moonpool (abertura escura no convés sob a torre)
+  // moonpool (abertura passante do convés à quilha sob a torre)
   const moon = new THREE.Group();
-  moon.add(box(27, 1.1, 13.8, M.steelDark, dx, DECK_Y + .35, 0));                 // borda estrutural
-  moon.add(box(26, .5, 12.5, M.rubber, dx, DECK_Y + .55, 0));                    // abertura
-  for (const sz of [-1, 1]) moon.add(box(26, 16, .6, M.steelDark, dx, DECK_Y - 8, sz * 6.25));
-  for (const sx of [-1, 1]) moon.add(box(.6, 16, 12.5, M.steelDark, dx + sx * 13, DECK_Y - 8, 0));
-  const moonWater = box(25.6, .3, 12.1, new THREE.MeshStandardMaterial({ color: 0x0a4a66, roughness: .15, metalness: .4 }), dx, 1.2, 0);
+  const mpL = MOONPOOL.lenX, mpW = MOONPOOL.widZ, mpWallT = .65, mpHeight = DECK_Y - (-12);
+  // coaming vazado de 4 lados sobre a abertura recortada no convés
+  for (const sz of [-1, 1]) {
+    moon.add(box(mpL + 1.4, 1.0, mpWallT, M.steelDark, dx, DECK_Y + .5, sz * (mpW / 2 + mpWallT / 2)));
+    moon.add(box(mpL, mpHeight, mpWallT, M.steelDark, dx, (DECK_Y - 12) / 2, sz * (mpW / 2 + mpWallT / 2)));
+  }
+  for (const sx of [-1, 1]) {
+    moon.add(box(mpWallT, 1.0, mpW, M.steelDark, dx + sx * (mpL / 2 + mpWallT / 2), DECK_Y + .5, 0));
+    moon.add(box(mpWallT, mpHeight, mpW, M.steelDark, dx + sx * (mpL / 2 + mpWallT / 2), (DECK_Y - 12) / 2, 0));
+  }
+  // anteparas amortecedoras internas (baffles) na faixa da linha d'água
+  for (const by of [-3.5, 1.5]) for (const bx of [dx - 7.5, dx + 7.5]) {
+    moon.add(box(.4, 1.1, mpW - .2, M.steel, bx, by, 0));
+  }
+  // lâmina d'água interna translúcida na cota do mar (y=0.1)
+  const moonWater = box(mpL - .4, .25, mpW - .4, new THREE.MeshStandardMaterial({
+    color: 0x0a4a66, roughness: .15, metalness: .4, transparent: true, opacity: .72, depthWrite: false,
+  }), dx, .1, 0);
+  moonWater.castShadow = false;
   moon.add(moonWater);
   add(moon, {
     id: 'moonpool', system: 'drilling', name: 'Moonpool',
-    brief: 'Abertura no casco por onde descem riser, BOP e equipamentos submarinos. Dimensão em validação (ver detalhada).',
-    detail: '<p>É o “poço” do navio: conecta o drill floor ao mar. Por ele passam o riser marinho, o conjunto do BOP de 18¾″/15.000 psi e ferramentas, com tensionadores que compensam o balanço.</p><p><b>Classificação: HIPÓTESE DE PROJETO.</b> A ficha oficial do Deepwater Aquila (Transocean) registra moonpool de 35 × 9,7 m num navio dual-activity de 238,4 m; adotamos 26 × 12,5 m para o NS Abissal dual-activity (consenso Gemini+ChatGPT; Stena Forth 228×42 m documenta 25,6 × 12,48 m).</p>',
-    material: 'Aço naval com revestimento e guias de riser',
-    dimensions: '26 × 12,5 m (hipótese; Stena Forth documentado: 25,6 × 12,48 m)',
+    brief: 'Abertura passante no casco (convés à quilha) por onde descem riser, BOP e equipamentos submarinos — referência Samsung 12000.',
+    detail: '<p>É o “poço” do navio: atravessa o casco do convés principal (y=20 m) até o fundo plano (y=−12 m), com coaming estrutural e anteparas amortecedoras (baffles) contra ressonância de ondas.</p><p><b>Referência de classe — Samsung 12000:</b> adotamos 26 × 12,5 m em coerência com o projeto Samsung 12000 (228 × 42 m, pontal 19 m, calado operacional 11,5–12 m, moonpool de 25,6 × 12,48 m conforme fichas Ocean Rig Mylos/Apollo/Athena e Stena Forth). Já o Deepwater Aquila (238,4 × 42 m) usa moonpool alongado de 35 × 9,7 m.</p>',
+    material: 'Aço naval com revestimento, baffles internos e guias de riser',
+    dimensions: '26 × 12,5 m (referência Samsung 12000: 25,6 × 12,48 m)',
     standard: 'ABS / DNV MODU',
   });
 
@@ -494,9 +596,7 @@ export function buildShip(scene) {
     const plate = box(36, 4.2, .35, nameTex('NS ABISSAL'), 80, 15.2, s * 20.85);
     if (s < 0) plate.rotation.y = Math.PI;
     ship.add(plate);
-    // marcas de calado na proa
-    for (let i = 0; i < 5; i++)
-      ship.add(box(3.2 - (i % 2), .32, .18, M.white, 104 - i * .8, -8 + i * 3.4, s * (15.5 - i * .9)));
+    // marcas de calado em ballast.js (projetadas sobre o costado real com numerais)
   }
   const sternPlate = box(.35, 5, 30, nameTex('NS ABISSAL', 'RIO DE JANEIRO'), -114.4, 14, 0);
   ship.add(sternPlate);
