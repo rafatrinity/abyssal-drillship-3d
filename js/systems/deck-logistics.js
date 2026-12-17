@@ -80,5 +80,64 @@ export function buildDeckLogistics(scene) {
     '<p>Válvulas master/wing controlam a produção do poço completado; painel de intervenção permite ao ROV operar válvulas. Diferente do BOP, que é equipamento temporário de perfuração.</p>',
     'Aço forjado F22, pintura amarela submarina', '~4,5 m de altura típica'));
   g.add(label('Árvore de natal', [58, -164, -52], '#00e5ff', .9));
+
+  // ---------- Defensas pneumáticas + carretéis de cabo para PSV (issue #4) ----------
+  // ship.js já coloca esferas simples no costado (estrutura); aqui registramos
+  // defensas com metadados do sistema mooring e carretéis de cabo sobressalente
+  // no convés, sem duplicar geometria nos mesmos pontos.
+  const fenders = new THREE.Group();
+  // defensas adicionais um pouco deslocadas (não coincidem com -84/-52/-20 de ship.js);
+  // -28 em vez de -4: a proa do PSV termina em x≈-10 no mundo (revisão Gemini PR #54)
+  for (const fx of [-68, -36, -28]) {
+    const f = sphere(2.4, M.rubber, fx, 3.2, 44); // mesmo alinhamento das defensas de ship.js
+    f.scale.set(1.55, 0.82, 0.82);
+    fenders.add(f);
+    // correntes / cabos de retenção da defensa ao costado
+    fenders.add(pipeBetween([fx, 5.2, 44], [fx, Y, 20.5], 0.07, M.steelDark));
+    fenders.add(pipeBetween([fx - 1.2, 4.0, 44], [fx - 1.2, Y - 0.5, 20.8], 0.06, M.steelDark));
+  }
+  add(fenders, {
+    id: 'psv-fenders',
+    system: 'mooring',
+    name: 'Defensas pneumáticas (bordo PSV)',
+    brief: 'Defensas pneumáticas flutuantes entre o costado do sonda e o PSV de apoio, com correntes de retenção.',
+    detail: '<p>Absorvem o contato residual durante transferência de carga. O PSV opera em DP2; o sonda em DP3 ultraprofundo. As defensas complementam os cabos de amarração ship-to-ship (peça em mooring-instruments). Dimensão e pressão típicas de Yokohama/pneumatic fenders usados em operações offshore.</p>',
+    material: 'Borracha reforçada com cordas sintéticas, válvula de ar',
+    dimensions: 'Ø ~2,4–3,3 m (modelo) · 3 unidades adicionais',
+    standard: 'ISO 17357 · OCIMF MEG4',
+  });
+
+  // carretéis de cabo de amarração sobressalente no convés (logística)
+  const reels = new THREE.Group();
+  // arbitragem Muse: fora do estoque de riser (x -81..-51) e do contêiner (-40,15)
+  for (const [rx, rz] of [[-30, 18], [28, 18]]) {
+    reels.add(box(3.6, 0.35, 2.4, M.steelDark, rx, Y + 0.18, rz));          // base
+    const reel = cyl(1.35, 1.35, 2.0, M.yellow, rx, Y + 1.55, rz, 16);
+    reel.rotation.x = Math.PI / 2;
+    reels.add(reel);
+    for (const oz of [-1.1, 1.1]) {
+      const fl = cyl(1.55, 1.55, 0.16, M.steelDark, rx, Y + 1.55, rz + oz, 14);
+      fl.rotation.x = Math.PI / 2;
+      reels.add(fl);
+    }
+    // cabo enrolado (hipótese visual — anéis)
+    for (let k = 0; k < 4; k++) {
+      const coil = cyl(1.05 - k * 0.08, 1.05 - k * 0.08, 1.7, M.rubber, rx, Y + 1.55, rz, 12);
+      coil.rotation.x = Math.PI / 2;
+      reels.add(coil);
+    }
+  }
+  add(reels, {
+    id: 'mooring-line-reels',
+    system: 'mooring',
+    name: 'Carretéis de cabo de amarração',
+    brief: 'Dois carretéis de cabo sobressalente no convés de bombordo para amarração a PSV e cais.',
+    detail: '<p>Cabos de fibra (HMPE/poliéster) estocados em carretéis próximos aos pontos de amarração a PSV. Complementam as linhas já lançadas (psv-mooring-lines) e os cabeços do sistema de ancoragem auxiliar. Em ultraprofundo o station-keeping do poço é DP3; estes carretéis servem à logística ship-to-ship e a atracação.</p>',
+    material: 'Estrutura de aço, cabo de fibra de alto módulo',
+    dimensions: '2 carretéis · Ø tambor ~2,7 m · cabo Ø 48–64 mm',
+    standard: 'OCIMF MEG4 · IMCA',
+  });
+  g.add(label('Defensas · cabos PSV', [-52, Y + 6, 22], '#ffe600', 0.75));
+
   return g;
 }
