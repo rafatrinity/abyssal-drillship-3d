@@ -222,21 +222,128 @@ export function buildShip(scene) {
   (registry.windowMats ??= []).push(winMat);
   accom.add(prism(chamfer(34,36,5), 21, winMat, 88, DECK_Y, 0));
   accom.add(prism(chamfer(36,38,5.5), 1.2, M.steelDark, 88, DECK_Y + 21, 0));
-  // ponte de comando com vidros inclinados
-  accom.add(prism(chamfer(13,40,6), 4.6, M.white, 99.5, DECK_Y + 22.1, 0));
-  accom.add(prism(chamfer(14,41,6.5), .7, M.steelDark, 99.5, DECK_Y + 26.7, 0));
-  for (let i=0;i<9;i++){ const gz=-16+i*4;
-    const pane=box(.35,3.1,3.6,M.glass,106.15-Math.abs(gz)*.045,DECK_Y+24.9,gz);
-    pane.rotation.z=-.18; pane.rotation.y=-gz*.012; accom.add(pane); }
-  for (const s of [-1, 1]) { const wing=box(10.5,3.1,.35,M.glass,100,DECK_Y+24.9,s*20.05);
-    wing.rotation.x=s*.1; accom.add(wing); }
-  // mastro, radares, antenas
-  accom.add(pipeBetween([94, DECK_Y + 22, 0], [94, DECK_Y + 40, 0], .28, M.steel));
-  accom.add(box(7, .35, 1.1, M.white, 94, DECK_Y + 36, 0));
-  const radar = box(5.4, .3, .8, M.white, 94, DECK_Y + 33.4, 0); radar.userData.noBatch = true; accom.add(radar);
+  // ponte de comando oca: parapeito, núcleo interno e faixa envidraçada
+  // seguindo o perímetro chanfrado (face frontal x=106 |z|<=14; chanfros
+  // x+|z|=120; ré x=93). Interior legível através do vidro translúcido.
+  accom.add(prism(chamfer(13,40,6), 1.5, M.white, 99.5, DECK_Y + 22.1, 0)); // parapeito
+  accom.add(prism(chamfer(12.8,39.8,5.9), .16, M.steelDark, 99.5, DECK_Y + 22.1, 0)); // piso/soleira interna
+  accom.add(prism(chamfer(5,34,2), 4.6, M.steelDark, 95.5, DECK_Y + 22.1, 0)); // núcleo interno (ré)
+  accom.add(prism(chamfer(14,41,6.5), .7, M.steelDark, 99.5, DECK_Y + 26.7, 0)); // teto
+  const bridgeGlass = new THREE.MeshPhysicalMaterial({ color: 0x16384d, roughness: .08, metalness: .1,
+    transparent: true, opacity: .5, envMapIntensity: 1.6, side: THREE.DoubleSide });
+  const glassY = DECK_Y + 25.15; // faixa 23,6..26,7 (sobre o parapeito, sob o teto)
+  for (let i = 0; i < 8; i++) { const gz = -12.25 + i * 3.5; // painéis frontais
+    const pane = box(.18, 3.1, 3.4, bridgeGlass, 106.05, glassY, gz);
+    pane.rotation.z = -.06; accom.add(pane); }
+  for (let i = 0; i <= 8; i++) // montantes frontais apoiados no parapeito/teto
+    accom.add(box(.24, 3.1, .22, M.steelDark, 106.05, glassY, -14 + i * 3.5));
+  for (const s of [-1, 1]) { // painéis dos chanfros de vante e de ré + ré
+    const fwd = box(.18, 3.1, 8.2, bridgeGlass, 103.06, glassY, s * 17.06);
+    fwd.rotation.y = -s * Math.PI / 4; accom.add(fwd);
+    const aft = box(.18, 3.1, 8.2, bridgeGlass, 96.06, glassY, s * 17.06);
+    aft.rotation.y = s * Math.PI / 4; accom.add(aft);
+    accom.add(box(.24, 3.1, .24, M.steelDark, 106, glassY, s * 14)); // canto vante
+    accom.add(box(.24, 3.1, .24, M.steelDark, 100, glassY, s * 20)); // canto lateral
+    accom.add(box(.24, 3.1, .24, M.steelDark, 93, glassY, s * 14)); } // canto ré
+  accom.add(box(.18, 3.1, 27.6, bridgeGlass, 92.95, glassY, 0)); // painel de ré
+  // consoles DP/navegação recuados dentro do perímetro envidraçado:
+  // corpo x 103,1..104,1, telas até x~104,45 — atrás da face frontal
+  // (x=106) e dos chanfros (x+|z|=120); cadeiras em x~102, visíveis.
+  const consoles = new THREE.Group();
+  const screenMat = new THREE.MeshStandardMaterial({ color: 0x0a2e3a, emissive: 0x1fb6d4,
+    emissiveIntensity: .9, roughness: .3 });
+  for (let i = 0; i < 6; i++) { const cz = -13.75 + i * 5.5;
+    consoles.add(box(1.0, 1.15, 3.4, M.steelDark, 103.6, DECK_Y + 22.85, cz));
+    const desk = box(1.2, .14, 3.6, M.steel, 103.6, DECK_Y + 23.5, cz);
+    desk.rotation.z = -.22; consoles.add(desk);
+    for (const dz of [-1.05, 0, 1.05]) {
+      const scr = box(.1, .95, .95, screenMat, 104.25, DECK_Y + 24.15, cz + dz);
+      scr.rotation.z = -.28; consoles.add(scr);
+      consoles.add(box(.5, .08, .12, M.steelDark, 104.0, DECK_Y + 23.72, cz + dz)); } // braço da tela
+    consoles.add(cyl(.3, .36, .85, M.steelDark, 102.2, DECK_Y + 22.7, cz, 10)); // pedestal cadeira
+    consoles.add(box(.85, .16, .85, M.rubber, 102.2, DECK_Y + 23.2, cz)); // assento
+    consoles.add(box(.16, 1.1, .8, M.rubber, 101.78, DECK_Y + 23.85, cz)); } // encosto
+  for (const s of [-1, 1]) { // consoles das asas paralelos ao chanfro, dentro dele
+    const wing = new THREE.Group();
+    wing.position.set(101.8, 0, s * 17.2); wing.rotation.y = (2 - s) * Math.PI / 4; // +z local = normal externa do chanfro
+    wing.add(box(3.2, 1.15, .9, M.steelDark, 0, DECK_Y + 22.85, 0));
+    wing.add(box(3.3, .14, 1.05, M.steel, 0, DECK_Y + 23.5, 0));
+    const scr = box(1.4, .9, .1, screenMat, 0, DECK_Y + 24.15, .52);
+    scr.rotation.x = .25; wing.add(scr);
+    wing.add(cyl(.3, .36, .85, M.steelDark, 0, DECK_Y + 22.7, -1.15, 10));
+    wing.add(box(.85, .16, .85, M.rubber, 0, DECK_Y + 23.2, -1.15));
+    wing.add(box(.8, 1.1, .16, M.rubber, 0, DECK_Y + 23.85, -1.57));
+    consoles.add(wing); }
+  accom.add(consoles);
+  registerPart(consoles, {
+    id: 'bridge-consoles', system: 'dp', name: 'Consoles do passadiço (DP/navegação)',
+    brief: 'Fileira de consoles com telas de DP, ECDIS, radar e comunicações atrás dos vidros inclinados da ponte.',
+    detail: '<p>Seis estações frontais e uma em cada asa de ponte, com telas inclinadas legíveis através do vidro. Arranjo típico de ponte DP3 com visão para o helideck à vante e para as asas sobre os costados (HIPÓTESE de arranjo; equipamentos reais variam por unidade).</p>',
+    material: 'Consoles de aço, telas LCD, cadeiras de operador',
+    dimensions: '6 estações frontais + 2 de asa, recuadas atrás do envidraçado',
+    standard: 'IMO MSC/Circ.645 (DP) · SOLAS V',
+  });
+  // mastro, yardarms, radares e antenas (grupo registrado antes do pai)
+  const mast = new THREE.Group();
+  mast.add(pipeBetween([94, DECK_Y + 22, 0], [94, DECK_Y + 40.25, 0], .28, M.steel));
+  mast.add(cyl(.9, 1.15, 1.6, M.steelDark, 94, DECK_Y + 22.6, 0, 12)); // base/pedestal
+  for (const [yy, len] of [[DECK_Y + 37.6, 11], [DECK_Y + 34.8, 8.5]]) {
+    mast.add(pipeBetween([94, yy, -len / 2], [94, yy, len / 2], .09, M.steel)); // yardarm
+    for (const s of [-1, 1])
+      mast.add(pipeBetween([94, yy, s * (len / 2 - .3)], [94, yy + 2.6, s * (len / 2 - .3)], .035, M.steelDark)); // whips VHF
+  }
+  mast.add(box(3.4, .16, 3.4, M.steelDark, 94, DECK_Y + 32.2, 0)); // plataforma
+  mast.add(railing([92.4, DECK_Y + 32.28, -1.6], [92.4, DECK_Y + 32.28, 1.6], M.yellow));
+  mast.add(railing([95.6, DECK_Y + 32.28, -1.6], [95.6, DECK_Y + 32.28, 1.6], M.yellow));
+  for (const s of [-1, 1]) // montantes da escada de gato, do teto à plataforma
+    mast.add(pipeBetween([93.55, DECK_Y + 27.4, s * .31], [93.55, DECK_Y + 32.28, s * .31], .045, M.steelDark));
+  for (let i = 0; i < 6; i++) // degraus entre os montantes
+    mast.add(box(.08, .08, .62, M.steelDark, 93.55, DECK_Y + 28 + i * .8, 0));
+  for (const yy of [28.2, 30.2, 32.1]) // afastadores escada->mastro
+    mast.add(pipeBetween([93.55, DECK_Y + yy, 0], [94, DECK_Y + yy, 0], .04, M.steelDark));
+  mast.add(cyl(.55, .7, .8, M.steelDark, 94, DECK_Y + 35.55, 0, 12)); // pedestal radar S
+  mast.add(box(7, .35, 1.1, M.white, 94, DECK_Y + 36.1, 0));
+  mast.add(cyl(.45, .62, .75, M.steelDark, 94, DECK_Y + 32.65, 0, 12)); // pedestal radar X sobre a plataforma
+  mast.add(cyl(.34, .4, .35, M.steel, 94, DECK_Y + 33.15, 0, 12)); // mancal até a barra
+  const radar = box(5.4, .3, .8, M.white, 94, DECK_Y + 33.45, 0); radar.userData.noBatch = true; mast.add(radar);
   registry.animated.push((t) => { radar.rotation.y = t * 1.4; });
-  accom.add(sphere(2.1, M.white, 84, DECK_Y + 24.5, -12));   // radome VSAT
-  accom.add(sphere(1.6, M.white, 84, DECK_Y + 24, 12));
+  mast.add(sphere(.55, M.white, 91.8, DECK_Y + 23.1, 5.5)); // domo GPS
+  mast.add(cyl(.3, .4, .9, M.steelDark, 91.8, DECK_Y + 22.55, 5.5, 10));
+  mast.add(cyl(.14, .14, .3, M.steelDark, 94, DECK_Y + 39.1, 0, 10)); // cubo do anemômetro no mastro
+  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2; // conchas com braços ao cubo
+    mast.add(pipeBetween([94, DECK_Y + 39.1, 0],
+      [94 + Math.cos(a) * .42, DECK_Y + 39.1, Math.sin(a) * .42], .035, M.steelDark));
+    mast.add(sphere(.17, M.steelDark, 94 + Math.cos(a) * .42, DECK_Y + 39.1, Math.sin(a) * .42)); }
+  mast.add(pipeBetween([94, DECK_Y + 30.6, 0], [95, DECK_Y + 30.6, 0], .07, M.steelDark)); // suporte buzina
+  const horn = cyl(.16, .5, 1.3, M.white, 94.85, DECK_Y + 30.6, 0, 12); horn.rotation.z = Math.PI / 2; mast.add(horn);
+  mast.add(pipeBetween([94, DECK_Y + 29.4, 0], [94.85, DECK_Y + 29.4, 0], .07, M.steelDark)); // braço holofote
+  mast.add(box(.55, .55, .55, M.steelDark, 94.85, DECK_Y + 29.4, 0)); // holofote no braço
+  const obstMat = new THREE.MeshStandardMaterial({ color: 0x550000, emissive: 0xff2222, emissiveIntensity: .8 });
+  mast.add(sphere(.22, obstMat, 94, DECK_Y + 40.35, 0)); // luz de obstrução sobre o topo (40,25)
+  accom.add(mast);
+  registerPart(mast, {
+    id: 'bridge-mast', system: 'dp', name: 'Mastro principal, radares e antenas',
+    brief: 'Mastro sobre a ponte com radares de navegação X/S-band, yardarms com antenas VHF, GPS, anemômetro e luz de obstrução.',
+    detail: '<p>Dois radares em pedestais (barra longa S-band fixa na modelagem e barra X-band girando), vergas com whips VHF, plataforma com guarda-corpo e escada de gato, domo GPS, anemômetro de conchas, buzina e holofote. Arranjo típico (HIPÓTESE); alturas garantem visada livre sobre a superestrutura.</p>',
+    material: 'Aço pintado, antenas de fibra de vidro',
+    dimensions: 'Mastro ~18 m sobre o teto da ponte · radares 7,0 e 5,4 m',
+    standard: 'SOLAS V · IMO performance standards (radar/AIS)',
+  });
+  // radomes VSAT sobre pedestais apoiados no teto (topo local DECK_Y+22,2)
+  const radomes = new THREE.Group();
+  for (const [rz, rr, ry] of [[-12, 2.1, DECK_Y + 24.5], [12, 1.6, DECK_Y + 24]]) {
+    radomes.add(cyl(rr * .62, rr * .78, 1.7, M.steelDark, 84, DECK_Y + 22.95, rz, 14));
+    radomes.add(cyl(rr * .8, rr * .8, .22, M.steel, 84, DECK_Y + 23.85, rz, 14));
+    radomes.add(sphere(rr, M.white, 84, ry, rz)); }
+  accom.add(radomes);
+  registerPart(radomes, {
+    id: 'vsat-radomes', system: 'dp', name: 'Radomes VSAT',
+    brief: 'Antenas satelitais estabilizadas sob radomes esféricos sobre pedestais no teto das acomodações.',
+    detail: '<p>Comunicação de dados/voz com terra e redundância de referências DP via satélite. Pedestais apoiados no teto do bloco, sem flutuar na borda (HIPÓTESE de arranjo).</p>',
+    material: 'Radome de fibra de vidro, pedestal de aço',
+    dimensions: 'Ø 4,2 m e Ø 3,2 m',
+    standard: 'SOLAS IV (GMDSS) · prática VSAT offshore',
+  });
   // chaminés / exaustão dos geradores
   for (const z of [-9, -3, 3, 9]) {
     accom.add(cyl(1.15, 1.3, 9, M.steelDark, 73, DECK_Y + 25, z));
@@ -257,19 +364,72 @@ export function buildShip(scene) {
     map: plateTexture({ seed: 91, plates: 6, contrast: .18, seam: .5, streaks: 8 }) });
   const heliDeck = cyl(13, 12.4, 1.1, heliMat, 104, DECK_Y + 15.5, 0, 8); heliDeck.rotation.y = Math.PI/8; heli.add(heliDeck);
   heli.add(cyl(13.4, 13.4, .35, M.steelDark, 104, DECK_Y + 14.85, 0, 8)).children;
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(6.2, .5, 4, 64), M.yellow);
+  // CAP 437: D declarado único 22,2 m (S-92) · massa 12,8 t.
+  // TD/PM amarelo: diâmetro interno 0,5D = 11,1 m, linha de 1 m.
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(6.05, .5, 4, 64), M.yellow);
   ring.rotation.x = Math.PI / 2; ring.scale.z = .18; ring.position.set(104, DECK_Y + 16.12, 0); heli.add(ring);
   // H branco 4,0 x 3,0 m, traço 0,75 (CAP 437)
   heli.add(box(.75, .14, 4, M.white, 102.9, DECK_Y + 16.12, 0));
   heli.add(box(.75, .14, 4, M.white, 105.1, DECK_Y + 16.12, 0));
   heli.add(box(2.2, .14, .75, M.white, 104, DECK_Y + 16.12, 0));
-  // rede de segurança inclinada no perímetro + postes
-  const netMat = new THREE.MeshStandardMaterial({ color: 0x9fb4bd, roughness: .7, metalness: .5, transparent: true, opacity: .45, side: THREE.DoubleSide });
-  const net = new THREE.Mesh(new THREE.CylinderGeometry(14.6, 13.1, 1.5, 8, 1, true), netMat);
-  net.rotation.y = Math.PI/8; net.position.set(104, DECK_Y + 15.6, 0); heli.add(net);
+  // marcações pintadas CAP 437 (grupo registrado antes do pai helideck)
+  const markings = new THREE.Group();
+  const paintWhite = new THREE.MeshStandardMaterial({ color: 0xf5f7f8, roughness: .85 });
+  const paintBlack = new THREE.MeshStandardMaterial({ color: 0x11151a, roughness: .85 });
+  // linha de perímetro branca de 0,30 m seguindo as 8 faces (apótema do convés 12,0 m)
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2;
+    const seg = box(.3, .1, 9.57, paintWhite, 104 + Math.cos(a) * 11.55, DECK_Y + 16.1, Math.sin(a) * 11.55);
+    seg.rotation.y = -a; markings.add(seg); }
+  // chevron preto na origem do OFS (setor livre à vante, +x), apontando ao centro
+  for (const sgn of [-1, 1]) {
+    const arm = box(2.6, .1, .62, paintBlack, 104 + 10.15, DECK_Y + 16.11, sgn * .92);
+    arm.rotation.y = -sgn * Math.PI / 4; markings.add(arm); } // ápice interno, abre p/ vante
+  // D-value, massa máxima e identificação pintados na faixa de ré, legíveis da aproximação
+  const txt = document.createElement('canvas'); txt.width = 1024; txt.height = 256;
+  const tc = txt.getContext('2d'); tc.clearRect(0, 0, 1024, 256);
+  tc.fillStyle = '#f5f7f8'; tc.textAlign = 'center';
+  tc.font = 'bold 118px Arial'; tc.fillText('22,2   12,8t', 512, 118);
+  tc.font = 'bold 72px Arial'; tc.fillText('NS ABISSAL', 512, 222);
+  const txtTex = new THREE.CanvasTexture(txt); txtTex.colorSpace = THREE.SRGBColorSpace; txtTex.anisotropy = 8;
+  const txtPlane = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 2.35),
+    new THREE.MeshStandardMaterial({ map: txtTex, transparent: true, roughness: .85, polygonOffset: true, polygonOffsetFactor: -2 }));
+  txtPlane.rotation.x = -Math.PI / 2; txtPlane.rotation.z = Math.PI / 2;
+  txtPlane.position.set(104 - 9.05, DECK_Y + 16.1, 0); txtPlane.receiveShadow = true;
+  markings.add(txtPlane);
+  // pontos de amarração (tie-downs) em dois anéis, fora do TD/PM
+  for (const rr of [8.6, 10.6]) for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + .26;
+    const tx = 104 + Math.cos(a) * rr, tz = Math.sin(a) * rr;
+    if (Math.abs(tx - 94.95) < 1.8 && Math.abs(tz) < 5.3) continue; // fora do texto de ré
+    markings.add(cyl(.3, .3, .1, M.steelDark, tx, DECK_Y + 16.08, tz, 10)); }
+  heli.add(markings);
+  registerPart(markings, {
+    id: 'helideck-markings', system: 'safety', name: 'Marcações CAP 437 do helideck',
+    brief: 'Linha de perímetro branca, chevron preto do OFS, D-value 22,2 m, massa 12,8 t e identificação NS ABISSAL pintados no convés.',
+    detail: '<p>Assinatura visual que o piloto lê na aproximação: TD/PM amarelo com interno de 0,5D (11,1 m), H branco 4×3 m, perímetro branco de 0,30 m, chevron marcando a origem do setor livre de obstáculos (OFS 210°, à vante) e figuras de D/massa com identificação da instalação. D declarado único de 22,2 m (classe S-92, referência Samsung 12000) deriva TD/PM, texto e metadados.</p>',
+    material: 'Tinta antiderrapante branca/amarela/preta',
+    dimensions: 'D 22,2 m · 12,8 t · TD/PM interno 11,1 m',
+    standard: 'CAP 437',
+  });
+  // rede de segurança flexível inclinada ~10°: borda interna no nível do convés
+  // (topo local DECK_Y+16,05), borda externa 0,32 m ABAIXO do convés (CAP 437)
+  const meshC = document.createElement('canvas'); meshC.width = meshC.height = 64;
+  const mc = meshC.getContext('2d'); mc.clearRect(0, 0, 64, 64);
+  mc.strokeStyle = '#c7d3da'; mc.lineWidth = 5;
+  mc.beginPath(); mc.moveTo(0, 2); mc.lineTo(64, 2); mc.moveTo(2, 0); mc.lineTo(2, 64); mc.stroke();
+  const meshTex = new THREE.CanvasTexture(meshC);
+  meshTex.wrapS = meshTex.wrapT = THREE.RepeatWrapping; meshTex.repeat.set(72, 3);
+  const netMat = new THREE.MeshStandardMaterial({ map: meshTex, transparent: true, alphaTest: .25,
+    roughness: .7, metalness: .5, side: THREE.DoubleSide });
+  const net = new THREE.Mesh(new THREE.CylinderGeometry(13.02, 14.85, .32, 8, 1, true), netMat);
+  net.rotation.y = Math.PI/8; net.position.set(104, DECK_Y + 15.89, 0);
+  net.castShadow = true; heli.add(net);
+  // outriggers: raio interno acompanha a borda real do octógono por ângulo
+  // (apótema do convés 12,01 m; da borda externa da rede 13,72 m), embutidos
+  const edgeR = (a, apothem) => apothem / Math.cos(((a + Math.PI / 8) % (Math.PI / 4)) - Math.PI / 8);
   for (let i = 0; i < 16; i++) { const a = i/16*Math.PI*2;
-    heli.add(pipeBetween([104+Math.cos(a)*13.1, DECK_Y+15, Math.sin(a)*13.1],
-      [104+Math.cos(a)*14.6, DECK_Y+16.3, Math.sin(a)*14.6], .07, M.steel)); }
+    const rIn = edgeR(a, 12.01) - .25, rOut = edgeR(a, 13.72) - .1;
+    heli.add(pipeBetween([104+Math.cos(a)*rIn, DECK_Y+16.05, Math.sin(a)*rIn],
+      [104+Math.cos(a)*rOut, DECK_Y+15.73, Math.sin(a)*rOut], .06, M.steel)); }
   // treliça de suporte + escada de acesso
   for (let i = 0; i < 8; i++) { const a = (i/8)*Math.PI*2 + Math.PI/8;
     heli.add(pipeBetween([104+Math.cos(a)*12.2, DECK_Y+15, Math.sin(a)*12.2],
@@ -277,16 +437,31 @@ export function buildShip(scene) {
     heli.add(pipeBetween([104+Math.cos(a)*12.2, DECK_Y+15, Math.sin(a)*12.2],
       [104+Math.cos(a+.78)*12.2, DECK_Y+11.5, Math.sin(a+.78)*12.2], .14, M.steel)); }
   for (let i=0;i<7;i++) heli.add(box(2.2,.18,.9,M.yellow,93.5-i*.9,DECK_Y+14.6-i*1.35,7.5));
-  // monitores de espuma DIFFS
-  for (const a of [.6,2.5,4.4]) { const mx=104+Math.cos(a)*11.6, mz=Math.sin(a)*11.6;
-    heli.add(cyl(.32,.4,1.5,M.pipeRed,mx,DECK_Y+16.7,mz,10));
-    heli.add(pipeBetween([mx,DECK_Y+17.4,mz],[mx-Math.cos(a)*1.6,DECK_Y+17.9,mz-Math.sin(a)*1.6],.18,M.pipeRed)); }
+  // DIFFS: bicos flush em anel dentro do convés + monitores FORA da rede/área de pouso
+  const diffs = new THREE.Group();
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + .2;
+    diffs.add(cyl(.2, .26, .14, M.pipeRed, 104 + Math.cos(a) * 10.9, DECK_Y + 16.1, Math.sin(a) * 10.9, 10)); }
+  for (const a of [2.5, 3.7, 4.9]) { const mx = 104 + Math.cos(a) * 15.6, mz = Math.sin(a) * 15.6;
+    diffs.add(pipeBetween([104 + Math.cos(a) * 12.6, DECK_Y + 14.9, Math.sin(a) * 12.6],
+      [mx, DECK_Y + 15.4, mz], .14, M.steelDark)); // suporte fora da rede
+    diffs.add(cyl(.3, .38, 1.3, M.pipeRed, mx, DECK_Y + 16.05, mz, 10));
+    diffs.add(pipeBetween([mx, DECK_Y + 16.7, mz],
+      [mx - Math.cos(a) * 1.7, DECK_Y + 17.25, mz - Math.sin(a) * 1.7], .17, M.pipeRed)); }
+  heli.add(diffs);
+  registerPart(diffs, {
+    id: 'helideck-diffs', system: 'safety', name: 'DIFFS — espuma do helideck',
+    brief: 'Sistema de espuma com bicos embutidos (flush) em anel no convés e monitores fora da rede de segurança.',
+    detail: '<p>Bicos DIFFS nivelados com o convés não viram obstáculos no setor de pouso; os monitores de espuma ficam fora da rede, sobre suportes, apontados ao centro. Arranjo conforme prática CAP 437 (HIPÓTESE de posições).</p>',
+    material: 'Aço pintado de vermelho, bicos de bronze',
+    dimensions: '16 bicos flush Ø 0,4 m · 3 monitores externos',
+    standard: 'CAP 437 · IMO MODU Code',
+  });
   add(heli, {
     id: 'helideck', system: 'safety', name: 'Helideck',
     brief: 'Heliponto octogonal para helicópteros pesados (S-92/AW139), com rede de segurança e combate a incêndio por espuma.',
-    detail: '<p>Diâmetro útil ~26 m, capacidade ~12 t. Sistemas DIFFS de espuma, luzes de perímetro e círculo de toque pintados em amarelo.</p>',
+    detail: '<p>D declarado 22,2 m (S-92), massa máxima 12,8 t, TD/PM interno 11,1 m (0,5D), marcações CAP 437 completas, rede inclinada com borda externa abaixo do convés e DIFFS flush com monitores externos.</p>',
     material: 'Aço/alumínio antiderrapante, rede de aço inoxidável',
-    dimensions: 'Octógono Ø 26 m (D-value) · 12 t · H 4×3 m',
+    dimensions: 'Octógono D 22,2 m · 12,8 t · H 4×3 m · TD/PM 11,1 m',
     standard: 'CAP 437 · IMO MODU Code',
   });
 
