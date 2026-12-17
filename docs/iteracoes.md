@@ -449,3 +449,19 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
 - Conflito de integração resolvido em js/ship.js (imports mantidos na
   versão vigente + crew.js). Bump v5.7.0 alinhando badge e cache-bust.
 - Testes e verificação visual registrados no comentário do épico #22.
+
+### v5.7.1 correções do teste geral do avatar (2026-12-16, issue #31)
+- O teste geral visual da v5.7.0 no site publicado encontrou defeitos
+  reais: spawn atrás de equipamento com câmera ocluída, menu Sistemas
+  aberto sobre o avatar/joystick, arranque lento demais no WASD,
+  saída para órbita rente ao convés e mira fora do centro em portrait.
+- PR #32 corrigiu spawn padrão para boreste com anti-oclusão 2.5D da
+  câmera, recolhimento/restauração do menu, arranque/deslize do
+  movimento, dica touch do joystick, saída em órbita ampla e
+  crosshair centrado com tap/clique de inspeção. Gemini recusou a
+  primeira versão só por portabilidade do teste no Node 18 e aprovou
+  o head corrigido após package.json type module e defineProperty em
+  performance.now.
+- Novo scripts/test-avatar.mjs com 25 asserts; bump v5.7.1 alinhando
+  badge e cache-bust. Teste geral repetido no site publicado após a
+  publicação, com resultado registrado no épico #22/issue #31.
