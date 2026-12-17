@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { M, box, cyl, sphere } from '../builders.js?v=5.10.1';
 import { registerPart, registry } from '../catalog.js?v=5.10.1';
-import { DECK_Y } from '../ship.js?v=5.10.1';
+import { BOOT_BOT_Y, BOOT_TOP_Y, DECK_Y, HULL_SECTIONS, hullHalfBeamAt, hullProfileZ } from '../ship.js?v=5.10.1';
 
 // REALISMO FASE 2 — marcações reais de convés/helideck, faixa de flutuação, espuma
 export function buildRealism(scene) {
@@ -9,10 +9,92 @@ export function buildRealism(scene) {
   const Y = DECK_Y;
   const paint = (color, rough = .85) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: .05 });
 
-  // faixa boot-top preta na linha d'água + linha de carga pintada
+  // faixa boot-top e linha de carga seguindo exatamente o loft do casco (sem flutuar na proa/popa)
+  const hullBandGeometry = (yLow, yHigh, offset = .06) => {
+    const pts = [];
+    for (let i = 0; i < HULL_SECTIONS.length; i++) {
+      const s = HULL_SECTIONS[i];
+      if (s[3] <= yLow + 0.25) {
+        pts.push(s);
+      } else if (i > 0 && HULL_SECTIONS[i - 1][3] < yLow + 0.25) {
+        const a = HULL_SECTIONS[i - 1];
+        const tt = (yLow + 0.25 - a[3]) / (s[3] - a[3]);
+        pts.push([a[0] + (s[0] - a[0]) * tt, a[1] + (s[1] - a[1]) * tt, a[2] + (s[2] - a[2]) * tt, yLow + 0.25]);
+        break;
+      }
+    }
+    const pos = [], idx = [];
+    const addQuad = (p00, p01, p10, p11) => {
+      const b = pos.length / 3;
+      pos.push(...p00, ...p01, ...p10, ...p11);
+      idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+    };
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const s0 = pts[i], s1 = pts[i + 1];
+        const z0l = side * (hullProfileZ(s0, yLow) + offset);
+        const z0h = side * (hullProfileZ(s0, yHigh) + offset);
+        const z1l = side * (hullProfileZ(s1, yLow) + offset);
+        const z1h = side * (hullProfileZ(s1, yHigh) + offset);
+        if (side > 0) addQuad([s0[0], yLow, z0l], [s0[0], yHigh, z0h], [s1[0], yLow, z1l], [s1[0], yHigh, z1h]);
+        else addQuad([s1[0], yLow, z1l], [s1[0], yHigh, z1h], [s0[0], yLow, z0l], [s0[0], yHigh, z0h]);
+      }
+    }
+    // fechamento no espelho de popa e na roda de proa
+    const sStern = pts[0], xS = sStern[0] - offset;
+    const zSl = hullProfileZ(sStern, yLow) + offset, zSh = hullProfileZ(sStern, yHigh) + offset;
+    addQuad([xS, yLow, -zSl], [xS, yHigh, -zSh], [xS, yLow, zSl], [xS, yHigh, zSh]);
+    const sBow = pts[pts.length - 1], xB = sBow[0] + offset;
+    const zBl = hullProfileZ(sBow, yLow) + offset, zBh = hullProfileZ(sBow, yHigh) + offset;
+    addQuad([xB, yLow, zBl], [xB, yHigh, zBh], [xB, yLow, -zBl], [xB, yHigh, -zBh]);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    return geo;
+  };
+  const bootBand = new THREE.Mesh(hullBandGeometry(BOOT_BOT_Y, BOOT_TOP_Y, .06), paint(0x10151a, .78));
+  bootBand.receiveShadow = true;
+  g.add(bootBand);
+  const loadStripe = new THREE.Mesh(hullBandGeometry(BOOT_TOP_Y, BOOT_TOP_Y + .34, .075), paint(0xf2f5f7, .65));
+  loadStripe.receiveShadow = true;
+  g.add(loadStripe);
+
+  // marca de linha de carga completa (disco de Plimsoll + grade TF/F/T/S/W) a meia-nau
+  const plimsollTex = () => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.strokeStyle = '#f5f7fa'; ctx.fillStyle = '#f5f7fa';
+    ctx.lineWidth = 11;
+    const cx = 140, cy = 128, r = 74;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - 105, cy); ctx.lineTo(cx + 105, cy); ctx.stroke();
+    const gx = 325;
+    ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.moveTo(gx, 46); ctx.lineTo(gx, 210); ctx.stroke();
+    const marks = [['TF', 62, -1], ['F', 95, -1], ['T', 100, 1], ['S', 132, 1], ['W', 168, 1]];
+    ctx.font = '700 28px system-ui, sans-serif';
+    ctx.textBaseline = 'middle';
+    for (const [lbl, my, dir] of marks) {
+      ctx.beginPath(); ctx.moveTo(gx, my); ctx.lineTo(gx + dir * 48, my); ctx.stroke();
+      ctx.textAlign = dir < 0 ? 'right' : 'left';
+      ctx.fillText(lbl, gx + dir * 56, my);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return t;
+  };
+  const plimMat = new THREE.MeshStandardMaterial({
+    map: plimsollTex(), roughness: .75, metalness: .05, transparent: true, alphaTest: .35,
+  });
   for (const s of [-1, 1]) {
-    g.add(box(196, 2.2, .18, paint(0x10151a), -4, 1.1, s * 21.05));
-    g.add(box(196, .35, .2, paint(0xf5f5f5), -4, 2.45, s * 21.05));
+    const pm = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.7), plimMat);
+    const pz = hullHalfBeamAt(0, BOOT_TOP_Y + 0.9) + .11;
+    pm.position.set(0, BOOT_TOP_Y + 1.05, s * pz);
+    if (s < 0) pm.rotation.y = Math.PI;
+    g.add(pm);
   }
 
   // passarelas amarelas de circulação no convés (rotas de fuga)
@@ -96,12 +178,20 @@ export function buildRealism(scene) {
     foamMat.opacity = .24 + Math.sin(t * 1.3) * .09;
     foams.forEach((f, i) => { f.position.y = .18 + Math.sin(t * .9 + i * 1.7) * .07; });
   });
-  // anodos de proteção catódica + bilge keels (detalhe naval)
+  // anodos de proteção catódica + bolinas (bilge keels) salientes na virada do bojo
   const zinc = new THREE.MeshStandardMaterial({ color: 0xb8c4cc, roughness: .6, metalness: .7 });
   for (const sd of [-1, 1]) {
     for (let i = 0; i < 14; i++) g.add(box(2.2, .5, .35, zinc, -88 + i * 13.5, -3.4, sd * 20.9));
-    const keel = box(120, 1.1, .22, M.hullRed, -8, -8.6, sd * 18.4);
-    keel.rotation.x = sd * .7; g.add(keel);
+    // 5 segmentos com interrupções acompanhando o contorno real do bojo (salientes)
+    for (const [x0, x1] of [[-62, -42], [-39.5, -19.5], [-17, 3], [5.5, 25.5], [28, 48]]) {
+      const xm = (x0 + x1) / 2, len = x1 - x0;
+      const z0 = hullHalfBeamAt(x0, bilgeY), z1 = hullHalfBeamAt(x1, bilgeY);
+      const zm = (z0 + z1) / 2;
+      const keel = box(len, .18, 1.1, M.hullRed, xm, bilgeY - .12, sd * (zm + .28));
+      keel.rotation.x = sd * .58;
+      keel.rotation.y = -Math.atan2(sd * (z1 - z0), len);
+      g.add(keel);
+    }
   }
   // pórtico de risers sobre o estoque (gantry crane amarelo, 2 talhas)
   const gantry = new THREE.Group();
