@@ -30,7 +30,7 @@ export function buildSafety(scene) {
       // filho registrado antes do pai: registerPart só atribui partId a mesh
       // sem um, então cada hidrante mantém identidade/metadados próprios.
       registerPart(hydrant, meta(
-        `fire-hydrant-${s > 0 ? 'stbd' : 'port'}-${x < 0 ? 'm' : ''}${Math.abs(x)}` // sinal no id: |x| colidiria -48/48,
+        `fire-hydrant-${s > 0 ? 'stbd' : 'port'}-${x < 0 ? 'm' : ''}${Math.abs(x)}`, // sinal no id: |x| colidiria -48/48
         `Hidrante ${s > 0 ? 'boreste' : 'bombordo'} — estação x=${x}`,
         'Hidrante de incêndio com válvula de isolamento e caixa de mangueira.',
         '<p>Estação de conexão para mangueira da rede principal de firewater.</p><p><b>Classificação: HIPÓTESE DE PROJETO.</b> Posição e configuração esquemáticas; pressão, vazão e cobertura dependem de dimensionamento hidráulico não representado.</p>',
@@ -77,7 +77,8 @@ export function buildSafety(scene) {
 
   // monitores de incêndio
   const monitors = new THREE.Group();
-  for (const [x, z] of [[-44, 17], [-44, -17], [34, 17], [34, -17], [64, 0]]) {
+  // monitor de vante em (56,0): fora da projeção das acomodações (era 64,0)
+  for (const [x, z] of [[-44, 17], [-44, -17], [34, 17], [34, -17], [56, 0]]) {
     monitors.add(cyl(.5, .7, 3.4, M.pipeRed, x, Y + 1.7, z, 12));
     const barrel = pipeBetween([x, Y + 3.6, z], [x + 2.6, Y + 5.4, z + (z > 0 ? 2.4 : -2.4)], .26, M.pipeRed);
     monitors.add(barrel);
@@ -85,9 +86,9 @@ export function buildSafety(scene) {
   }
   add(monitors, meta('fire-monitors', 'Monitores de incêndio',
     'Canhões de água/espuma telecomandados que protegem drill floor, área de teste e convés de carga.',
-    '<p>Operados da sala de controle, lançam jato a dezenas de metros sem expor tripulante ao calor.</p>',
+    '<p>Operados da sala de controle, lançam jato a dezenas de metros sem expor tripulante ao calor.</p><p><b>Classificação: HIPÓTESE DE PROJETO.</b> Posições e alcance esquemáticos; vazão, pressão e cobertura dependem de dimensionamento hidráulico não representado.</p>',
     'Bronze/aço inoxidável',
-    'Alcance ~60–80 m (típico)'));
+    'Alcance ~60–80 m (hipótese típica, não certificada)'));
 
   // Detecção de gás/fogo + estações ESD, pontos individualizados e fora
   // das acomodações (removidos o detector em (70,14) e o ESD em (88,18)).
@@ -474,7 +475,7 @@ export function buildSafety(scene) {
   escape.traverse((o) => { if (o.isMesh && o.material === routeMat) o.raycast = () => {}; });
 
   flow([[-70, 4, 12], [-70, Y + 2.2, 19.6], [-20, Y + 2.2, 19.6], [40, Y + 2.2, 19.6], [60, Y + 2.2, 19.6], [60, Y + 2.2, 0]]);
-  flow([[-70, 4, -12], [-70, Y + 2.2, -19.6], [-10, Y + 2.2, -19.6], [50, Y + 2.2, -19.6]]);
+  flow([[-70, 4, -12], [-70, Y + 2.2, -19.6], [-10, Y + 2.2, -19.6], [60, Y + 2.2, -19.6]]);
 
   return g;
 }
