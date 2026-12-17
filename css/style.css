@@ -89,7 +89,7 @@ input[type=range]{width:100%;accent-color:var(--flare)}
 .flow-arrow{color:var(--muted);font-size:11px}
 
 #tooltip{position:fixed;z-index:30;pointer-events:none;background:rgba(4,16,30,.94);border:1px solid var(--line);
-  border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;transform:translate(14px,14px)}
+  border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;max-width:calc(100vw - 16px)}
 #hud-hint{position:fixed;left:16px;bottom:16px;z-index:10;font-size:11.5px;color:rgba(234,244,255,.75);
   background:rgba(4,16,30,.55);padding:7px 11px;border-radius:999px;backdrop-filter:blur(8px)}
 body:has(#flow-bar:not([style*="display: none"]):not([style*="display:none"])) #hud-hint{display:none}
@@ -187,5 +187,7 @@ body:has(#flow-bar:not([style*="display: none"]):not([style*="display:none"])) #
     display:flex;align-items:center;justify-content:center;font-size:0}
   #systems-panel.collapsed .gear{font-size:26px;line-height:1;display:flex;align-items:center;justify-content:center;transform:translateY(-1px)}
   #systems-panel.collapsed #systems-chevron{display:none}
+  /* QA v5.9.0: com a bottom sheet aberta, a barra de fluxo não cobre o painel */
+  body:has(#systems-panel:not(.collapsed)) #flow-bar{display:none!important}
 }
 @keyframes sheet-up{from{transform:translateY(46px);opacity:.4}to{transform:none;opacity:1}}

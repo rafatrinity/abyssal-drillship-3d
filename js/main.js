@@ -917,8 +917,13 @@ canvas.addEventListener('pointermove', (e) => {
   const id = pick(e);
   if (id) {
     tooltip.textContent = partMeta(id).name;
-    tooltip.style.left = e.clientX + 'px'; tooltip.style.top = e.clientY + 'px';
-    tooltip.classList.remove('hidden'); canvas.style.cursor = 'pointer';
+    tooltip.style.left = '0px'; tooltip.style.top = '0px';
+    tooltip.classList.remove('hidden');
+    const tx = Math.min(e.clientX + 14, innerWidth - tooltip.offsetWidth - 8);
+    const ty = Math.min(e.clientY + 14, innerHeight - tooltip.offsetHeight - 8);
+    tooltip.style.left = Math.max(8, tx) + 'px';
+    tooltip.style.top = Math.max(8, ty) + 'px';
+    canvas.style.cursor = 'pointer';
   } else { tooltip.classList.add('hidden'); canvas.style.cursor = 'grab'; }
 });
 
