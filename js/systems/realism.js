@@ -258,15 +258,33 @@ export function buildRealism(scene) {
   // setas de rota de fuga sobre as passarelas — pintura rente ao piso
   // (y+0,11), sem volume: não bloqueia avatar nem altera nav-zones.
   const markings = new THREE.Group();
-  const zebraY = paint(0xf2b705), zebraK = paint(0x1c1c1c);
-  const stripe = (x, z, rot) => {
-    const st = box(1.15, .05, .34, zebraY, x, Y + .115, z);
-    st.rotation.y = rot; st.castShadow = false; markings.add(st);
-    const dk = box(.55, .052, .34, zebraK, x, Y + .117, z);
-    dk.rotation.y = rot; dk.castShadow = false; markings.add(dk);
+  // Zebrado de verdade: segmentos amarelos/pretos alternados lado a lado
+  // (paralelogramos que ladrilham sem vão nem sobreposição), em planos sem
+  // espessura coplanares ao piso com polygonOffset — pintura, não placa.
+  const zebraMat = (color) => new THREE.MeshStandardMaterial({ color, roughness: .85, metalness: .05,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const zebraY = zebraMat(0xf2b705), zebraK = zebraMat(0x1c1c1c);
+  const segShape = new THREE.Shape();
+  segShape.moveTo(-.5, -.3); segShape.lineTo(.5, -.3);
+  segShape.lineTo(.95, .3); segShape.lineTo(-.05, .3); segShape.closePath();
+  const segGeo = new THREE.ShapeGeometry(segShape);
+  segGeo.rotateX(-Math.PI / 2);   // deita o paralelogramo no plano do convés
+  const zebraRun = (x0, z0, dx, dz, count, seg, rotY) => {
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(segGeo, i % 2 ? zebraK : zebraY);
+      m.scale.x = seg;
+      m.rotation.y = rotY;
+      m.position.set(x0 + dx * (i + .5) * seg, Y + .115, z0 + dz * (i + .5) * seg);
+      m.castShadow = false; m.receiveShadow = true;
+      markings.add(m);
+    }
   };
-  for (let x = -6; x <= 22; x += 2) { stripe(x, 7.35, Math.PI / 4); stripe(x, -7.35, -Math.PI / 4); }
-  for (let z = -5; z <= 5; z += 2) { stripe(-8.35, z, Math.PI / 4); stripe(24.35, z, -Math.PI / 4); }
+  // lados longos cobrem os cantos; lados curtos só entre as faixas (sem
+  // dupla pintura coplanar nos cantos)
+  zebraRun(-8.35, 7.35, 1, 0, 50, .654, 0);
+  zebraRun(-8.35, -7.35, 1, 0, 50, .654, Math.PI);
+  zebraRun(-8.35, -7.05, 0, 1, 20, .705, Math.PI / 2);
+  zebraRun(24.35, -7.05, 0, 1, 20, .705, -Math.PI / 2);
   const arrowShape = new THREE.Shape();
   arrowShape.moveTo(1.1, 0); arrowShape.lineTo(-.2, .75); arrowShape.lineTo(-.2, .3);
   arrowShape.lineTo(-1.3, .3); arrowShape.lineTo(-1.3, -.3); arrowShape.lineTo(-.2, -.3);
