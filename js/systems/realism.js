@@ -29,24 +29,29 @@ export function buildRealism(scene) {
       pos.push(...p00, ...p01, ...p10, ...p11);
       idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
     };
+    // Borda inferior limitada à superfície efetiva do casco: perto da proa o
+    // fundo local (s[3]) sobe acima de yLow e a faixa acompanha o fundo, sem
+    // extrapolar abaixo dele (a seção interpolada tem fundo em yLow + 0,25).
+    const lowAt = (s) => Math.max(yLow, s[3]);
     for (const side of [-1, 1]) {
       for (let i = 0; i < pts.length - 1; i++) {
         const s0 = pts[i], s1 = pts[i + 1];
-        const z0l = side * (hullProfileZ(s0, yLow) + offset);
+        const y0l = lowAt(s0), y1l = lowAt(s1);
+        const z0l = side * (hullProfileZ(s0, y0l) + offset);
         const z0h = side * (hullProfileZ(s0, yHigh) + offset);
-        const z1l = side * (hullProfileZ(s1, yLow) + offset);
+        const z1l = side * (hullProfileZ(s1, y1l) + offset);
         const z1h = side * (hullProfileZ(s1, yHigh) + offset);
-        if (side > 0) addQuad([s0[0], yLow, z0l], [s0[0], yHigh, z0h], [s1[0], yLow, z1l], [s1[0], yHigh, z1h]);
-        else addQuad([s1[0], yLow, z1l], [s1[0], yHigh, z1h], [s0[0], yLow, z0l], [s0[0], yHigh, z0h]);
+        if (side > 0) addQuad([s0[0], y0l, z0l], [s0[0], yHigh, z0h], [s1[0], y1l, z1l], [s1[0], yHigh, z1h]);
+        else addQuad([s1[0], y1l, z1l], [s1[0], yHigh, z1h], [s0[0], y0l, z0l], [s0[0], yHigh, z0h]);
       }
     }
     // fechamento no espelho de popa e na roda de proa
-    const sStern = pts[0], xS = sStern[0] - offset;
-    const zSl = hullProfileZ(sStern, yLow) + offset, zSh = hullProfileZ(sStern, yHigh) + offset;
-    addQuad([xS, yLow, -zSl], [xS, yHigh, -zSh], [xS, yLow, zSl], [xS, yHigh, zSh]);
-    const sBow = pts[pts.length - 1], xB = sBow[0] + offset;
-    const zBl = hullProfileZ(sBow, yLow) + offset, zBh = hullProfileZ(sBow, yHigh) + offset;
-    addQuad([xB, yLow, zBl], [xB, yHigh, zBh], [xB, yLow, -zBl], [xB, yHigh, -zBh]);
+    const sStern = pts[0], xS = sStern[0] - offset, ySl = lowAt(sStern);
+    const zSl = hullProfileZ(sStern, ySl) + offset, zSh = hullProfileZ(sStern, yHigh) + offset;
+    addQuad([xS, ySl, -zSl], [xS, yHigh, -zSh], [xS, ySl, zSl], [xS, yHigh, zSh]);
+    const sBow = pts[pts.length - 1], xB = sBow[0] + offset, yBl = lowAt(sBow);
+    const zBl = hullProfileZ(sBow, yBl) + offset, zBh = hullProfileZ(sBow, yHigh) + offset;
+    addQuad([xB, yBl, zBl], [xB, yHigh, zBh], [xB, yBl, -zBl], [xB, yHigh, -zBh]);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setIndex(idx);
