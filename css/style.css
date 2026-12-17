@@ -187,7 +187,7 @@ body:has(#flow-bar:not([style*="display: none"]):not([style*="display:none"])) #
     display:flex;align-items:center;justify-content:center;font-size:0}
   #systems-panel.collapsed .gear{font-size:26px;line-height:1;display:flex;align-items:center;justify-content:center;transform:translateY(-1px)}
   #systems-panel.collapsed #systems-chevron{display:none}
-  /* QA v5.9.0: com a bottom sheet aberta, a barra de fluxo não cobre o painel */
+  /* QA v5.9.1: com a bottom sheet aberta, a barra de fluxo não cobre o painel */
   body:has(#systems-panel:not(.collapsed)) #flow-bar{display:none!important}
 }
 @keyframes sheet-up{from{transform:translateY(46px);opacity:.4}to{transform:none;opacity:1}}
