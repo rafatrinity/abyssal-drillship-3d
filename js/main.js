@@ -917,6 +917,7 @@ canvas.addEventListener('pointermove', (e) => {
   const id = pick(e);
   if (id) {
     tooltip.textContent = partMeta(id).name;
+    tooltip.style.left = '0px'; tooltip.style.top = '0px';
     tooltip.classList.remove('hidden');
     const tx = Math.min(e.clientX + 14, innerWidth - tooltip.offsetWidth - 8);
     const ty = Math.min(e.clientY + 14, innerHeight - tooltip.offsetHeight - 8);
