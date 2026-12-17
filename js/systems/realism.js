@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere } from '../builders.js?v=5.11.1';
-import { registerPart, registry } from '../catalog.js?v=5.11.1';
-import { BOOT_BOT_Y, BOOT_TOP_Y, DECK_Y, HULL_SECTIONS, hullHalfBeamAt, hullProfileZ } from '../ship.js?v=5.11.1';
+import { M, box, cyl, sphere } from '../builders.js?v=5.11.2';
+import { registerPart, registry } from '../catalog.js?v=5.11.2';
+import { BOOT_BOT_Y, BOOT_TOP_Y, DECK_Y, HULL_SECTIONS, hullHalfBeamAt, hullProfileZ } from '../ship.js?v=5.11.2';
 
 // REALISMO FASE 2 — marcações reais de convés/helideck, faixa de flutuação, espuma
 export function buildRealism(scene) {

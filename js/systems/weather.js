@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere } from '../builders.js?v=5.11.1';
-import { registerPart, registry } from '../catalog.js?v=5.11.1';
-import { DECK_Y } from '../ship.js?v=5.11.1';
+import { M, box, cyl, sphere } from '../builders.js?v=5.11.2';
+import { registerPart, registry } from '../catalog.js?v=5.11.2';
+import { DECK_Y } from '../ship.js?v=5.11.2';
 
 // CLIMA (issue #9 / roadmap realismo / issue #40 Trilha E): chuva inclinada
 // pelo vento, céu fechado (overcast) dinâmico no modo realista diurno, spray
