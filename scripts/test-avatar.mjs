@@ -482,4 +482,4 @@ const key = (type, k) => keyListeners[type]({ key: k, target: { tagName: 'BODY' 
     `resolveMove interpola y ao subir rampa (y=${moved.y.toFixed(2)})`);
 }
 Object.defineProperty(performance, 'now', { value: realNow, configurable: true, writable: true });
-console.log(`\nPASS — ${asserts} asserts (issues #31+#33+#38)`);
+console.log(`\nPASS — ${asserts} asserts (issues #31+#33+#38+#50)`);

@@ -322,7 +322,9 @@ export function buildFlare(scene) {
   panel.add(box(3, 1.7, .12, M.glass, 0, 1.95, .55));
   for (let i = 0; i < 5; i++)
     panel.add(sphere(.09, new THREE.MeshStandardMaterial({ color: i ? 0x22ff88 : 0xffaa00, emissive: i ? 0x0a6622 : 0x664400 }), -1.2 + i * .6, 1.05, .56));
-  panel.add(tubePath([[0, .5, 0], [4, .3, 1.2], [7, 2.5, 2.2], [7, 11, 2.2]], .09, M.rubber));   // cabo de comando
+  // Cabo de comando contorna por dentro (z<18) a base do suporte do header
+  // (x 18,9–21,1, z 18,0–20,2, y Y–Y+0,5) e só sobe após x=21,1 — revisão PR #57.
+  panel.add(tubePath([[0, .5, 0], [2.5, .35, -.1], [4.5, .6, 0], [6, 2.5, 1.6], [7, 11, 2.2]], .09, M.rubber));   // cabo de comando
   panel.add(tubePath([[.8, .5, 0], [-6, .3, -0.5], [-22, .3, -0.2], [-38, 1.2, -0.8]], .07, M.rubber)); // cabo p/ área de teste
   add(panel, meta('ignition-panel', 'Painel de ignição e controle do flare',
     'Comanda pilotos, ignição, válvulas do queimador e monitora chama, pressão e radiação.',
