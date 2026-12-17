@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.11.2';
-import { registerPart, registry } from './catalog.js?v=5.11.2';
-import { buildCrewMember } from './crew.js?v=5.11.2';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.12.0';
+import { registerPart, registry } from './catalog.js?v=5.12.0';
+import { buildCrewMember } from './crew.js?v=5.12.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 12000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -403,7 +403,7 @@ export function buildShip(scene) {
     markings.add(cyl(.3, .3, .1, M.steelDark, tx, DECK_Y + 16.08, tz, 10)); }
   heli.add(markings);
   registerPart(markings, {
-    id: 'helideck-markings', system: 'safety', name: 'Marcações CAP 437 do helideck',
+    id: 'helideck-paint-markings', system: 'safety', name: 'Marcações CAP 437 do helideck',
     brief: 'Linha de perímetro branca, chevron preto do OFS, D-value 22,2 m, massa 12,8 t e identificação NS ABISSAL pintados no convés.',
     detail: '<p>Assinatura visual que o piloto lê na aproximação: TD/PM amarelo com interno de 0,5D (11,1 m), H branco 4×3 m, perímetro branco de 0,30 m, chevron marcando a origem do setor livre de obstáculos (OFS 210°, à vante) e figuras de D/massa com identificação da instalação. D declarado único de 22,2 m (classe S-92, referência Samsung 12000) deriva TD/PM, texto e metadados.</p>',
     material: 'Tinta antiderrapante branca/amarela/preta',

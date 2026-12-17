@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, lattice, label, person } from '../builders.js?v=5.11.2';
-import { registerPart, registry } from '../catalog.js?v=5.11.2';
-import { DECK_Y } from '../ship.js?v=5.11.2';
+import { M, box, cyl, sphere, pipeBetween, tubePath, lattice, label, person } from '../builders.js?v=5.12.0';
+import { registerPart, registry } from '../catalog.js?v=5.12.0';
+import { DECK_Y } from '../ship.js?v=5.12.0';
 
 // LOGÍSTICA DE CONVÉS — pipe deck, estoque de riser, guindastes AHC, ANM vizinha
 const Y = DECK_Y;
@@ -23,7 +23,7 @@ export function buildDeckLogistics(scene) {
     }
   }
   pipeDeck.add(person(30, Y, -6, 1.2, 0xd8ff3d));
-  add(pipeDeck, meta('pipe-deck', 'Pipe deck — baias de tubos',
+  add(pipeDeck, meta('pipe-deck-bays', 'Pipe deck — baias de tubos',
     'Feixes de drill pipe e casing estocados no convés, com protetores de rosca coloridos por tipo.',
     '<p>Drill pipe 5⅞″/6⅝″ S-135 e casing 13⅜″/9⅝″/7″ P110 alimentam o drill floor pelo catwalk. Cores dos protetores identificam o tipo de conexão.</p>',
     'Aço S-135 / P110', 'Juntas de ~9,5–12 m'));

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, label } from '../builders.js?v=5.11.2';
-import { registerPart, registry } from '../catalog.js?v=5.11.2';
-import { DECK_Y } from '../ship.js?v=5.11.2';
+import { M, box, cyl, sphere, pipeBetween, tubePath, label } from '../builders.js?v=5.12.0';
+import { registerPart, registry } from '../catalog.js?v=5.12.0';
+import { DECK_Y } from '../ship.js?v=5.12.0';
 // =====================================================================
 // ANCORAGEM AUXILIAR + INSTRUMENTAÇÃO DO WELL TEST (issue #4)
 // Em ultraprofundo quem segura posição é o DP3 — ancoragem é auxiliar

@@ -526,3 +526,20 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   Gemini tinha apontado a linha e a arbitragem errou ao contestar).
   Corrigido, com smoke test local de buildFlare+animação (stub do
   Three) verde antes do push.
+
+### v5.12.0 segunda onda paralela multi-IA (2026-12-17)
+- Seis trilhas com escopos disjuntos sobre a v5.11.2, revisão cruzada
+  (quem codificou não aprovou), rejeições corrigidas na mesma branch,
+  merge autorizado pelo Rafael: PR #64 lama/MGS (#6, rev. Gemini),
+  #65 realismo (#9, ChatGPT), #66 energia (#5, Gemini), #67 flare
+  (#8, Gemini), #68 superestrutura/helideck CAP 437 (#61, ChatGPT),
+  #69 interior/praças (#62, Grok). Issues-mãe seguem abertas.
+- Integração: colisão de id `helideck-markings` (iluminação em
+  realism.js × marcações pintadas do #68) resolvida renomeando o novo
+  para `helideck-paint-markings`; duplicidade pré-existente `pipe-deck`
+  (ship.js × deck-logistics.js) renomeada para `pipe-deck-bays`.
+- Testes: node --check 28 arquivos, harness com Three real de todos os
+  builders (288 peças, IDs únicos, metadados completos, 68 callbacks
+  animados OK), test-avatar 63/63, git diff --check. QA visual WebGL
+  proporcional pendente (noite/zebrado/gaivotas, helideck, bandejas,
+  pilotos do flare, corte/raio-X do interior).
