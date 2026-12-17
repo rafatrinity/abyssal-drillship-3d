@@ -134,11 +134,6 @@ export function buildDpDetail(scene) {
   const windArrow = mkArrow(0x33bbff, 8);                                         // vento
   const currentArrow = mkArrow(0x2fd6c8, 6);                                      // corrente
   const headingArrow = mkArrow(0xffffff, 9.5);                                    // rumo da proa
-  registry.animated.push((t) => {
-    windArrow.rotation.y = .8 + Math.sin(t * .18) * .35;
-    currentArrow.rotation.y = -.6 + Math.sin(t * .1 + 2) * .2;
-    headingArrow.rotation.y = Math.sin(t * .07) * .06;
-  });
   add(rose, {
     id: 'dp-env-rose', system: 'dp', name: 'Rosa de vento, corrente e rumo',
     brief: 'Azul: vento. Verde-água: corrente. Branco: rumo da proa. O DP gira o navio para a proa encarar o ambiente.',
@@ -147,7 +142,30 @@ export function buildDpDetail(scene) {
     dimensions: 'Rosa Ø 24 m (modelo)',
     standard: 'IMCA M103 (operação DP)',
   });
-  g.add(label('Vento · corrente · rumo', [138, 6, -58], '#ff2fd6', .8));
+  const roseLabel = label('Vento · corrente · rumo', [138, 6, -58], '#ff2fd6', .8);
+  g.add(roseLabel);
+  const roseMeshes = [];
+  rose.traverse((o) => { if (o.isMesh) roseMeshes.push(o); });
+  const setRoseVisible = (visible) => {
+    rose.visible = visible;
+    for (const m of roseMeshes) m.visible = visible;
+  };
+  let lastRoseVisible = false;
+  setRoseVisible(false);
+  roseLabel.visible = false;
+  registry.animated.push((t, _dt, app) => {
+    const show = Boolean(app && app.mode === 'xray' && app.activeSystems?.has('dp'));
+    if (show !== lastRoseVisible) {
+      lastRoseVisible = show;
+      setRoseVisible(show);
+    }
+    // Reimpõe a visibilidade a cada frame para que updateLabels() em main.js não reexiba o rótulo fora do raio-X/DP.
+    roseLabel.visible = show && Boolean(app?.labels);
+    if (!show) return;
+    windArrow.rotation.y = .8 + Math.sin(t * .18) * .35;
+    currentArrow.rotation.y = -.6 + Math.sin(t * .1 + 2) * .2;
+    headingArrow.rotation.y = Math.sin(t * .07) * .06;
+  });
 
   // ---------- fluxos de sinal (para a sala de controle em power-dp.js) ----------
   flow([[78, Y + 3.4, -14], [84, Y + 14, -8], [86.4, 44, -10]], .8);              // MRU -> computador A
