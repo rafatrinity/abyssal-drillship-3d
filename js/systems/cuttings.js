@@ -58,6 +58,51 @@ export function buildCuttings(scene) {
   dryer.add(cyl(1.55, 1.75, 3.4, M.orange, DX, Y + 7.3, DZ, 22));        // corpo da centrífuga
   dryer.add(cyl(.5, 1.55, 1.5, M.steelDark, DX, Y + 4.85, DZ, 22));      // cone de descarga de sólidos
   dryer.add(cyl(.85, .85, 1.3, M.blue, DX, Y + 9.6, DZ, 16));            // motor
+  // cesto rotativo interno (pivot no eixo do secador, coordenadas locais)
+  const basket = new THREE.Group(); basket.userData.noBatchSubtree = true;
+  basket.position.set(DX, Y + 7.3, DZ);
+  const basketWire = new THREE.MeshStandardMaterial({ color: 0xd7dde3, roughness: .4, metalness: .75, wireframe: true, side: THREE.DoubleSide });
+  const basketMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.18, .72, 2.7, 18, 6, true), basketWire);
+  basketMesh.castShadow = true; basket.add(basketMesh);
+  for (const [ry, rr] of [[-1.35, .72], [0, .95], [1.35, 1.18]]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(rr, .07, 8, 28), M.steelDark);
+    ring.rotation.x = Math.PI / 2; ring.position.y = ry; ring.castShadow = true; basket.add(ring);
+  }
+  basket.add(cyl(.2, .2, 3.6, M.steel, 0, .6, 0, 12));                        // eixo
+  dryer.add(basket);
+  registerPart(basket, meta('cuttings-dryer-basket', 'Cesto rotativo do secador de cascalho',
+    'Tela cônica giratória: a força centrífuga espreme o fluido do cascalho contra a tela.',
+    '<p>O cascalho entra pelo topo, é lançado contra a tela cônica e desce seco pelo cone de descarga; o fluido atravessa a tela e é coletado no anel externo. Rotação animada em torno do próprio eixo (pivot local). Tela e dimensões são <b>HIPÓTESE DE PROJETO</b> coerente com o corpo existente.</p>',
+    'Tela de aço inoxidável/antidesgaste, eixo de aço',
+    'Cesto Ø 1,4–2,4 m × 2,7 m (hipótese)',
+    'API RP 13C (processamento de fluidos/sólidos)'));
+  registry.animated.push((t) => { basket.rotation.y = t * 7; });
+  // acionamento: acoplamento e guarda entre motor existente e eixo do cesto
+  const drive = new THREE.Group(); drive.userData.noBatchSubtree = true;
+  drive.add(cyl(.48, .48, .7, M.steelDark, DX, Y + 8.95, DZ, 16));
+  drive.add(box(1.5, .85, 1.1, M.yellow, DX + 1.05, Y + 9.15, DZ));
+  drive.add(pipeBetween([DX + .45, Y + 9.3, DZ], [DX + .85, Y + 9.6, DZ], .14, M.steelDark));
+  dryer.add(drive);
+  registerPart(drive, meta('cuttings-dryer-drive', 'Acionamento do secador de cascalho',
+    'Acoplamento e guarda de transmissão entre o motor de topo e o eixo do cesto.',
+    '<p>O motor existente no topo aciona o cesto por eixo vertical; a guarda protege o acoplamento. Potência/rotação não são especificadas (<b>PENDENTE DE VALIDAÇÃO</b> com fornecedor).</p>',
+    'Aço, guarda de transmissão pintada',
+    'Conjunto conceitual sobre o corpo do secador',
+    'API RP 13C · hipótese de arranjo'));
+  // coleta local: anel ao redor do cone + bocal curto até a linha de
+  // recuperação JÁ existente (início em DX-1,4,Y+6,2,DZ+0,8) — sem duplicá-la.
+  const collection = new THREE.Group(); collection.userData.noBatchSubtree = true;
+  const trough = new THREE.Mesh(new THREE.TorusGeometry(1.62, .3, 10, 32), M.steelDark);
+  trough.rotation.x = Math.PI / 2; trough.position.set(DX, Y + 6.05, DZ); trough.castShadow = true; collection.add(trough);
+  collection.add(cyl(1.78, 1.6, .55, M.steel, DX, Y + 6.35, DZ, 24));
+  collection.add(pipeBetween([DX - 1.15, Y + 6.1, DZ + .55], [DX - 1.4, Y + 6.2, DZ + .8], .24, M.pipe));
+  dryer.add(collection);
+  registerPart(collection, meta('cuttings-dryer-collection', 'Coleta de fluido recuperado do secador',
+    'Anel coletor ao redor do cone que entrega o fluido espremido à linha de retorno aos tanques.',
+    '<p>O fluido que atravessa a tela cai no anel coletor e sai pelo bocal para a linha de recuperação já modelada até os tanques de lama — esta fatia só detalha a coleta local, sem duplicar a linha.</p>',
+    'Aço carbono/inóxidável, bocal flangeado',
+    'Anel Ø ~3,5 m ao redor do cone (hipótese)',
+    'API RP 13C · contenção OBM/SBM'));
   dryer.add(pipeBetween([-24.6, Y + 7.6, -19.1], [DX + .8, Y + 8.6, DZ], .5, M.yellow, 12)); // alimentação
   dryer.add(tubePath([[DX - 1.4, Y + 6.2, DZ + .8], [-29, Y + 2, -11], [-24, 10, -7], [-19, 7.2, -9]],
     .3, M.pipe, 40));                                                    // fluido recuperado → tanques
