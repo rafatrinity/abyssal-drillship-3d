@@ -569,3 +569,10 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   luz/clima/ambiente.
 - Próxima fila: P0s #77 (guindastes duplicados), #78 (passarelas),
   #79 (risers/gantry) e LOD #71/#72.
+- QA visual v5.12.1 no site publicado (navegador, 4 condições): dia
+  limpo PASS (reflexo quebrado pelas ondas; ressalva: em primeiro plano
+  ainda bem definido), chuva-dia PASS (céu fechado, reflexo apagado e
+  acinzentado), noite PASS com ressalva (sem mancha laranja sólida;
+  brilho do flare tremulante/fragmentado, alongado até a borda inferior
+  por perspectiva), chuva-noite PASS (estrelas somem com a chuva e
+  voltam ao desligar). #84 segue aberta pelas ressalvas.
