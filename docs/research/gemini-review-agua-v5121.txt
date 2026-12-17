@@ -1,0 +1,31 @@
+Revisão cruzada Gemini (API) — issue #84, v5.12.1
+
+== v1: RECUSA ==
+**RECUSA**
+
+### Achados
+
+1. **[BLOQUEANTE] `water.material.uniforms.alpha.value` não enfraquece o reflexo do `Water` sob overcast**
+   - No `Water` do Three.js, o uniform `alpha` define apenas `gl_FragColor.a` — ele **não** reduz a mistura entre o reflexo planar (`mirrorSampler`) e o `waterColor` (que é regida pelo termo de Fresnel no shader).
+   - Se `water.material.transparent` for `false` (padrão do `Water`), variar `alpha` de `.96` para `.90` não tem efeito visual algum.
+   - Se `transparent` for `true`, reduzir `alpha` para `.90` deixa o oceano translúcido (vazando casco submerso/fundo através da superfície) sem atenuar proporcionalmente o espelho. Também vale conferir se o valor base em dia limpo (`oc = 0`) era `1.0` e não `.96`.
+   - Para atenuar de fato o reflexo em dia nublado no `Water`, é necessário escalar a contribuição do `mirrorSampler`/Fresnel no shader (ex.: via uniform injetado em `onBeforeCompile`), além do `distortionScale` e `waterColor`.
+
+2. **[BLOQUEANTE] Parâmetros do `nightSea` (`roughness: .86`, `metalness: .04`) produzem efeito oposto ao pretendido**
+   - Em `MeshStandardMaterial` (GGX), aumentar `roughness` de `.58` para `.86` (`α = roughness² ≈ 0.74`) **alarga** ainda mais o lóbulo especular em vez de estreitá-lo, deixando a superfície noturna com aspecto fosco/borrachudo e espalhando a `PointLight` (2600–3400) numa mancha difusa ampla (atenuada apenas no pico).
+   - Um "caminho de brilho estreito e tremulante" (glitter path na água) exige **roughness baixa** (ex.: `~0.15–0.28`, para que só as facetas das ondas alinhadas ao vetor meio-caminho reflitam o flare) combinada às normais, e ajuste direto da luz/intensidade se o hotspot ainda estourar.
+
+3. **[NÃO-BLOQUEANTE] `slope` (`.28 → .40`) compartilhado acumula distorção excessiva nos dois mares**
+   - `createWaterNormalMap` alimenta tanto o `Water` diurno quanto o `nightSea`. Subir `slope` (~+43%) altera a água diurna mesmo com céu limpo (`oc = 0`) e, somado ao `normalScale` do `nightSea` (`.34 → .62`, ~+82%), multiplica a inclinação efetiva das normais noturnas por ~2.6× — risco alto de aliasing/serrilhado em ângulos rasantes no mobile (`pixelRatio <= 1.5`). Se o objetivo for aumentar rugosidade só no overcast ou só à noite, ajuste `distortionScale` / `normalScale` separadamente mantendo `slope` moderado.
+
+4. **[OK / Verificado] Fade das estrelas, memória e restauração de estado**
+   - O fade das estrelas via `uOpacity` usando `ws?.intensity` (independente de `oc = 0` à noite) e corte em `stars.visible = app.night && !under && _starFade > .01` está correto; ao desligar o clima ou sair do modo `'real'`, `rain` volta a `0` e restaura `_starFade = 1` de forma determinística.
+   - As cores `_waterDay`, `_waterOvercast` e `_waterNight` estão pré-alocadas fora do loop, sem alocação por frame em `applyWeatherOvercastHook()`. (Apenas confirme que em modo `'xray'`/`submerso` a visibilidade de `stars` continua controlada fora do bloco `if (app.mode === 'real')`, como antes.)
+
+== v2 corrigida: APROVA ==
+**APROVA**
+
+Os três bloqueantes da v1 foram resolvidos adequadamente (sem novos problemas críticos). Achados restantes (não-bloqueantes):
+
+1. **Valores hardcoded de `alpha` no hook (`js/main.js`, linha ~372):** `water.material.uniforms.alpha.value = app.night ? .985 : .96;` duplica a responsabilidade de `applyDayNight()` com literais fixos. Se `DAY`/`NIGHT` forem ajustados no futuro, o hook sobrescreverá silenciosamente (idealmente ler da constante ou remover a atribuição se nada mais altera `alpha`).
+2. **Atenção visual em mobile para `distortionScale: 15`:** Em telas de alta densidade/câmera próxima à água sob `overcast = 1`, `distortionScale = 15` pode gerar leve serrilhado nas bordas do reflexo da `Water`, mas dentro do aceitável dado o escurecimento por `waterColor` e `exposure` (.52).

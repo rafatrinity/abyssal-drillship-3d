@@ -543,3 +543,29 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   animados OK), test-avatar 63/63, git diff --check. QA visual WebGL
   proporcional pendente (noite/zebrado/gaivotas, helideck, bandejas,
   pilotos do flare, corte/raio-X do interior).
+
+### v5.12.1 água/clima: estrelas com chuva, mancha do flare, reflexo overcast (2026-12-17, ciclo automático, issue #84)
+- Fatia da issue #84 (P0 visual) só em `js/main.js`: estrelas somem com
+  fade suave conforme `weatherState.intensity` (antes `stars.visible`
+  ignorava o clima e chovia com céu estrelado); mar noturno com
+  roughness .30/metalness .02/envMap .05/normalScale .48 — o flare vira
+  caminho de brilho tremulante em vez de mancha laranja larga; sob
+  overcast diurno o Water quebra o reflexo (distortionScale 7.5→15) e
+  dessatura (waterColor → cinza-azulado); slope do normal map
+  procedural .28→.34 quebra o espelho diurno. Classificação: parâmetros
+  de renderização HIPÓTESE visual calibrada por inspeção, sem dado
+  oceanográfico novo.
+- Revisão cruzada Gemini (API, `docs/research/gemini-review-agua-v5121.txt`):
+  RECUSOU a v1 — alfa do Water não atenua reflexo (só translucidez,
+  vazaria casco submerso) e roughness alta alarga o lóbulo GGX
+  (mancha difusa maior; glitter path pede roughness baixa). Arbitragem:
+  ambos aceitos e corrigidos, slope moderado para não somar distorção
+  nos dois mares; re-revisão APROVOU. Não-bloqueante aplicado:
+  removida atribuição redundante de alfa no hook.
+- Testes: node --check 28 arquivos, test-avatar 63/63. Verificação
+  visual no site publicado neste ciclo (mexeu em visual): dia, noite,
+  chuva-dia, chuva-noite. Issue #84 segue aberta até o QA visual
+  confirmar os critérios; #85/#86/#88 são as fatias irmãs de
+  luz/clima/ambiente.
+- Próxima fila: P0s #77 (guindastes duplicados), #78 (passarelas),
+  #79 (risers/gantry) e LOD #71/#72.

@@ -1,32 +1,32 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=5.12.0';
-import { Water } from 'three/addons/objects/Water.js?v=5.12.0';
-import { Sky } from 'three/addons/objects/Sky.js?v=5.12.0';
-import { SYSTEMS, registry, partMeta } from './catalog.js?v=5.12.0';
-import { buildShip } from './ship.js?v=5.12.0';
-import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=5.12.0';
-import { buildDrilling } from './systems/drilling.js?v=5.12.0';
-import { buildPowerDp } from './systems/power-dp.js?v=5.12.0';
-import { buildSafety } from './systems/safety.js?v=5.12.0';
-import { buildMud } from './systems/mud.js?v=5.12.0';
-import { buildFlareLiquids } from './systems/flare-liquids.js?v=5.12.0';
-import { buildFgr } from './systems/fgr.js?v=5.12.0';
-import { buildMooringInstruments } from './systems/mooring-instruments.js?v=5.12.0';
-import { buildBallast } from './systems/ballast.js?v=5.12.0';
-import { buildDeckLogistics } from './systems/deck-logistics.js?v=5.12.0';
-import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=5.12.0';
-import { buildCuttings } from './systems/cuttings.js?v=5.12.0';
-import { buildRealism } from './systems/realism.js?v=5.12.0';
-import { buildMgsDual } from './systems/mgs-dual.js?v=5.12.0';
-import { buildInterior } from './systems/interior.js?v=5.12.0';
-import { buildDpDetail } from './systems/dp-detail.js?v=5.12.0';
-import { buildWeather } from './systems/weather.js?v=5.12.0';
-import { finalizeRenderBatches, initRustTextures } from './builders.js?v=5.12.0';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js?v=5.12.0';
-import { NAV_SPAWNS, getZoneName as getAvatarZoneName, isWalkable as isAvatarWalkable, resolveMove as resolveAvatarMove } from './nav-zones.js?v=5.12.0';
-import { createAvatarUI } from './avatar-ui.js?v=5.12.0';
-import { createAvatarController } from './avatar-controller.js?v=5.12.0';
-import { pickRayFar, selectPickHit } from './avatar-pick.js?v=5.12.0';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=5.12.1';
+import { Water } from 'three/addons/objects/Water.js?v=5.12.1';
+import { Sky } from 'three/addons/objects/Sky.js?v=5.12.1';
+import { SYSTEMS, registry, partMeta } from './catalog.js?v=5.12.1';
+import { buildShip } from './ship.js?v=5.12.1';
+import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=5.12.1';
+import { buildDrilling } from './systems/drilling.js?v=5.12.1';
+import { buildPowerDp } from './systems/power-dp.js?v=5.12.1';
+import { buildSafety } from './systems/safety.js?v=5.12.1';
+import { buildMud } from './systems/mud.js?v=5.12.1';
+import { buildFlareLiquids } from './systems/flare-liquids.js?v=5.12.1';
+import { buildFgr } from './systems/fgr.js?v=5.12.1';
+import { buildMooringInstruments } from './systems/mooring-instruments.js?v=5.12.1';
+import { buildBallast } from './systems/ballast.js?v=5.12.1';
+import { buildDeckLogistics } from './systems/deck-logistics.js?v=5.12.1';
+import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=5.12.1';
+import { buildCuttings } from './systems/cuttings.js?v=5.12.1';
+import { buildRealism } from './systems/realism.js?v=5.12.1';
+import { buildMgsDual } from './systems/mgs-dual.js?v=5.12.1';
+import { buildInterior } from './systems/interior.js?v=5.12.1';
+import { buildDpDetail } from './systems/dp-detail.js?v=5.12.1';
+import { buildWeather } from './systems/weather.js?v=5.12.1';
+import { finalizeRenderBatches, initRustTextures } from './builders.js?v=5.12.1';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js?v=5.12.1';
+import { NAV_SPAWNS, getZoneName as getAvatarZoneName, isWalkable as isAvatarWalkable, resolveMove as resolveAvatarMove } from './nav-zones.js?v=5.12.1';
+import { createAvatarUI } from './avatar-ui.js?v=5.12.1';
+import { createAvatarController } from './avatar-controller.js?v=5.12.1';
+import { pickRayFar, selectPickHit } from './avatar-pick.js?v=5.12.1';
 
 const app = {
   mode: 'real',                       // 'real' | 'xray'
@@ -118,16 +118,17 @@ const stars = (() => {
   geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
   geo.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1));
   const pts = new THREE.Points(geo, new THREE.ShaderMaterial({
-    uniforms: { uPixelRatio: { value: renderer.getPixelRatio() } },
+    uniforms: { uPixelRatio: { value: renderer.getPixelRatio() }, uOpacity: { value: 1 } },
     vertexShader: `
       attribute float aSize;
       attribute float aAlpha;
       varying vec3 vColor;
       varying float vAlpha;
       uniform float uPixelRatio;
+      uniform float uOpacity;
       void main() {
         vColor = color;
-        vAlpha = aAlpha;
+        vAlpha = aAlpha * uOpacity;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         gl_PointSize = aSize * uPixelRatio;
       }
@@ -166,7 +167,7 @@ function createWaterNormalMap(size = 256) {
     [5, 2, .075, 1.9], [-4, 4, .065, 4.2], [6, -3, .05, .9], [-3, -6, .048, 2.6],
   ];
   const tau = Math.PI * 2;
-  const slope = .28;
+  const slope = .34; // issue #84: quebra o reflexo espelhado sem serrilhar (revisão Gemini)
   for (let y = 0; y < size; y++) {
     const v = (y / size) * tau;
     for (let x = 0; x < size; x++) {
@@ -220,8 +221,11 @@ nightWaterNormals.needsUpdate = true;
 const nightSea = new THREE.Mesh(
   new THREE.PlaneGeometry(16000, 16000),
   new THREE.MeshStandardMaterial({
-    color: 0x030c15, roughness: .58, metalness: .22, envMapIntensity: .18,
-    normalMap: nightWaterNormals, normalScale: new THREE.Vector2(.34, .34), fog: true,
+    // issue #84: roughness BAIXA estreita o lóbulo GGX — só as facetas das
+    // ondas alinhadas refletem o flare (caminho de brilho tremulante);
+    // metalness/envMap mínimos matam a mancha laranja larga (revisão Gemini)
+    color: 0x020a12, roughness: .30, metalness: .02, envMapIntensity: .05,
+    normalMap: nightWaterNormals, normalScale: new THREE.Vector2(.48, .48), fog: true,
   }));
 nightSea.rotation.x = -Math.PI / 2;
 nightSea.position.y = -.15;
@@ -337,17 +341,34 @@ function applyDayNight() {
 const _waterSunDay = new THREE.Color(DAY.waterSun);
 const _waterSunOvercast = new THREE.Color(0xaebfca);
 const _waterSunNight = new THREE.Color(NIGHT.waterSun);
+const _waterDay = new THREE.Color(DAY.water);
+const _waterOvercast = new THREE.Color(0x27363f); // cinza-azulado de céu fechado
+const _waterNight = new THREE.Color(NIGHT.water);
+let _starFade = 1; // 1 = céu limpo; 0 = chuva cobre as estrelas (issue #84)
 function applyWeatherOvercastHook() {
+  const ws = weather.userData.weatherState;
   const oc = (app.mode === 'real' && !app.night && camera.position.y >= 2)
-    ? THREE.MathUtils.clamp(weather.userData.weatherState?.overcast ?? 0, 0, 1)
+    ? THREE.MathUtils.clamp(ws?.overcast ?? 0, 0, 1)
     : 0;
+  // estrelas: fade suave com a intensidade do clima (também à noite, onde
+  // o overcast visual fica 0 para não clarear a cena)
+  const rain = app.mode === 'real'
+    ? THREE.MathUtils.clamp(ws?.intensity ?? 0, 0, 1) : 0;
+  _starFade = 1 - rain;
+  stars.material.uniforms.uOpacity.value = _starFade;
   renderer.toneMappingExposure = app.night ? NIGHT.exposure
     : THREE.MathUtils.lerp(DAY.exposure, .52, oc);
   water.material.uniforms.sunColor.value
     .copy(app.night ? _waterSunNight : _waterSunDay)
     .lerp(_waterSunOvercast, oc);
+  // issue #84: sob céu fechado o reflexo quebra (distorção alta) e
+  // dessatura (waterColor acinzentado); alfa do Water não é tocado aqui
+  // (não atenua reflexo, só translucidez — revisão Gemini)
+  water.material.uniforms.waterColor.value
+    .copy(app.night ? _waterNight : _waterDay)
+    .lerp(_waterOvercast, oc);
   water.material.uniforms.distortionScale.value = app.night ? 3.2
-    : THREE.MathUtils.lerp(7.5, 10, oc);
+    : THREE.MathUtils.lerp(7.5, 15, oc);
 }
 
 // partículas de fluxo (esferas brilhantes correndo pelas tubulações)
@@ -1336,7 +1357,7 @@ function animate() {
     sky.visible = !under && !app.night;
     water.visible = !under && !app.night;
     nightSea.visible = !under && app.night;
-    stars.visible = app.night && !under;
+    stars.visible = app.night && !under && _starFade > .01;
   }
   interior.visible = app.mode === 'xray' || chkCutEl.checked;
   renderer.render(scene, camera);
