@@ -1016,3 +1016,17 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
 - Próxima fila: #87 restante (PSV: ponte acesa/carga), LOD #71/#72,
   #85/#86 aguardando confirmação visual em aparelho real. Issue #88
   segue aberta até QA visual confirmar os critérios.
+- QA visual v5.22.0 no site publicado (navegador): badge v5.22.0;
+  cena montou (overlay sumiu em ~1–2 min nesta sessão) e renderizou
+  o navio, ainda escuro/contra-luz no QA (degradação conhecida) e mar
+  pálido espelhado na vista inicial. Submersão: órbita clampa no
+  horizonte (não desce abaixo da superfície só arrastando — limitação
+  pré-existente do OrbitControls); afastando o zoom, coluna d'água
+  inteira em degradê teal gradual (não mais tela opaca), riser,
+  partículas claras, fundo arenoso e conjunto BOP/manifold visíveis
+  ao longe. Voo pela busca "BOP" colocou a câmera no fundo: BOP
+  detalhado, manifold, ROV com luzes, leito marrom-acinzentado com
+  rochas escuras e marine snow no teal escuro — critérios da #88
+  confirmados nesta fatia, exceto descida livre por órbita (fica
+  como ressalva da issue). Interação muito lenta no navegador de
+  automação (arrastos de dezenas de segundos).
