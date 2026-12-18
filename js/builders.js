@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { registry } from './catalog.js?v=5.19.1';
+import { registry } from './catalog.js?v=5.20.0';
 
 // ---------- texturas procedurais (canvas, sem assets externos) ----------
 // HIPÓTESE visual: variação sutil de chapa/pintura. O mapa é quase-branco e

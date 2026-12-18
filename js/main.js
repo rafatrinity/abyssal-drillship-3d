@@ -1,32 +1,32 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=5.19.1';
-import { Water } from 'three/addons/objects/Water.js?v=5.19.1';
-import { Sky } from 'three/addons/objects/Sky.js?v=5.19.1';
-import { SYSTEMS, registry, partMeta } from './catalog.js?v=5.19.1';
-import { buildShip } from './ship.js?v=5.19.1';
-import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=5.19.1';
-import { buildDrilling } from './systems/drilling.js?v=5.19.1';
-import { buildPowerDp } from './systems/power-dp.js?v=5.19.1';
-import { buildSafety } from './systems/safety.js?v=5.19.1';
-import { buildMud } from './systems/mud.js?v=5.19.1';
-import { buildFlareLiquids } from './systems/flare-liquids.js?v=5.19.1';
-import { buildFgr } from './systems/fgr.js?v=5.19.1';
-import { buildMooringInstruments } from './systems/mooring-instruments.js?v=5.19.1';
-import { buildBallast } from './systems/ballast.js?v=5.19.1';
-import { buildDeckLogistics } from './systems/deck-logistics.js?v=5.19.1';
-import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=5.19.1';
-import { buildCuttings } from './systems/cuttings.js?v=5.19.1';
-import { buildRealism } from './systems/realism.js?v=5.19.1';
-import { buildMgsDual } from './systems/mgs-dual.js?v=5.19.1';
-import { buildInterior } from './systems/interior.js?v=5.19.1';
-import { buildDpDetail } from './systems/dp-detail.js?v=5.19.1';
-import { buildWeather } from './systems/weather.js?v=5.19.1';
-import { finalizeRenderBatches, initRustTextures } from './builders.js?v=5.19.1';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js?v=5.19.1';
-import { NAV_SPAWNS, getZoneName as getAvatarZoneName, isWalkable as isAvatarWalkable, resolveMove as resolveAvatarMove } from './nav-zones.js?v=5.19.1';
-import { createAvatarUI } from './avatar-ui.js?v=5.19.1';
-import { createAvatarController } from './avatar-controller.js?v=5.19.1';
-import { pickRayFar, selectPickHit } from './avatar-pick.js?v=5.19.1';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=5.20.0';
+import { Water } from 'three/addons/objects/Water.js?v=5.20.0';
+import { Sky } from 'three/addons/objects/Sky.js?v=5.20.0';
+import { SYSTEMS, registry, partMeta } from './catalog.js?v=5.20.0';
+import { buildShip } from './ship.js?v=5.20.0';
+import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=5.20.0';
+import { buildDrilling } from './systems/drilling.js?v=5.20.0';
+import { buildPowerDp } from './systems/power-dp.js?v=5.20.0';
+import { buildSafety } from './systems/safety.js?v=5.20.0';
+import { buildMud } from './systems/mud.js?v=5.20.0';
+import { buildFlareLiquids } from './systems/flare-liquids.js?v=5.20.0';
+import { buildFgr } from './systems/fgr.js?v=5.20.0';
+import { buildMooringInstruments } from './systems/mooring-instruments.js?v=5.20.0';
+import { buildBallast } from './systems/ballast.js?v=5.20.0';
+import { buildDeckLogistics } from './systems/deck-logistics.js?v=5.20.0';
+import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=5.20.0';
+import { buildCuttings } from './systems/cuttings.js?v=5.20.0';
+import { buildRealism } from './systems/realism.js?v=5.20.0';
+import { buildMgsDual } from './systems/mgs-dual.js?v=5.20.0';
+import { buildInterior } from './systems/interior.js?v=5.20.0';
+import { buildDpDetail } from './systems/dp-detail.js?v=5.20.0';
+import { buildWeather } from './systems/weather.js?v=5.20.0';
+import { finalizeRenderBatches, initRustTextures } from './builders.js?v=5.20.0';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js?v=5.20.0';
+import { NAV_SPAWNS, getZoneName as getAvatarZoneName, isWalkable as isAvatarWalkable, resolveMove as resolveAvatarMove } from './nav-zones.js?v=5.20.0';
+import { createAvatarUI } from './avatar-ui.js?v=5.20.0';
+import { createAvatarController } from './avatar-controller.js?v=5.20.0';
+import { pickRayFar, selectPickHit } from './avatar-pick.js?v=5.20.0';
 
 const app = {
   mode: 'real',                       // 'real' | 'xray'
@@ -45,7 +45,7 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = .62;
+renderer.toneMappingExposure = .55;
 renderer.localClippingEnabled = true;
 initRustTextures(renderer);   // issue #14: KTX2 opt-in (?textures=ktx2), fallback JPG por mapa
 const cutPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
@@ -56,7 +56,7 @@ const scene = new THREE.Scene();
   scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
   scene.environmentIntensity = .35;
 }
-scene.fog = new THREE.Fog(0x9fc6dd, 700, 2600);
+scene.fog = new THREE.Fog(0xa8c8de, 500, 1900);
 
 const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, .5, 6000);
 const fitDist = innerWidth < innerHeight ? 560 : 340;
@@ -71,22 +71,24 @@ controls.minDistance = 18; controls.maxDistance = 950;
 // ---------- céu, sol, oceano ----------
 const sky = new Sky(); sky.scale.setScalar(9000); scene.add(sky);
 const sun = new THREE.Vector3();
-const phi = THREE.MathUtils.degToRad(90 - 24), theta = THREE.MathUtils.degToRad(138);
+const phi = THREE.MathUtils.degToRad(90 - 36), theta = THREE.MathUtils.degToRad(138);
 sun.setFromSphericalCoords(1, phi, theta);
 sky.material.uniforms.sunPosition.value.copy(sun);
-sky.material.uniforms.turbidity.value = 5.5;
-sky.material.uniforms.rayleigh.value = 1.6;
+sky.material.uniforms.turbidity.value = 4.0;
+sky.material.uniforms.rayleigh.value = 2.2;
 
-const sunLight = new THREE.DirectionalLight(0xfff2dd, 2.6);
+const sunLight = new THREE.DirectionalLight(0xfff2dd, 2.4);
 sunLight.position.copy(sun).multiplyScalar(600);
 sunLight.castShadow = true;
 sunLight.shadow.mapSize.set(2048, 2048);
-sunLight.shadow.bias = -0.0004; sunLight.shadow.normalBias = 1.2;
-sunLight.shadow.camera.left = -190; sunLight.shadow.camera.right = 190;
-sunLight.shadow.camera.top = 190; sunLight.shadow.camera.bottom = -190;
-sunLight.shadow.camera.far = 1400; sunLight.shadow.bias = -0.0004;
+// caixa 320 m (navio 228 m + sombra a 36° de elevação): texel ~15,6 cm
+// no mapa 2048; normalBias menor p/ sombra de contato legível (issue #85)
+sunLight.shadow.bias = -0.0002; sunLight.shadow.normalBias = .6;
+sunLight.shadow.camera.left = -160; sunLight.shadow.camera.right = 160;
+sunLight.shadow.camera.top = 160; sunLight.shadow.camera.bottom = -160;
+sunLight.shadow.camera.far = 1400;
 scene.add(sunLight);
-const hemiLight = new THREE.HemisphereLight(0xbfe3ff, 0x1c3a4a, .85);
+const hemiLight = new THREE.HemisphereLight(0xbfe3ff, 0x2a4a5a, 1.0);
 scene.add(hemiLight);
 
 // estrelas (só à noite, modo realista) — 1 draw call, tamanho/brilho variáveis e atenuação no horizonte
@@ -234,7 +236,7 @@ scene.add(nightSea);
 
 // fundo escuro do raio-X (grade sutil)
 const xrayBg = new THREE.Color(0x02060d);
-const _fog = new THREE.Fog(0x9fc6dd, 700, 2600);
+const _fog = new THREE.Fog(0xa8c8de, 500, 1900);
 const _bg = new THREE.Color(0x060b14);
 const _tmpVec = new THREE.Vector3();
 let _lastMode='', _lastNight=null, _lastUnder=null;
@@ -305,12 +307,42 @@ const deckPointLights = [0, 1, 2, 3, 6, 7]
     scene.add(pl);
     return pl;
   });
-const DAY = { elev: 24, azim: 138, turb: 5.5, ray: 1.6, sunI: 2.6, sunC: 0xfff2dd,
-  hemiI: .85, hemiSky: 0xbfe3ff, hemiGnd: 0x1c3a4a, exposure: .62,
-  fog: 0x9fc6dd, waterSun: 0xffe9c4, water: 0x06344d };
-const NIGHT = { elev: -26, azim: 138, turb: 1, ray: .04, sunI: .38, sunC: 0x8ab4f8,
-  hemiI: .21, hemiSky: 0x22344d, hemiGnd: 0x05090f, exposure: .95,
+// Calibração issue #85: sol mais alto (36°) e rayleigh maior p/ céu com
+// cor sem horizonte lavado; exposição menor + hemi maior p/ superestrutura
+// não estourar e casco não fechar; noite com exposição menor (sem tom
+// rosado) e hemi maior p/ casco legível fora dos floodlights.
+const DAY = { elev: 36, azim: 138, turb: 4.0, ray: 2.2, sunI: 2.4, sunC: 0xfff2dd,
+  hemiI: 1.0, hemiSky: 0xbfe3ff, hemiGnd: 0x2a4a5a, exposure: .55,
+  fog: 0xa8c8de, waterSun: 0xffe9c4, water: 0x06344d };
+const NIGHT = { elev: -26, azim: 138, turb: 1, ray: .04, sunI: .34, sunC: 0x8ab4f8,
+  hemiI: .26, hemiSky: 0x22344d, hemiGnd: 0x05090f, exposure: .85,
   fog: 0x060d18, waterSun: 0x1c2c40, water: 0x010a12 };
+// Disco lunar com halo (issue #85): coerente com a direção da luz "lua"
+// (azim+160, elev 42°), sem fog (está além do far do fog noturno).
+const moonDisc = (() => {
+  const g = new THREE.Group();
+  const dir = new THREE.Vector3().setFromSphericalCoords(1,
+    THREE.MathUtils.degToRad(90 - 42), THREE.MathUtils.degToRad(138 + 160));
+  g.position.copy(dir).multiplyScalar(4000);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(95, 40),
+    new THREE.MeshBasicMaterial({ color: 0xdfe9f5, fog: false, depthWrite: false }));
+  disc.lookAt(0, 0, 0);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const ctx = cv.getContext('2d');
+  const grad = ctx.createRadialGradient(64, 64, 8, 64, 64, 64);
+  grad.addColorStop(0, 'rgba(190,214,245,.55)');
+  grad.addColorStop(.45, 'rgba(150,185,230,.18)');
+  grad.addColorStop(1, 'rgba(150,185,230,0)');
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, 128, 128);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: new THREE.CanvasTexture(cv), transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  halo.scale.setScalar(720);
+  g.add(disc, halo);
+  g.visible = false;
+  scene.add(g);
+  return g;
+})();
 function applyDayNight() {
   const c = app.night ? NIGHT : DAY;
   const v = new THREE.Vector3().setFromSphericalCoords(1,
@@ -337,6 +369,7 @@ function applyDayNight() {
   for (const m of registry.navLampMats) m.emissiveIntensity = app.night ? 3.6 : 1.1;
   for (const m of registry.heliLampMats ?? []) m.emissiveIntensity = app.night ? 2.0 : .3;
   for (const m of registry.windowMats ?? []) m.emissiveIntensity = app.night ? 2.2 : 0;
+  moonDisc.visible = app.night && app.mode === 'real';
   const glowOn = app.night && app.mode === 'real';
   for (const sp of registry.glowSprites) sp.material.opacity = glowOn ? .8 : 0;
   stars.visible = glowOn;
@@ -366,7 +399,7 @@ function applyWeatherOvercastHook() {
   _starFade = 1 - rain;
   stars.material.uniforms.uOpacity.value = _starFade;
   renderer.toneMappingExposure = app.night ? NIGHT.exposure
-    : THREE.MathUtils.lerp(DAY.exposure, .52, oc);
+    : THREE.MathUtils.lerp(DAY.exposure, .48, oc);
   water.material.uniforms.sunColor.value
     .copy(app.night ? _waterSunNight : _waterSunDay)
     .lerp(_waterSunOvercast, oc);
@@ -490,6 +523,7 @@ function applyMode() {
   _lastMode = ''; // força animate() a reaplicar fog/background
   sunLight.intensity = xray ? .7 : (app.night ? NIGHT.sunI : DAY.sunI);
   stars.visible = app.night && !xray;
+  moonDisc.visible = app.night && !xray;
   document.getElementById('flow-bar').style.display = xray ? 'flex' : 'none';
   for (const sp of registry.glowSprites) sp.material.opacity = (app.night && !xray) ? .8 : 0;
   if (registry.lifeGroup) registry.lifeGroup.visible = app.life && !xray;
@@ -1357,7 +1391,8 @@ function animate() {
       water.visible = false; nightSea.visible = false;
     } else {
       _fog.color.setHex(under ? 0x06283d : (app.night ? NIGHT.fog : DAY.fog));
-      _fog.near = under ? 60 : 700; _fog.far = under ? 520 : 2600;
+      _fog.near = under ? 60 : (app.night ? 700 : 500);
+      _fog.far = under ? 520 : (app.night ? 2600 : 1900);
       scene.fog = _fog;
       scene.background = under ? _bg.setHex(0x06283d) : (app.night ? _bg.setHex(NIGHT.fog) : null);
     }
@@ -1367,6 +1402,7 @@ function animate() {
     water.visible = !under && !app.night;
     nightSea.visible = !under && app.night;
     stars.visible = app.night && !under && _starFade > .01;
+    moonDisc.visible = app.night && !under;
   }
   interior.visible = app.mode === 'xray' || chkCutEl.checked;
   renderer.render(scene, camera);

@@ -1,0 +1,1 @@
+Plano da issue #85 enviado ao Gemini (API) em 2026-12-18: 503 nos modelos gemini-3.5-flash-lite, gemini-3.8-flash e gemini-4-hydrogen. Revisão do diff obtida depois (gemini-review-luz-v520.txt): APROVADO COM RESSALVAS.

@@ -1,0 +1,38 @@
+{
+  "status": 200,
+  "text": "**APROVADO COM RESSALVAS**\n\n**Bloqueadores e ressalvas reais:**\n1. **Inconsistência na visibilidade da lua (`moonDisc.visible`):** \n   - A visibilidade está sendo controlada em três lugares diferentes (`applyDayNight`, `applyMode` e dentro de `animate()`), o que pode gerar condições de corrida ou estados dessincronizados (ex: alternar o modo de câmera/xray com a lua ativa). O ideal é centralizar essa lógica em uma função unificada de atualização de estado (como `applyDayNight` ou `applyMode`).\n2. **Duplicação de objetos em `animate()`:**\n   - A atribuição `scene.fog = _fog` e a verificação de visibilidade da lua a cada frame dentro do loop de animação (`animate`) causam overhead desnecessário. O fog e a lua deveriam ser atualizados apenas quando houver mudança de estado (dia/noite/modo), e não a 60 FPS.",
+  "raw": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "**APROVADO COM RESSALVAS**\n\n**Bloqueadores e ressalvas reais:**\n1. **Inconsistência na visibilidade da lua (`moonDisc.visible`):** \n   - A visibilidade está sendo controlada em três lugares diferentes (`applyDayNight`, `applyMode` e dentro de `animate()`), o que pode gerar condições de corrida ou estados dessincronizados (ex: alternar o modo de câmera/xray com a lua ativa). O ideal é centralizar essa lógica em uma função unificada de atualização de estado (como `applyDayNight` ou `applyMode`).\n2. **Duplicação de objetos em `animate()`:**\n   - A atribuição `scene.fog = _fog` e a verificação de visibilidade da lua a cada frame dentro do loop de animação (`animate`) causam overhead desnecessário. O fog e a lua deveriam ser atualizados apenas quando"
+            },
+            {
+              "text": " houver mudança de estado (dia/noite/modo), e não a 60 FPS.",
+              "thoughtSignature": "EqQBCqEBAVjVB3tm7DlI6WuLQCkh9b5KrqRyZ5mNu+xbG9suIVCg8wU5zMG74yjPNboJQLSx9tPStGPlug09C2Mir/9zmIIj5Krkmpi72rmMC1+QWKn75EpvWrkpoQJXhedEKt7G5Y6u+HT1ZWvgNIDk9eN4+znO9pKZVUcxWQwWbiyjbv4zbBLGChZuROQgK6G6vCrDEuvpRVEE4O632j78zE8at5A="
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 3436,
+      "candidatesTokenCount": 221,
+      "totalTokenCount": 3657,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 3436
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "PUQla4njN8K22OMP3bTZ2Qg"
+  }
+}
