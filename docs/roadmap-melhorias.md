@@ -1,5 +1,8 @@
 # Roadmap de melhorias propostas (fila viva)
-1. Performance: LOD (tubos/parafusos/geometrias compartilhadas feitos na v5.0.0)
+1. LOD/detalhe sob demanda: fundação `detail-loader` + texturas de tela +
+   primeira zona real (telas da ponte) na v5.24.0; restam interior completo
+   da ponte (#73), estação de válvulas reutilizável (#74) e QA de memória
+   em aparelho real (#71/#72).
 2. Sincronizar issues do GitHub com o código (moonpool, DECK_Y)
 
 Concluídos: saídas óleo/água do separador (v1.7) · pluma de cascalhos +

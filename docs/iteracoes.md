@@ -1073,3 +1073,46 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   vermelha de bombordo não confirmada neste ângulo; floodlights como
   pontos brilhantes, sem poça de luz distinta sobre o convés (esperado:
   lente emissiva + halo, sem PointLight novo). Issue #87 segue aberta.
+
+### v5.24.0 detalhe sob demanda: loader + telas da ponte (2026-12-18, ciclo automático, issues #71/#72/#73 parcial)
+- Fundação LOD: `js/detail-loader.js` com distância efetiva à esfera da
+  zona, tamanho aparente, frustum, histerese, throttle de 200 ms, estados
+  idle/loading/active/grace/disposing, token de geração contra corrida de
+  `import()`, erro com cooldown, grace de 20 s, LRU de 3 zonas (ativa nunca
+  é despejada) e limpeza de pickables/animated/recursos próprios.
+  `ctx.own()` é a única via de dispose: materiais `M.*` e geometrias
+  cacheadas compartilhadas com o macro nunca são descartados.
+- Catálogo simétrico: `unregisterPart(object, id)` remove por referência
+  de objeto, nunca só pelo `partId` — subpeça de detalhe pode reusar o id
+  macro sem apagar o macro/batch ao descarregar. Índice de busca/árvore do
+  `main.js` virou reconstruível (`refreshPartCatalog`) para zonas futuras
+  com peça nova; ficha de peça removida fecha sozinha.
+- Texturas progressivas: `js/details/screen-textures.js` com DP, ECDIS,
+  radar, conning, CCTV e status/alarmes em CanvasTexture 512 sRGB
+  (anisotropia limitada a 8 e ao aparelho), mostrador e etiqueta 256,
+  `redraw` reusando canvas e `dispose()` idempotente. Sem asset externo.
+- Primeira zona real `bridge-screens` (âncora [89,5; 44,5; 0], raio 21 m,
+  entra a 14 m efetivos ou 55% da altura da tela, sai a 30 m/38%): import
+  dinâmico com `?v=` propagado, 18 faces frontais + 2 de asa sobre os
+  consoles macro existentes, textura compartilhada por tipo (6 texturas,
+  6 materiais, 2 geometrias próprias), sem sombra e com raycast desativado
+  para o clique seguir no console macro. Grupo filho do navio (balança
+  junto); ativação reaplica raio-X/corte para nascer no estado visual
+  atual. Conteúdo das telas REFERÊNCIA TÍPICA/HIPÓTESE; DP3/6 azimutais
+  são do projeto (ficha `bridge-consoles` atualizada).
+- Revisão cruzada Gemini (API; plano e diff 3.5 Flash-Lite após 503/
+  desconexão do 3.8 Flash; `docs/research/gemini-{plan,review}-detail-loader-v524.txt`):
+  plano APROVADO COM RESSALVAS — aceitos token de geração, unregister por
+  objeto, `own()` estrito, offset físico + polygonOffset e textura por
+  tipo; picking resolvido com raycast desativado na face detalhada. Diff
+  APROVADO COM RESSALVAS sem bloqueadores — comentário da base vetorial
+  explicitado e cooldown contado da falha observada.
+- Testes: `scripts/test-detail-loader.mjs` novo (puras/histerese/frustum,
+  ciclo completo, sair durante loading, erro+cooldown, LRU, catálogo sem
+  apagar macro, texturas e ponte com stubs) OK; node --check em todos os
+  JS/scripts; test-avatar 63/63; test-escape-routes, test-deck-fittings e
+  test-seafloor OK; git diff --check OK.
+- Próxima fila: interior completo da ponte (#73), estação de válvulas
+  reutilizável (#74) provando reuso/LRU com segunda zona, QA de memória
+  5× entra/sai em aparelho real (#71/#72) e #85/#86 aguardando confirmação
+  visual. Issues #71/#72/#73 seguem abertas.

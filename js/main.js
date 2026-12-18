@@ -1,33 +1,34 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=5.23.0';
-import { Water } from 'three/addons/objects/Water.js?v=5.23.0';
-import { Sky } from 'three/addons/objects/Sky.js?v=5.23.0';
-import { SYSTEMS, registry, partMeta } from './catalog.js?v=5.23.0';
-import { buildShip } from './ship.js?v=5.23.0';
-import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=5.23.0';
-import { buildDrilling } from './systems/drilling.js?v=5.23.0';
-import { buildPowerDp } from './systems/power-dp.js?v=5.23.0';
-import { buildSafety } from './systems/safety.js?v=5.23.0';
-import { buildMud } from './systems/mud.js?v=5.23.0';
-import { buildFlareLiquids } from './systems/flare-liquids.js?v=5.23.0';
-import { buildFgr } from './systems/fgr.js?v=5.23.0';
-import { buildMooringInstruments } from './systems/mooring-instruments.js?v=5.23.0';
-import { buildBallast } from './systems/ballast.js?v=5.23.0';
-import { buildDeckLogistics } from './systems/deck-logistics.js?v=5.23.0';
-import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=5.23.0';
-import { buildCuttings } from './systems/cuttings.js?v=5.23.0';
-import { buildRealism } from './systems/realism.js?v=5.23.0';
-import { buildMgsDual } from './systems/mgs-dual.js?v=5.23.0';
-import { buildInterior } from './systems/interior.js?v=5.23.0';
-import { buildDpDetail } from './systems/dp-detail.js?v=5.23.0';
-import { buildWeather } from './systems/weather.js?v=5.23.0';
-import { finalizeRenderBatches, initRustTextures } from './builders.js?v=5.23.0';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js?v=5.23.0';
-import { NAV_SPAWNS, getZoneName as getAvatarZoneName, isWalkable as isAvatarWalkable, resolveMove as resolveAvatarMove } from './nav-zones.js?v=5.23.0';
-import { createAvatarUI } from './avatar-ui.js?v=5.23.0';
-import { createAvatarController } from './avatar-controller.js?v=5.23.0';
-import { pickRayFar, selectPickHit } from './avatar-pick.js?v=5.23.0';
-import { underwaterFogFactors } from './seafloor-math.js?v=5.23.0';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=5.24.0';
+import { Water } from 'three/addons/objects/Water.js?v=5.24.0';
+import { Sky } from 'three/addons/objects/Sky.js?v=5.24.0';
+import { SYSTEMS, registry, partMeta, registerPart, unregisterPart } from './catalog.js?v=5.24.0';
+import { buildShip } from './ship.js?v=5.24.0';
+import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=5.24.0';
+import { buildDrilling } from './systems/drilling.js?v=5.24.0';
+import { buildPowerDp } from './systems/power-dp.js?v=5.24.0';
+import { buildSafety } from './systems/safety.js?v=5.24.0';
+import { buildMud } from './systems/mud.js?v=5.24.0';
+import { buildFlareLiquids } from './systems/flare-liquids.js?v=5.24.0';
+import { buildFgr } from './systems/fgr.js?v=5.24.0';
+import { buildMooringInstruments } from './systems/mooring-instruments.js?v=5.24.0';
+import { buildBallast } from './systems/ballast.js?v=5.24.0';
+import { buildDeckLogistics } from './systems/deck-logistics.js?v=5.24.0';
+import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=5.24.0';
+import { buildCuttings } from './systems/cuttings.js?v=5.24.0';
+import { buildRealism } from './systems/realism.js?v=5.24.0';
+import { buildMgsDual } from './systems/mgs-dual.js?v=5.24.0';
+import { buildInterior } from './systems/interior.js?v=5.24.0';
+import { buildDpDetail } from './systems/dp-detail.js?v=5.24.0';
+import { buildWeather } from './systems/weather.js?v=5.24.0';
+import { finalizeRenderBatches, initRustTextures } from './builders.js?v=5.24.0';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js?v=5.24.0';
+import { NAV_SPAWNS, getZoneName as getAvatarZoneName, isWalkable as isAvatarWalkable, resolveMove as resolveAvatarMove } from './nav-zones.js?v=5.24.0';
+import { createAvatarUI } from './avatar-ui.js?v=5.24.0';
+import { createAvatarController } from './avatar-controller.js?v=5.24.0';
+import { pickRayFar, selectPickHit } from './avatar-pick.js?v=5.24.0';
+import { underwaterFogFactors } from './seafloor-math.js?v=5.24.0';
+import { createDetailLoader } from './detail-loader.js?v=5.24.0';
 
 const app = {
   mode: 'real',                       // 'real' | 'xray'
@@ -566,15 +567,20 @@ const SYSTEM_VIEWS = { flare: [[-90, 55, 120], [-25, 24, 10]], drilling: [[190, 
   power: [[170, 60, 190], [20, 5, 0]], mud: [[80, 70, -140], [-15, 20, -5]],
   safety: [[180, 80, 210], [0, 24, 0]], estrutura: [[210, 90, 240], [0, 10, 0]] };
 const normText = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const partIndex = [...registry.parts.values()].map(({ meta }) => ({
-  meta,
-  name: normText(meta.name),
-  sys: normText(SYSTEMS[meta.system]?.name),
-  std: normText(meta.standard),
-  brief: normText(meta.brief),
-})).sort((a, b) => a.meta.name.localeCompare(b.meta.name, 'pt-BR'));
-const partsBySystem = {};
-for (const { meta } of partIndex) (partsBySystem[meta.system] ||= []).push(meta);
+let partIndex = [];
+let partsBySystem = {};
+function rebuildPartIndex() {
+  partIndex = [...registry.parts.values()].map(({ meta }) => ({
+    meta,
+    name: normText(meta.name),
+    sys: normText(SYSTEMS[meta.system]?.name),
+    std: normText(meta.standard),
+    brief: normText(meta.brief),
+  })).sort((a, b) => a.meta.name.localeCompare(b.meta.name, 'pt-BR'));
+  partsBySystem = {};
+  for (const { meta } of partIndex) (partsBySystem[meta.system] ||= []).push(meta);
+}
+rebuildPartIndex();
 
 let expandedSystem = null;   // acordeão: no máximo 1 ramo aberto (mobile)
 const systemsList = document.getElementById('systems-list');
@@ -1298,8 +1304,56 @@ document.getElementById('btn-reset').onclick = () => {
 };
 document.getElementById('cut-pos').oninput = () => { exitAvatar(); applyCut(); };
 
+// ---------- detalhe sob demanda (issues #71/#72) ----------
+// O grupo da zona é filho do navio (balança junto); o módulo pesado só é
+// buscado quando a câmera entra no gatilho. applyMode/applyCut reaplicados
+// na ativação fazem o detalhe nascer no estado visual atual (raio-X/corte),
+// sem vazar material realista dentro do raio-X.
+function refreshPartCatalog() {
+  rebuildPartIndex();
+  if (app.selectedPart && !registry.parts.has(app.selectedPart)) {
+    app.selectedPart = null;
+    infoPanel.classList.add('hidden');
+  }
+  refreshSystemPanel();
+  if (searchInput.value) renderSearch();
+}
+const detailLoader = createDetailLoader({
+  parent: ship,
+  camera,
+  renderer,
+  THREE,
+  registry,
+  registerPart,
+  unregisterPart,
+  getAppState: () => ({
+    mode: app.mode,
+    night: app.night,
+    cut: chkCutEl.checked,
+    activeSystems: new Set(app.activeSystems),
+  }),
+  applyVisualState: () => { applyMode(); applyCut(); },
+  refreshCatalog: refreshPartCatalog,
+  onZoneStateChange: (id, state) => console.info(`[detail-loader] ${id}: ${state}`),
+});
+detailLoader.registerZone({
+  id: 'bridge-screens',
+  anchor: [89.5, 44.5, 0],
+  radius: 21,
+  enterDist: 14,
+  exitDist: 30,
+  enterFraction: .55,
+  exitFraction: .38,
+  load: async (ctx) => {
+    const mod = await import(`./details/bridge-screens.js${ctx.versionQuery}`);
+    return mod.buildBridgeScreens(ctx);
+  },
+});
+registry.detailLoader = detailLoader; // inspeção/QA no console
+
 addEventListener('pagehide', () => {
   exitAvatar();
+  detailLoader.disposeAll();
   avatarUI.destroy();
 }, { once: true });
 addEventListener('resize', () => {
@@ -1382,6 +1436,7 @@ function animate() {
     avatarLookDY = 0;
   }
   if (!isAvatarActive()) controls.update();
+  detailLoader.update(performance.now());
   const mooringVisible = app.mode === 'xray' && app.activeSystems.has('mooring');
   if (registry.mooringGroup) registry.mooringGroup.visible = mooringVisible;
   for (const mesh of registry.pickables) if (mesh.userData.system === 'mooring') mesh.visible = mooringVisible;

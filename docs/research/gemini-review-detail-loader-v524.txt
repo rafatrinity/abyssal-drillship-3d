@@ -1,0 +1,26 @@
+Revisão cruzada do diff — detail-loader + telas da ponte (v5.24.0)
+Modelo: gemini-3.5-flash-lite (gemini-3.8-flash desconectou após ~4,5 min)
+
+**VEREDITO:** APROVADO COM RESSALVAS
+
+---
+
+### **Bloqueadores**
+
+Não há bloqueadores críticos que impeçam a compilação, execução ou que corrompam o estado global da aplicação. O código está robusto, altamente testado (`test-detail-loader.mjs` cobre cenários complexos de concorrência, LRU, histerese e ciclos de vida) e resolve com precisão o isolamento do catálogo e o carregamento sob demanda.
+
+---
+
+### **Não-Bloqueadores**
+
+1. **`js/details/bridge-screens.js` (Linhas 40-42)**
+   * **Impacto:** Menor clareza e legibilidade no código de orientação de malhas.
+   * **Correção:** Documentar de forma mais explícita nos comentários o propósito matemático da base vetorial (`widthAxis` e `heightAxis`) ao construir os planos inclinados das telas da ponte.
+
+2. **`js/detail-loader.js` (Linhas 168-175)**
+   * **Impacto:** Concorrência estrita no tratamento de erros de importação assíncrona.
+   * **Correção:** Garantir que reintentos sob falha de rede (`import()`) respeitem estritamente o `retryCooldownMs` mesmo se houver oscilações severas na taxa de quadros (já tratado parcialmente, mas vale monitorar em QA visual mobile).
+
+Arbitragem Muse:
+- Não-bloqueador 1 aceito: comentário da base vetorial explicitado em orientedPlane.
+- Não-bloqueador 2 já tratado após o prompt de revisão: retryAfter passou a contar de max(início da carga, última checagem) + retryCooldownMs, ou seja, da falha observada, mesmo em import longo/oscilação de fps.

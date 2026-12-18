@@ -1,0 +1,45 @@
+Revisão de plano — detail-loader + telas da ponte (v5.24.0)
+Modelo: gemini-3.5-flash-lite (gemini-3.8-flash retornou 503)
+
+**VEREDITO:** APROVADO COM RESSALVAS
+
+---
+
+### Bloqueadores Técnicos e Riscos Identificados
+
+1. **[Bloqueador - Ciclo de Vida/Corrida] Race Condition no Carregamento Assíncrono (`load` + `exit` durante fetch):**
+   * *Problema:* Se o usuário entrar na zona, disparar o `import()` dinâmico e sair antes da Promise resolver, a zona pode transicionar para `idle`/`disposing`, mas a Promise continuará executando. Quando resolver, o código executará `load(ctx)` em um contexto obsoleto, podendo injetar meshes huérfanos na árvore e disparar `onEnter` indevidamente.
+   * *Correção:* Utilize um token de cancelamento (ex: `let currentLoadId = 0`) ou verifique explicitamente o estado atual (`if (state !== 'loading') { cleanupLoadedStuff(); return; }`) imediatamente após a resolução de qualquer `await` no loader.
+
+2. **[Bloqueador - Arquitetura de Registro] Contrato Ambíguo de `unregisterPart` e Compartilhamento de `partId` Macro:**
+   * *Problema:* A issue determina que as subpeças reusam o `partId` macro (`bridge-consoles`). Se o `unregisterPart` for chamado passando apenas o `partId`, ele varrerá o registro e apagará *tanto* o mesh macro (que deve persistir) quanto a face detalhada recém-criada.
+   * *Correção:* O `registerPart` interno do loader deve retornar um **token opaco único** (ou o próprio objeto Mesh de detalhe criado via `ctx.own()`), e o `unregisterPart` deve aceitar estritamente essa referência de objeto/token, **nunca** a string do `partId` macro diretamente, garantindo que o catálogo global não seja corrompido ao descarregar a zona.
+
+3. **[Bloqueador - Gestão de Recursos Compartilhados] Risco de `dispose` Indevido em Materiais/Geometrias Globais:**
+   * *Problema:* O prompt avisa explicitamente que `M.*` e `cachedGeo` nunca devem ser descartados. No entanto, se o builder de `bridge-screens` clonar materiais macro ou instanciar materiais próprios usando texturas de `screen-textures.js`, é fácil esquecer de chamar `.dispose()` nas instâncias exclusivas criadas para a zona ou, inversamente, descartar acidentalmente uma textura cacheada compartilhada entre as 20 telas.
+   * *Correção:* No contrato de `ctx.own(resource)`, garanta que texturas geradas exclusivamente para as telas sejam passadas para `own()`, enquanto texturas e materiais estáticos globais fiquem fora do escopo de limpeza da zona.
+
+4. **[Ressalva - Renderização/Z-Fighting] Sobreposição sem Ocultar o Macro:**
+   * *Problema:* Colocar uma face fina com offset pequeno sobre o console macro para evitar esconder o macro (`bridge-consoles`) é uma ótima estratégia para economizar transições de estado, mas o *z-fighting* em dispositivos móveis (precisão de float de 32 bits no buffer de profundidade) é implacável em distâncias longas da origem.
+   * *Correção:* Aumente ligeiramente o `polygonOffset` e `polygonOffsetFactor` (ex: `-1` a `-4`) nos materiais das telas detalhadas, ou garanta um offset estático mínimo no eixo local (ex: `+0.002` a `+0.005` unidades) na direção normal da face.
+
+5. **[Ressalva - Interatividade / Raycasting] Picking nas Telas Detalhadas:**
+   * *Problema:* As faces detalhadas reutilizam o `partId` macro. Se elas forem adicionadas ao grupo do navio e tornadas *raycastable* (comportamento padrão do Three.js), o clique do usuário acertará a face detalhada em vez do mesh macro subjacente se houver sobreposição na hierarquia de raycast, o que pode quebrar o fluxo de abertura da ficha ou raio-X se não for tratado.
+   * *Correção:* Defina explicitamente `mesh.raycast = () => {}` nas telas detalhadas, garantindo que o clique atravesse a tela e atinja o console macro subjacente (ou vice-versa, dependendo de quem deve responder ao evento de UI).
+
+---
+
+### Respostas Diretas às Perguntas Específicas
+
+1. **API e Máquina de Estados:** Há risco de corrida se a transição para `grace` ou `disposing` ocorrer enquanto uma Promise de importação/inicialização estiver pendente. Adicione guardas de estado pós-await. O `onEnter` deve ser disparado *após* o grupo/meshes estarem anexados ao parent e visíveis, garantindo consistência visual.
+2. **`unregisterPart`:** Deve receber estritamente o **objeto mesh/part específico** ou um **token de registro** retornado no momento do `registerPart`. Nunca aceite apenas a string do ID macro para remoção em massa, para evitar destruir o batch/macro global.
+3. **`applyVisualState`:** Reaplica `applyMode`/`applyCut` inteiros de forma segura desde que o traversal não sobrescreva materiais customizados que estejam em uso ativo por shaders de corte (clipping planes). O contrato mínimo seguro é iterar apenas pelos nós modificáveis da zona sem redefinir materiais em meshes que já possuem estados de highlight/seleção aplicados.
+4. **Gatilho (Distância + Fração + Frustum):** Os valores propostos (`enterDist 14`, `exitDist 30`, raio 21) fazem sentido para uma órbita de câmera próxima à ponte, mas a checagem de frustum deve ser robusta para não descartar a zona quando a câmera estiver ligeiramente fora do volume de visão mas ainda apontada para o navio (evitando "pop-in" incômodo em rotações rápidas de câmera).
+5. **Sobreposição de Telas:** É aceitável e inteligente para esta fatia. Para evitar *z-fighting*, use `material.polygonOffset = true` com fatores negativos controlados. **Recomendação de picking:** Torne as telas detalhadas *não-pickable* (`raycast = null`) para que o clique continue focando estritamente no macro `bridge-consoles`.
+6. **Custo de Texturas:** 6 tipos de texturas 512x512 em `CanvasTexture` representam um custo de memória muito baixo (cerca de 1MB a 2MB no total se geradas sob demanda e compartilhadas por tipo). **Reutilize a mesma instância de textura por tipo** entre as 20 telas (ex: a mesma textura de radar aplicada nas 4 telas de radar). Implemente `dispose()` estrito nos canvases/texturas apenas quando a zona for totalmente descarregada.
+7. **O que recusaria antes do código:** Qualquer implementação que fizesse `import()` estático no carregamento principal (violando o lazy loading da zona), qualquer tentativa de dar `dispose` em materiais prefixados com `M.` ou geometrias cacheadas globais, e qualquer lógica de `unregisterPart` baseada puramente na string de ID macro que pudesse apagar os meshes principais do navio.
+
+Arbitragem Muse:
+- Aceitos: token de geração pós-await; unregister por objeto/token, nunca por partId macro; ctx.own() para recursos exclusivos; polygonOffset + offset físico; textura compartilhada por tipo.
+- Picking: faces detalhadas entram no registry para raio-X/corte, mas com raycast desativado; o clique atravessa para o console macro/batch subjacente e abre a mesma ficha bridge-consoles.
+- applyVisualState reaplica applyMode/applyCut após anexar o grupo; materiais próprios da zona recebem clipping, materiais compartilhados seguem o comportamento já existente do macro.

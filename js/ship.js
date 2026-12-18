@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.23.0';
-import { registerPart, registry } from './catalog.js?v=5.23.0';
-import { buildCrewMember } from './crew.js?v=5.23.0';
-import { DECK_HATCHES, deckTieDownPoints } from './nav-zones.js?v=5.23.0';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.24.0';
+import { registerPart, registry } from './catalog.js?v=5.24.0';
+import { buildCrewMember } from './crew.js?v=5.24.0';
+import { DECK_HATCHES, deckTieDownPoints } from './nav-zones.js?v=5.24.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 12000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -281,7 +281,7 @@ export function buildShip(scene) {
   registerPart(consoles, {
     id: 'bridge-consoles', system: 'dp', name: 'Consoles do passadiço (DP/navegação)',
     brief: 'Fileira de consoles com telas de DP, ECDIS, radar e comunicações atrás dos vidros inclinados da ponte.',
-    detail: '<p>Seis estações frontais e uma em cada asa de ponte, com telas inclinadas legíveis através do vidro. Arranjo típico de ponte DP3 com visão para o helideck à vante e para as asas sobre os costados (HIPÓTESE de arranjo; equipamentos reais variam por unidade).</p>',
+    detail: '<p>Seis estações frontais e uma em cada asa de ponte, com telas inclinadas legíveis através do vidro. Arranjo típico de ponte DP3 com visão para o helideck à vante e para as asas sobre os costados (HIPÓTESE de arranjo; equipamentos reais variam por unidade).</p><p>De perto, as faces das telas são carregadas sob demanda (DP, ECDIS, radar, conning, CCTV e status): conteúdo REFERÊNCIA TÍPICA/HIPÓTESE visual; DP3 e os seis azimutais são características do projeto.</p>',
     material: 'Consoles de aço, telas LCD, cadeiras de operador',
     dimensions: '6 estações frontais + 2 de asa, recuadas atrás do envidraçado',
     standard: 'IMO MSC/Circ.645 (DP) · SOLAS V',

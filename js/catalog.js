@@ -47,3 +47,51 @@ export function registerPart(object, meta) {
 export function partMeta(id) {
   return registry.parts.get(id)?.meta;
 }
+
+/**
+ * Remove somente o objeto informado (e as malhas dele) do catálogo.
+ *
+ * A remoção é por referência de objeto, nunca só pelo id: zonas de detalhe
+ * podem reusar o partId de uma peça macro (ex.: telas detalhadas reusando
+ * `bridge-consoles`), e descarregar a zona não pode apagar o macro nem o
+ * batch que o representa. Se `id` for informado, só malhas desse id dentro
+ * do objeto são removidas; subpeças com outro id permanecem registradas.
+ */
+export function unregisterPart(object, id) {
+  if (!object || typeof object.traverse !== 'function') return false;
+  const removedMeshes = new Set();
+  const affectedIds = new Set();
+  object.traverse((o) => {
+    const partId = o.userData?.partId;
+    if (!o.isMesh || !partId || (id && partId !== id)) return;
+    removedMeshes.add(o);
+    affectedIds.add(partId);
+  });
+  if (id) affectedIds.add(id);
+
+  let changed = false;
+  if (removedMeshes.size) {
+    const before = registry.pickables.length;
+    registry.pickables = registry.pickables.filter((mesh) => !removedMeshes.has(mesh));
+    changed = registry.pickables.length !== before;
+    for (const mesh of removedMeshes) {
+      if (!id || mesh.userData.partId === id) {
+        delete mesh.userData.partId;
+        delete mesh.userData.system;
+        delete mesh.userData.origMaterial;
+      }
+    }
+  }
+  for (const partId of affectedIds) {
+    const entry = registry.parts.get(partId);
+    if (!entry) continue;
+    const before = entry.objects.length;
+    entry.objects = entry.objects.filter((candidate) => candidate !== object);
+    if (entry.objects.length !== before) changed = true;
+    if (!entry.objects.length) {
+      registry.parts.delete(partId);
+      changed = true;
+    }
+  }
+  return changed;
+}
