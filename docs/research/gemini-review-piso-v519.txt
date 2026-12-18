@@ -1,0 +1,15 @@
+Review do diff v5.19.0 — Gemini API gemini-3.5-flash-lite
+Contestação Muse: nas tampas de extremidade (plano YZ) u=x é constante por tampa;
+corrigido para u=z/10, v=y/10 em vez de x/40 sugerido.
+
+APROVADO COM RESSALVAS
+
+O diff está tecnicamente muito bem implementado, limpo, respeita todas as diretrizes de instancing do Three.js, removeu o AO falso e adotou os padrões corretos de modelagem naval e emissividade (`<=0.07`).
+
+Identifiquei **1 ressalva menor (não bloqueante)** que vale a pena ajustar para garantir consistência perfeita:
+
+### Ressalvas:
+1. **Inconsistência de UV no casco (linhas 146 e 148 em `js/ship.js`)**: 
+   No restante do método `hullGeometry()`, a escala UV longitudinal foi corrigida para `/ 40` (refletindo a chapa de ~10m), mas nas extremidades (linhas `pos.push(cx, 4, 0); uv.push(cx / 10, 0);`) e no loop logo abaixo (`uv.push(x / 10, y / 10);`), o divisor ficou como `/ 10` em vez de `/ 40` / `/ 10`. Isso pode causar uma leve descontinuidade visual de textura UV na ponta/extremidade do casco.
+
+Nenhum bug crítico de geometria flutuando, instancing incorreto, *z-fighting* ou crash foi encontrado. O código está pronto para merge após esse pequeno ajuste UV nas pontas do casco.

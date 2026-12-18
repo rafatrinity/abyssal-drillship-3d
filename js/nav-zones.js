@@ -17,6 +17,20 @@ export const NAV_ZONES = Object.freeze([
   { id: 'starboard-side', name: 'Convés Principal', y: DECK_Y, minX: -108, maxX: 61, minZ: 13.9, maxZ: 20.0 },
 ].map((zone) => Object.freeze(zone)));
 
+// Escotilhas de acesso ao convés (issue #80, v5.19.0): abertura 1,0 × 1,0 m
+// com gola (coaming) de 0,15 m — tampa flush de 0,03 m foi recusada na
+// revisão Gemini (estanqueidade/tropeço). Posições medidas: folga ≥1,6 m
+// de qualquer footprint e ≥2,2 m da borda das rotas de fuga. Fonte única:
+// ship.js desenha, NAV_OBSTACLES bloqueia o avatar, o teste valida.
+export const DECK_HATCHES = Object.freeze([
+  { id: 'deck-hatch-aft-port', x: -60, z: -13, label: 'VOID P' },
+  { id: 'deck-hatch-aft-mid', x: -70, z: -6, label: 'VOID C' },
+  { id: 'deck-hatch-mid', x: -34, z: 6, label: 'TQ LASTRO' },
+  { id: 'deck-hatch-fwd', x: 34, z: 8, label: 'VOID S' },
+  { id: 'deck-hatch-stern', x: -96, z: 2, label: 'PAIOL' },
+  { id: 'deck-hatch-fwd-port', x: 52, z: -18.5, label: 'VOID P' },
+].map((h) => Object.freeze(h)));
+
 // Obstáculos AABB/círculo: projeções dos footprints reais das malhas no plano XZ.
 // O clearance do avatar é aplicado separadamente por isWalkable().
 export const NAV_OBSTACLES = Object.freeze([
@@ -151,6 +165,8 @@ export const NAV_OBSTACLES = Object.freeze([
   // Acomodações (ship.js): accom.position.x = -10, prisma 34 × 36 m em x=88
   // => x=61..95, z=-18..18 (antes inflado para x=59,5..96,5, z=±19,5).
   { id: 'accommodation', minX: 61, maxX: 95, minZ: -18, maxZ: 18 },
+  // Escotilhas com gola de 0,15 m (issue #80): footprint 1,1 × 1,1 m.
+  ...DECK_HATCHES.map((h) => ({ id: h.id, minX: h.x - .55, maxX: h.x + .55, minZ: h.z - .55, maxZ: h.z + .55 })),
 ].map((obstacle) => Object.freeze(obstacle)));
 
 // Rotas de fuga pintadas (issue #78) — fonte única consumida pela pintura
@@ -208,6 +224,37 @@ export const ESCAPE_ARROWS = Object.freeze([
   { x: -90, z: 16.4, angle: Math.PI }, { x: -70, z: 17.9, angle: Math.PI },
   { x: -20, z: 18.95, angle: 0 }, { x: 66, z: -18.7, angle: 0 },
 ].map((arrow) => Object.freeze(arrow)));
+
+// Grade de tie-downs flush do convés de carga de popa (issue #80, v5.19.0):
+// malha 3,0 × 2,44 m (módulo do contêiner DNV 20 pés — revisão Gemini
+// recusou 6 × 4 m), filtrada contra footprints (folga 0,45 m), borda das
+// rotas de fuga (folga 0,35 m além da faixa) e retângulos de laydown já
+// demarcados (que têm tie-downs próprios). Função pura: ship.js instancia,
+// scripts/test-deck-fittings.mjs valida as mesmas posições.
+const LAYDOWN_RECTS = [
+  [-90.5, -11.5], [-92, -5], [-80, -13], [-104, 8], [-90.5, 11.5], [-38.5, 12.2],
+  [-100, -8.5], [-86, -1],
+];
+export function deckTieDownPoints() {
+  const segDist = (x, z, a, b) => {
+    const dx = b[0] - a[0], dz = b[1] - a[1];
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - (a[0] + t * dx), z - (a[1] + t * dz));
+  };
+  const obsClear = (x, z) => Math.min(...NAV_OBSTACLES.map((o) => 'r' in o
+    ? Math.hypot(x - o.x, z - o.z) - o.r
+    : Math.max(o.minX - x, x - o.maxX, o.minZ - z, z - o.maxZ,
+        -Math.min(x - o.minX, o.maxX - x, z - o.minZ, o.maxZ - z))));
+  const routeClear = (x, z) => Math.min(...ESCAPE_ROUTES.flatMap((r) =>
+    r.points.slice(0, -1).map((pt, i) => segDist(x, z, pt, r.points[i + 1]) - r.width / 2)));
+  const pts = [];
+  for (let x = -106.5; x <= -61.5; x += 3.0) for (let z = -15.86; z <= 15.87; z += 2.44) {
+    if (obsClear(x, z) < 0.45 || routeClear(x, z) < 0.35) continue;
+    if (LAYDOWN_RECTS.some(([lx, lz]) => Math.abs(x - lx) < 3.9 && Math.abs(z - lz) < 2.1)) continue;
+    pts.push([Math.round(x * 100) / 100, Math.round(z * 100) / 100]);
+  }
+  return pts;
+}
 
 // Sobreposições reais da geometria 3D em master (não são bugs de nav-zones).
 // Mantidas com colisão integral para não abrir passagem através de equipamento.

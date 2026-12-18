@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.18.1';
-import { registerPart, registry } from './catalog.js?v=5.18.1';
-import { buildCrewMember } from './crew.js?v=5.18.1';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.19.0';
+import { registerPart, registry } from './catalog.js?v=5.19.0';
+import { buildCrewMember } from './crew.js?v=5.19.0';
+import { DECK_HATCHES, deckTieDownPoints } from './nav-zones.js?v=5.19.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 12000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -85,7 +86,7 @@ function hullGeometry() {
   const pos = [], col = [], uv = [], idx = [];
   rings.forEach((r) => r.forEach(([x, y, z, band]) => {
     pos.push(x, y, z);
-    uv.push(x / 14, y / 14);   // UV em metros: 1 tile de textura ≈ 14 m de chapa
+    uv.push(x / 40, y / 10);   // UV em metros: fiada (strake) de 2,5 m, chapa ~10 m (issue #80)
     const c = paintColor(y, band);
     col.push(c.r, c.g, c.b);
   }));
@@ -105,7 +106,7 @@ function hullGeometry() {
     const base = pos.length / 3;
     for (const [x, y, z] of [p00, p01, p10, p11]) {
       pos.push(x, y, z);
-      uv.push(x / 14, z / 14);
+      uv.push(x / 40, z / 10);
       col.push(color[0], color[1], color[2]);
     }
     if (flip) idx.push(base, base + 2, base + 1, base + 2, base + 3, base + 1);
@@ -142,9 +143,9 @@ function hullGeometry() {
   for (const ri of [0, rings.length - 1]) {
     const ringPts = rings[ri], cx = ringPts[0][0];
     const ci = pos.length / 3;
-    pos.push(cx, 4, 0); uv.push(cx / 14, 0); col.push(cTop.r, cTop.g, cTop.b);
+    pos.push(cx, 4, 0); uv.push(0, 4 / 10);   // tampa no plano YZ: u=z/10, v=y/10 (fiada 2,5 m) col.push(cTop.r, cTop.g, cTop.b);
     ringPts.forEach(([x, y, z, band]) => {
-      pos.push(x, y, z); uv.push(x / 14, y / 14);
+      pos.push(x, y, z); uv.push(z / 10, y / 10);
       const c = paintColor(y, band); col.push(c.r, c.g, c.b);
     });
     for (let j = 0; j < ringPts.length - 1; j++)
@@ -199,7 +200,7 @@ export function buildShip(scene) {
   add(hull, {
     id: 'hull', system: 'estrutura', name: 'Casco — navio sonda DP3',
     brief: 'Casco de navio sonda de 7ª geração, 228 × 42 m, com moonpool central e posicionamento dinâmico DP3 para lâmina d’água ultraprofunda.',
-    detail: '<p>Referência de classe adotada: Samsung 12000 (228 × 42 m, moonpool 25,6 × 12,48 m); Deepwater Aquila (238,4 × 42 m, moonpool 35 × 9,7 m) é referência comparativa, não a classe do NS Abissal. O casco em forma de navio permite navegar entre locações a ~12 nós e manter posição só com propulsores, sem âncoras, em águas de até ~3.600 m.</p><p>Abaixo da linha d’água, tinta anti-incrustante vermelha. As placas, costuras de solda e escorridos são textura procedural (HIPÓTESE visual, tile ≈ 14 m); dimensões do casco são HIPÓTESE DE PROJETO da classe.</p>',
+    detail: '<p>Referência de classe adotada: Samsung 12000 (228 × 42 m, moonpool 25,6 × 12,48 m); Deepwater Aquila (238,4 × 42 m, moonpool 35 × 9,7 m) é referência comparativa, não a classe do NS Abissal. O casco em forma de navio permite navegar entre locações a ~12 nós e manter posição só com propulsores, sem âncoras, em águas de até ~3.600 m.</p><p>Abaixo da linha d’água, tinta anti-incrustante vermelha. As placas, costuras de solda e escorridos são textura procedural (fiadas de 2,5 m e chapas de ~10 m — REFERÊNCIA TÍPICA de construção naval; desenho da textura é HIPÓTESE visual); dimensões do casco são HIPÓTESE DE PROJETO da classe.</p>',
     material: 'Aço naval AH36/DH36 soldado, tinta epóxi + anti-incrustante',
     dimensions: 'LOA 228 m · boca 42 m · pontal 19 m · calado ~12 m',
     standard: 'ABS / DNV MODU · IMO MODU Code',
@@ -701,7 +702,12 @@ export function buildShip(scene) {
     plate.position.set(-L / 2 + 1.35, H - .75, W / 2 + .065); g.add(plate);
     g.position.set(x, y0, z);
     aft.add(g);
-    if (level === 0) laydown(x, z, L, W);
+    if (level === 0) {
+      // plinto/skid de base: contato físico com o piso (sem plano de AO
+      // falso flutuando — recusado na revisão Gemini da v5.19.0)
+      aft.add(box(L + .34, .14, W + .34, M.steelDark, x, DECK_Y + .07, z));
+      laydown(x, z, L, W);
+    }
     else { // Empilhamento offshore SEM twistlock ISO (DNV 2.7-1 / IMO
       // MSC/Circ.860, contestação Gemini): stacking pads + bridge clamps
       // entre os castings e peação por correntes aos tie-downs do convés.
@@ -746,12 +752,15 @@ export function buildShip(scene) {
     g.add(box(1.6, .8, 1.5, M.blue, 1.9, .55, 0));
     g.add(box(1.1, .55, 1.0, M.orange, 1.85, 1.22, .1));
     g.position.set(x, DECK_Y, z);
-    aft.add(g); laydown(x, z, L, W);
+    aft.add(g);
+    aft.add(box(L + .3, .12, W + .3, M.steelDark, x, DECK_Y + .06, z)); // plinto de contato
+    laydown(x, z, L, W);
   };
   cargoBasket(-100, -8.5, 0);
   cargoBasket(-86, -1, 1);
   // tanques de lama / silos a ré da torre
   for (const z of [-13, -7, 13]) {
+    aft.add(cyl(3.28, 3.38, .38, M.steelDark, -24, DECK_Y + .19, z, 24)); // saia/base do silo
     aft.add(cyl(3.1, 3.1, 11, M.white, -24, DECK_Y + 5.5, z, 24));
     aft.add(sphere(3.1, M.white, -24, DECK_Y + 11, z)).children;
   }
@@ -803,19 +812,155 @@ export function buildShip(scene) {
   // ancoragem/amarração detalhada em mooring-instruments.js (integração v5.11.0;
   // bloco simplificado removido — registry.mooringGroup segue nas catenárias)
 
-  // guarda-corpos do convés principal
+  // Guarda-corpos do convés principal (issue #80, v5.19.0): fecha a popa
+  // (antes o transom ficava aberto), portões rígidos de embarque nas
+  // estações de balsa e corrente removível só no vão de trabalho da popa.
+  // Portão de contrabordo p/ PSV foi recusado na revisão Gemini: com o PSV
+  // em DP a ~47 m a transferência é por guindaste, não por passadiço.
   const rails = new THREE.Group();
+  const railSegs = [];
+  const addRail = (a, b) => { rails.add(railing(a, b)); railSegs.push([a, b]); };
   for (const s of [-1, 1]) {
-    rails.add(railing([-108, DECK_Y, s * 20.4], [66, DECK_Y, s * 20.4]));
-    rails.add(railing([66, DECK_Y, s * 20.4], [104, DECK_Y, s * 14]));
+    addRail([-108, DECK_Y, s * 20.4], [-89.6, DECK_Y, s * 20.4]);
+    addRail([-88.4, DECK_Y, s * 20.4], [66, DECK_Y, s * 20.4]);   // vão do portão da balsa: -89,6..-88,4
+    addRail([66, DECK_Y, s * 20.4], [104, DECK_Y, s * 14]);
+    addRail([-108, DECK_Y, s * 20.4], [-112.6, DECK_Y, s * 17.8]); // segue a borda até o transom
+  }
+  addRail([-112.6, DECK_Y, -17.8], [-112.6, DECK_Y, -0.6]);
+  addRail([-112.6, DECK_Y, 0.6], [-112.6, DECK_Y, 17.8]);          // vão central de trabalho: corrente
+  // Portão rígido de embarque da balsa (1,2 m): quadro fechado com
+  // dobradiças, trava rápida de uma mão e placa — corrente removível em
+  // estação de abandono foi recusada na revisão (SOLAS III/LSA). Sem toe
+  // plate no vão (embarque). Abertura para fora no uso real; modelado fechado.
+  const gateSign = (s) => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 96;
+    const g = c.getContext('2d');
+    g.fillStyle = '#0b6e2f'; g.fillRect(0, 0, 256, 96);
+    g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(5, 5, 246, 86);
+    g.fillStyle = '#fff'; g.font = 'bold 34px system-ui, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('BALSA', 128, 30); g.font = 'bold 24px system-ui, sans-serif';
+    g.fillText('LIFE RAFT', 128, 66);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(.95, .36),
+      new THREE.MeshStandardMaterial({ map: t, roughness: .6, side: THREE.DoubleSide }));
+    m.position.set(-89, DECK_Y + .92, s * 20.42);
+    if (s < 0) m.rotation.y = Math.PI;
+    return m;
+  };
+  for (const s of [-1, 1]) {
+    const gate = new THREE.Group(), gz = s * 20.4;
+    for (const h of [1.1, .72, .36])
+      gate.add(pipeBetween([-89.6, DECK_Y + h, gz], [-88.4, DECK_Y + h, gz], .04, M.yellow, 6));
+    gate.add(pipeBetween([-89.6, DECK_Y + .36, gz], [-88.4, DECK_Y + 1.1, gz], .032, M.yellow, 6)); // diagonal
+    for (const gx of [-89.6, -88.4])
+      gate.add(cyl(.045, .045, 1.1, M.yellow, gx, DECK_Y + .55, gz, 8));   // montantes do quadro
+    for (const hy of [.35, .95])                                            // dobradiças (lado de ré)
+      gate.add(box(.1, .16, .12, M.steelDark, -89.62, DECK_Y + hy, gz));
+    gate.add(box(.07, .22, .1, M.steelDark, -88.42, DECK_Y + .85, gz));    // trava rápida
+    gate.add(box(.34, .06, .06, M.pipeRed, -88.55, DECK_Y + .98, gz));      // alavanca
+    gate.add(gateSign(s));
+    rails.add(gate);
+  }
+  // Corrente removível do vão de trabalho da popa (1,2 m): duas catenárias
+  // com ganchos — aqui é vão de manuseio de cabos, não rota de abandono.
+  for (const [h, sag] of [[1.05, .16], [.62, .13]]) {
+    const pts = [];
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8;
+      pts.push([-112.6, DECK_Y + h - sag * 4 * t * (1 - t), -0.6 + 1.2 * t]);
+    }
+    for (let i = 0; i < 8; i++) rails.add(pipeBetween(pts[i], pts[i + 1], .026, M.steelDark, 6));
+    for (const ez of [-0.62, 0.62]) rails.add(box(.09, .14, .09, M.steel, -112.6, DECK_Y + h, ez));
+  }
+  // Faixas retrorrefletivas no corrimão a cada ~6 m (leitura noturna):
+  // emissivo mínimo (0,07) + baixa rugosidade — fita SOLAS reflete, não
+  // emite; 0,35 viraria neon (revisão Gemini). Instanciadas: 1 draw call.
+  {
+    const bandMat = new THREE.MeshStandardMaterial({ color: 0xf5f7f8, roughness: .25,
+      metalness: .35, emissive: 0xffffff, emissiveIntensity: .07 });
+    const spots = [];
+    for (const [a, b] of railSegs) {
+      const len = Math.hypot(b[0] - a[0], b[2] - a[2]);
+      for (let d = 3; d < len; d += 6) spots.push([a, b, d / len]);
+    }
+    const bands = new THREE.InstancedMesh(new THREE.CylinderGeometry(.055, .055, .2, 8), bandMat, spots.length);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+    spots.forEach(([a, b, t], i) => {
+      const dir = new THREE.Vector3(b[0] - a[0], 0, b[2] - a[2]).normalize();
+      q.setFromUnitVectors(up, dir);
+      m4.compose(new THREE.Vector3(a[0] + (b[0] - a[0]) * t, DECK_Y + 1.1, a[2] + (b[2] - a[2]) * t),
+        q, new THREE.Vector3(1, 1, 1));
+      bands.setMatrixAt(i, m4);
+    });
+    bands.instanceMatrix.needsUpdate = true;
+    bands.castShadow = true; bands.frustumCulled = false;
+    rails.add(bands);
   }
   add(rails, {
     id: 'guardrails', system: 'safety', name: 'Guarda-corpos do convés principal',
-    brief: 'Corrimão superior a 1,1 m, dois trilhos intermediários e rodapé (toe plate) de 150 mm ao longo das bordas do convés.',
-    detail: '<p>Proteção coletiva contra queda de pessoas e de objetos no mar: montantes a cada ≤1,5 m, três trilhos (aberturas ≤380 mm) e rodapé contínuo de 150 mm na base, que impede ferramentas e peças soltas de rolarem para fora do convés.</p><p><b>Classificação:</b> DOCUMENTADO — regras de guarda-corpos (IMO/LR): altura ≥1,0 m, três trilhos com aberturas ≤380 mm, toe plate de 150 mm onde praticável, montantes espaçados ≤1,5 m.</p>',
-    material: 'Tubos de aço carbono pintados (amarelo de segurança)',
-    dimensions: 'Altura 1,1 m · montantes a cada ≤1,5 m · rodapé 150 mm',
-    standard: 'Regras IMO/LR de guarda-corpos · IMO MODU Code',
+    brief: 'Corrimão de 1,1 m com três trilhos e rodapé de 150 mm em todo o perímetro, portões rígidos de embarque nas balsas e corrente removível no vão de trabalho da popa.',
+    detail: '<p>Proteção coletiva contra queda de pessoas e de objetos no mar: montantes a cada ≤1,5 m, três trilhos (aberturas ≤380 mm) e rodapé contínuo de 150 mm na base, que impede ferramentas e peças soltas de rolarem para fora do convés. O perímetro fecha na popa seguindo a borda até o transom. Nas estações de balsa (x≈-89) há portões rígidos de 1,2 m com trava rápida e placa de embarque — corrente removível não é aceita como fechamento de estação de abandono; a corrente com catenária fica só no vão central de trabalho da popa (manuseio de cabos). Faixas retrorrefletivas no corrimão a cada ~6 m melhoram a leitura noturna sem emitir luz própria.</p><p><b>Classificação:</b> DOCUMENTADO — regras de guarda-corpos (IMO/LR): altura ≥1,0 m, três trilhos com aberturas ≤380 mm, toe plate de 150 mm onde praticável, montantes ≤1,5 m; portões de embarque REFERÊNCIA TÍPICA (SOLAS III/LSA); posições dos vãos HIPÓTESE de projeto.</p>',
+    material: 'Tubos de aço carbono pintados (amarelo de segurança), fita retrorrefletiva',
+    dimensions: 'Altura 1,1 m · montantes a cada ≤1,5 m · rodapé 150 mm · portões de balsa 1,2 m',
+    standard: 'Regras IMO/LR de guarda-corpos · IMO MODU Code · SOLAS III (embarque)',
+  });
+
+  // Escotilhas de acesso + grade de tie-downs do convés de carga (issue
+  // #80, v5.19.0). Posições de fonte única em nav-zones.js (medidas contra
+  // footprints e rotas de fuga; teste scripts/test-deck-fittings.mjs).
+  const fittings = new THREE.Group();
+  const hatchLabel = (text) => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = '#263238'; g.fillRect(0, 0, 256, 64);
+    g.fillStyle = '#ffd54f'; g.font = 'bold 34px monospace';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 34);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return new THREE.MeshStandardMaterial({ map: t, roughness: .7 });
+  };
+  for (const h of DECK_HATCHES) {
+    const g = new THREE.Group(); g.position.set(h.x, DECK_Y, h.z);
+    // faixa amarela pintada ao redor (não é rota: é demarcação de abertura)
+    for (const [w, d, ox, oz] of [[1.7, .12, 0, -.79], [1.7, .12, 0, .79], [.12, 1.7, -.79, 0], [.12, 1.7, .79, 0]])
+      g.add(box(w, .035, d, M.yellow, ox, .018, oz));
+    g.add(box(1.14, .15, 1.14, M.steelDark, 0, .075, 0));            // gola (coaming) 150 mm
+    g.add(box(1.02, .07, 1.02, M.steel, 0, .185, 0));                // tampa com junta
+    for (const ox of [-.32, .32]) g.add(box(.16, .1, .12, M.steelDark, ox, .2, -.56)); // dobradiças
+    for (const [ox, oz] of [[-.48, .3], [.48, .3], [-.48, -.3], [.48, -.3], [0, .52]])
+      g.add(box(.09, .16, .09, M.yellow, ox, .16, oz));              // dogs de aperto
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(.17, .028, 8, 20), M.pipeRed);
+    wheel.rotation.x = Math.PI / 2; wheel.position.y = .3; wheel.castShadow = true; g.add(wheel);
+    g.add(cyl(.04, .04, .12, M.steelDark, 0, .25, 0, 8));            // cubo do volante
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(.8, .2), hatchLabel(h.label));
+    plate.rotation.x = -Math.PI / 2; plate.position.set(0, .225, .34); g.add(plate);
+    fittings.add(g);
+  }
+  {
+    // Soquetes flush Ø0,24 m + anel D deitado: 2 InstancedMesh no total.
+    const pts = deckTieDownPoints();
+    const sockets = new THREE.InstancedMesh(new THREE.CylinderGeometry(.12, .14, .05, 12), M.steelDark, pts.length);
+    const rings = new THREE.InstancedMesh(new THREE.TorusGeometry(.085, .022, 6, 14), M.steel, pts.length);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion()
+      .setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), one = new THREE.Vector3(1, 1, 1);
+    pts.forEach(([x, z], i) => {
+      m4.compose(new THREE.Vector3(x, DECK_Y + .025, z), new THREE.Quaternion(), one);
+      sockets.setMatrixAt(i, m4);
+      m4.compose(new THREE.Vector3(x, DECK_Y + .045, z), q, one);
+      rings.setMatrixAt(i, m4);
+    });
+    sockets.instanceMatrix.needsUpdate = true; rings.instanceMatrix.needsUpdate = true;
+    sockets.receiveShadow = true; rings.castShadow = true;
+    sockets.frustumCulled = false; rings.frustumCulled = false;
+    fittings.add(sockets, rings);
+  }
+  add(fittings, {
+    id: 'deck-fittings', system: 'estrutura', name: 'Escotilhas e pontos de amarração do convés',
+    brief: 'Seis escotilhas de acesso 1,0 × 1,0 m com gola de 150 mm e grade de tie-downs flush 3,0 × 2,44 m no convés de carga de popa.',
+    detail: '<p>As escotilhas dão acesso a voids, tanques de lastro e paióis sob o convés: gola (coaming) de 150 mm com junta, tampa com dobradiças, dogs de aperto e volante central — tampa nivelada ao piso não é usada em convés exposto, pois admitiria água e viraria tropeço. A grade de soquetes de amarração (tie-downs) segue o módulo do contêiner DNV de 20 pés (3,0 × 2,44 m) e é filtrada para não cair sob equipamento, dentro dos laydowns demarcados nem sobre as rotas de fuga; os anéis D ficam deitados no soquete para não tropeçar quem circula.</p><p><b>Classificação:</b> gola/dogs REFERÊNCIA TÍPICA (acessos estanques ao tempo); malha de amarração REFERÊNCIA TÍPICA (módulo DNV 2.7-1); posições HIPÓTESE de projeto medidas contra o layout.</p>',
+    material: 'Aço carbono, junta de borracha, soquetes de aço forjado',
+    dimensions: 'Escotilhas 1,0 × 1,0 m · gola 150 mm · tie-downs Ø 0,24 m em malha 3,0 × 2,44 m',
+    standard: 'IMO MODU Code · DNV 2.7-1 (módulo de carga) · acessos estanques (ref. típica)',
   });
 
 

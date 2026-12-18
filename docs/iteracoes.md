@@ -860,3 +860,44 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   diff desta fatia (observação não confirmada); paióis amarelos
   "flutuando" no raio-X isolado são artefato do casco fantasma
   quase invisível (item já listado na issue).
+
+### v5.19.0 piso do convés e guarda-corpos (2026-12-18, ciclo automático, issue #80)
+- Escala de chapa humana: UV do casco/convés de tile 14 m (chapa
+  3,5 × 3,5 m) para fiadas longitudinais de 2,5 m com chapas de ~10 m
+  (UV x/40, z|y/10; tampas de extremidade no plano YZ com u=z/10).
+  Classificação: fiada REFERÊNCIA TÍPICA (2,5–3,5 m), comprimento e
+  textura HIPÓTESE visual. Ficha do casco atualizada.
+- Escotilhas de acesso: 6 unidades 1,0 × 1,0 m com gola de 150 mm,
+  tampa com junta, dobradiças, dogs, volante e placa (VOID/TQ LASTRO/
+  PAIOL), faixa amarela ao redor. Posições de fonte única
+  (`DECK_HATCHES` em nav-zones.js), folga ≥1,6 m de footprints e
+  ≥2,2 m das rotas; footprint no avatar. Tampa flush de 0,03 m foi
+  recusada na revisão (estanqueidade/tropeço).
+- Grade de tie-downs flush no convés de carga de popa: malha
+  3,0 × 2,44 m (módulo DNV 20 pés; 6 × 4 m recusado), 110 soquetes
+  Ø0,24 m com anel D deitado, instanciados (2 draw calls), filtrados
+  contra footprints, rotas de fuga e laydowns já demarcados
+  (`deckTieDownPoints()` puro em nav-zones.js). Contato com o piso:
+  plinto/skid físico sob contêineres, cestas e saias nos silos — plano
+  de AO falso flutuante recusado na revisão.
+- Guarda-corpos: perímetro fechado na popa seguindo a borda até o
+  transom (antes aberto); portões rígidos de embarque de 1,2 m nas
+  estações de balsa (x≈-89, trava rápida, placa BALSA/LIFE RAFT, sem
+  toe plate no vão); corrente removível com catenária só no vão
+  central de trabalho da popa; faixas retrorrefletivas no corrimão a
+  cada ~6 m (emissivo 0,07, instanciadas). Portão de contrabordo p/
+  PSV recusado (transferência por guindaste em DP, não passadiço).
+- Revisão cruzada Gemini (API 3.5 Flash-Lite;
+  `docs/research/gemini-{plano,review}-piso-v519.txt`): plano APROVADO
+  COM RESSALVAS — aceitas gola 150 mm, malha 3,0 × 2,44, sem AO falso,
+  portão rígido de balsa, sem portão de contrabordo, emissivo baixo;
+  arbitragem na chapa (2,5 m de fiada × ~10 m de comprimento em vez de
+  2,0 × 2,0 ou 3,0 × 3,0). Review do diff APROVADO COM RESSALVAS;
+  ressalva de UV das tampas corrigida com u=z/10 (x é constante na
+  tampa, x/40 sugerido não resolveria).
+- Testes: node --check em todos os JS/scripts; test-deck-fittings novo
+  (6 escotilhas, 110 tie-downs, folgas e bloqueio do avatar) OK;
+  test-escape-routes OK; test-avatar 63/63. Verificação visual no site
+  publicado neste ciclo (mexeu em piso/guarda-corpos).
+- Próxima fila: LOD #71/#72, #81/#86 (poças/chuva), #85 (exposição
+  diurna). Issue #80 segue aberta até o QA confirmar os critérios.

@@ -1,0 +1,64 @@
+Revisão do plano v5.19.0 (issue #80 piso/guarda-corpos) — Gemini API gemini-3.5-flash-lite
+Arbitragem Muse: fiada 2,5 m com chapa ~10 m (UV x/40,z/10); escotilha 1,0x1,0 gola 0,15 m;
+tie-downs 3,0x2,44 filtrados; plinto físico em vez de AO falso; portão de balsa rígido,
+corrente só no vão de trabalho da popa; sem portão de contrabordo; emissivo 0,07.
+
+Parecer técnico de revisão naval (Drillship DP3, 228x42m, escala 1:1, proa +X, Three.js).
+
+**Veredito Geral:** **APROVADO COM RESSALVAS**
+
+Abaixo a análise técnica item a item com classificação estrita (**DOCUMENTADO / REFERÊNCIA TÍPICA / HIPÓTESE**), apontando 11 erros/inconsistências numéricas específicos.
+
+---
+
+### Análise das Perguntas
+
+#### (a) UV do convés/costado 14m -> 8m
+* **Classificação:** **REFERÊNCIA TÍPICA** (para espessura e largura de chapas de convés estrutural) / **HIPÓTESE** (para aplicação simultânea no costado sem separação de UV).
+* **Análise e Erros:** 
+  1. A largura padrão de chapas de convés em navios de grande porte (drillships) varia tipicamente entre 2,5m e 3,5m (máx. 4,0m para laminação otimizada). Uma chapa de **2,0 x 2,0m** (tile de 8m dividido por 4 placas) é menor do que a prática real de estaleiro, resultando em excesso de solda estrutural desnecessária (**Erro #01**).
+  2. O costado utiliza fiadas longitudinais (strakes) cuja largura típica na região central é de 2,5m a 3,0m. Aplicar o mesmo UV do convés no costado sem separação (`separate UV mapping`) causará distorção geométrica severa (**Erro #02**).
+  3. Com `renderer.capabilities.getMaxAnisotropy()` (tipicamente 16), um tile de 8m em uma área de 228m não gera *moiré* crítico a médias distâncias, mas gera perda de definição de solda em zoom médio.
+
+#### (b) Escotilhas de acesso niveladas (flush) 0,8x0,8m
+* **Classificação:** **DOCUMENTADO** (para aberturas de acesso a vazios) / **REFERÊNCIA TÍPICA** (para altura de tampa +0,03m).
+* **Análise e Erros:**
+  4. Escotilhas de acesso a tanques de lastro ou *void spaces* no convés exposto **nunca** são perfeitamente *flush* (niveladas) com o convés estrutural, pois a água do mar acumulada invadiria o interior. Exigem um *coaming* (batelinhote/gola) mínimo de **100mm a 450mm** de altura com junta de borracha e *dogs* (mordentes/manípulos) de aperto (**Erro #03**). Uma tampa elevada em apenas **+0,03m (30mm)** cria um ponto de tropeço severo e viola normas de estanqueidade ao tempo (ISO 5778 / ABS Rules) (**Erro #04**).
+  5. A dimensão de **0,8 x 0,8m** é a menor abertura livre aceitável para resgate de homem ao mar em espaços confinados (NR-33 / ABS), mas para acesso de equipamentos/mangotes o padrão é **1,0 x 1,0m** a **1,2 x 1,2m** (**Erro #05**).
+
+#### (c) Grade de tie-downs 6x4m no convés de popa
+* **Classificação:** **REFERÊNCIA TÍPICA**.
+* **Análise e Erros:**
+  6. O espaçamento de malha de amarração (*lashing grid*) em drillships é tipicamente modular em relação aos contêineres DNV (múltiplos de 10ft/20ft), ou seja, malhas de **3,0 x 3,0m** ou **3,0 x 2,438m**. Uma grade de **6,0 x 4,0m** é incompatível com as dimensões de um contêiner de 20ft (6,058m x 2,438m), impedindo o uso correto dos cantos ISO (*corner castings*) nas extremidades sem cruzar cabos/correntes em diagonal excessiva (**Erro #06**).
+  7. Soquetes do tipo *elephant foot* ou *D-rings* embutidos (*flush*) bem projetados não oferecem risco de tropeço significativo se o rebaixo tiver tolerância < 5mm (**Referência Típica**).
+
+#### (d) Sombra de contato (AO falso) sob contêineres/cestas
+* **Classificação:** **HIPÓTESE**.
+* **Análise e Erros:**
+  8. Elevar o plano de AO em **12mm** acima do piso com `depthWrite: false` causará forte artefato visual de z-fighting e flutuação (*floating geometry*) em ângulos rasos de câmera, além de parecer uma mancha escura de óleo em pisos molhados/chuva (**Erro #07**).
+  9. Em Three.js, para qualidade visual > performance sem baked textures pesadas em cada objeto instanciado, o correto é utilizar uma textura procedural de *soft shadow* diretamente no shader do piso ou decalques (*DecalGeometry*) com projeção ortográfica z-down colados à geometria real.
+
+#### (e) Portões de balsa (1,2m) + corrente e Portão de contrabordo
+* **Classificação:** **DOCUMENTADO** (para áreas de embarque de balsas SOLAS) / **REFERÊNCIA TÍPICA** (para restrições operacionais).
+* **Análise e Erros:**
+  10. Áreas de lançamento de balsa salva-vidas (Liferaft embarkation stations) **proíbem** o uso de correntes removíveis com catenária como elemento único de fechamento em rotas de fuga ou áreas de abandono; exigem portões rígidos com abertura para **fora** (sentido de evacuação) e sistema de travamento rápido de acionamento por uma só mão (SOLAS Chapter III / LSA Code) (**Erro #08**).
+  11. Um portão de contrabordo em **z = +20,4m** (bordo) para atendimento por PSV a 47m é operacionalmente incorreto para transferência por guindaste (*crane operations*). Operações de carga lateral ocorrem nas estações dedicadas (*Stbd/Port Crane Cargo Bays*), e não em vãos aleatórios de contrabordo onde defensas Yokohama esmagam contra o casco, gerando risco de queda ao mar (*Man Overboard*) (**Erro #09**).
+
+#### (f) Faixa refletiva emissiva 0,35 nos montantes
+* **Classificação:** **HIPÓTESE**.
+* **Análise e Erros:**
+  12. Definir emissividade fixa em **0,35** sem controle de iluminação ambiente fará com que os montantes pareçam lâmpadas LED acesas no escuro total (efeito neon), pois em motores gráficos PBR (Three.js `MeshStandardMaterial`), valores de `emissive` acima de `0.1` perdem a resposta física à luz incidente (*headlights/floodlights*) (**Erro #10**).
+  13. Na prática offshore real, utilizam-se fitas adesivas prismáticas retrorrefletivas (classe SOLAS / IMO Resolution A.658(15)), que refletem luz direcional de lanternas ou holofotes, mas não emitem luz própria (**Erro #11**).
+
+---
+
+### Ações Obrigatórias (para execução no Plano v5.20.0)
+
+1. **Correção de UV e Geometria de Chapas:** Retornar o tile do convés para **3,0m** (chapas estruturais de 3,0 x 3,0m) e **separar o mapeamento UV do costado** (`geometry.addGroup` ou materiais distintos) aplicando fiadas longitudinais de **2,5m** de altura.
+2. **Correção das Escotilhas de Acesso:** Remover tampas totalmente *flush* (0,03m). Modelar escotilhas padronizadas com *coaming* estrutural de altura documentada de **0,15m (150mm)**, canto arredondado e flange de fixação com parafusos visíveis.
+3. **Malha de Tie-Downs de Popa:** Alterar o passo da grade de tie-downs para **3,0 x 2,44m** (compatível com o footprint de contêineres ISO de 20ft e cestas DNV).
+4. **Remoção de AO Falsa Geométrica:** Deletar o plano flutuante de 12mm. Substituir por cálculo de oclusão procedural simples no shader do piso ou manter apenas o *contact shadow* embutido na textura base do asset instanciado.
+5. **Adequação de Guarda-corpos e Portões:** 
+   * Nos locais das balsas salva-vidas ($x \approx -89$), substituir correntes por portões rígidos em Aço com abertura para **fora** (popa/babor) equipados com mola de fechamento automático ou trava mecânica rápida.
+   * Remover o portão de contrabordo em $z = +20,4m$ se estiver fora da zona certificada de manuseio de carga, mantendo guarda-corpo contínuo.
+6. **Ajuste de Materiais Noturnos (Reflexão vs Emissão):** Reduzir o parâmetro `emissive` das faixas refletivas dos montantes para no máximo **0.05**, ou substituí-lo por uma propriedade de rugosidade/metalidade (*roughness: 0.1, metalness: 0.9*) para simular fita retrorrefletiva sob os refletores de convés (*deck floodlights*).
