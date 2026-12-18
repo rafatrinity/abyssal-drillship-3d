@@ -701,3 +701,15 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   estrangulamentos declarados.
 - Próxima fila: #80 (contêineres/cestas, piso e guarda-corpos), #81
   (noite/chuva, piso molhado), LOD #71/#72.
+- QA visual v5.15.0 no site publicado (navegador): badge v5.15.0 após
+  recarga (deploy propagando); rede segmentada com desvios contornando
+  guindaste/tanques/moonpool/estoque, sem travessia sobre moonpool ou
+  pipe rack; borda verde LLL visível no zoom; setas ao longo das faixas
+  (nunca transversais — contestação ao Gemini confirmada); noite com
+  faixas legíveis e balizadores perceptíveis no zoom (tênues de longe).
+  Observações não confirmadas: ponta afunilada junto ao estoque de tubos
+  em direção à acomodação (possível leitura da seta/pad em silhueta —
+  geometria medida está dentro do convés), trecho encostando no canto do
+  zebrado do moonpool, e uma carga com texturas ausentes no navegador de
+  automação (limitação do ambiente; geometria visível). Cintilação não
+  avaliável em captura estática.
