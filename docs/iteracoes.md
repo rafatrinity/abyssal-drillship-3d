@@ -739,3 +739,12 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   test-escape-routes OK. Verificação visual no site publicado neste ciclo.
 - Próxima fila: #81 (noite/chuva, piso molhado), #82 (ancoragem residual),
   LOD #71/#72. Issue #80 segue aberta (piso/guarda-corpos restantes).
+- QA visual v5.16.0 no site publicado (navegador): badge v5.16.0 após
+  recarga (deploy propagando); cena sem erro; contêineres menores
+  coloridos com corrugação perceptível, empilhado teal sobre azul a
+  bombordo de popa sem flutuação, cestas abertas com carga visível,
+  laydown amarelo legível de cima; sem interpenetração com
+  guinchos/estoque. Ressalvas: portas de extremidade não nítidas na
+  luz/resolução do QA e convés muito escuro limitando detalhe fino;
+  leitura de deslocamento longitudinal do empilhado não confirmada
+  (mesmo centro x/z no código).
