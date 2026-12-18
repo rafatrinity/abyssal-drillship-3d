@@ -1,32 +1,33 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=5.21.0';
-import { Water } from 'three/addons/objects/Water.js?v=5.21.0';
-import { Sky } from 'three/addons/objects/Sky.js?v=5.21.0';
-import { SYSTEMS, registry, partMeta } from './catalog.js?v=5.21.0';
-import { buildShip } from './ship.js?v=5.21.0';
-import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=5.21.0';
-import { buildDrilling } from './systems/drilling.js?v=5.21.0';
-import { buildPowerDp } from './systems/power-dp.js?v=5.21.0';
-import { buildSafety } from './systems/safety.js?v=5.21.0';
-import { buildMud } from './systems/mud.js?v=5.21.0';
-import { buildFlareLiquids } from './systems/flare-liquids.js?v=5.21.0';
-import { buildFgr } from './systems/fgr.js?v=5.21.0';
-import { buildMooringInstruments } from './systems/mooring-instruments.js?v=5.21.0';
-import { buildBallast } from './systems/ballast.js?v=5.21.0';
-import { buildDeckLogistics } from './systems/deck-logistics.js?v=5.21.0';
-import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=5.21.0';
-import { buildCuttings } from './systems/cuttings.js?v=5.21.0';
-import { buildRealism } from './systems/realism.js?v=5.21.0';
-import { buildMgsDual } from './systems/mgs-dual.js?v=5.21.0';
-import { buildInterior } from './systems/interior.js?v=5.21.0';
-import { buildDpDetail } from './systems/dp-detail.js?v=5.21.0';
-import { buildWeather } from './systems/weather.js?v=5.21.0';
-import { finalizeRenderBatches, initRustTextures } from './builders.js?v=5.21.0';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js?v=5.21.0';
-import { NAV_SPAWNS, getZoneName as getAvatarZoneName, isWalkable as isAvatarWalkable, resolveMove as resolveAvatarMove } from './nav-zones.js?v=5.21.0';
-import { createAvatarUI } from './avatar-ui.js?v=5.21.0';
-import { createAvatarController } from './avatar-controller.js?v=5.21.0';
-import { pickRayFar, selectPickHit } from './avatar-pick.js?v=5.21.0';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=5.22.0';
+import { Water } from 'three/addons/objects/Water.js?v=5.22.0';
+import { Sky } from 'three/addons/objects/Sky.js?v=5.22.0';
+import { SYSTEMS, registry, partMeta } from './catalog.js?v=5.22.0';
+import { buildShip } from './ship.js?v=5.22.0';
+import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=5.22.0';
+import { buildDrilling } from './systems/drilling.js?v=5.22.0';
+import { buildPowerDp } from './systems/power-dp.js?v=5.22.0';
+import { buildSafety } from './systems/safety.js?v=5.22.0';
+import { buildMud } from './systems/mud.js?v=5.22.0';
+import { buildFlareLiquids } from './systems/flare-liquids.js?v=5.22.0';
+import { buildFgr } from './systems/fgr.js?v=5.22.0';
+import { buildMooringInstruments } from './systems/mooring-instruments.js?v=5.22.0';
+import { buildBallast } from './systems/ballast.js?v=5.22.0';
+import { buildDeckLogistics } from './systems/deck-logistics.js?v=5.22.0';
+import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=5.22.0';
+import { buildCuttings } from './systems/cuttings.js?v=5.22.0';
+import { buildRealism } from './systems/realism.js?v=5.22.0';
+import { buildMgsDual } from './systems/mgs-dual.js?v=5.22.0';
+import { buildInterior } from './systems/interior.js?v=5.22.0';
+import { buildDpDetail } from './systems/dp-detail.js?v=5.22.0';
+import { buildWeather } from './systems/weather.js?v=5.22.0';
+import { finalizeRenderBatches, initRustTextures } from './builders.js?v=5.22.0';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js?v=5.22.0';
+import { NAV_SPAWNS, getZoneName as getAvatarZoneName, isWalkable as isAvatarWalkable, resolveMove as resolveAvatarMove } from './nav-zones.js?v=5.22.0';
+import { createAvatarUI } from './avatar-ui.js?v=5.22.0';
+import { createAvatarController } from './avatar-controller.js?v=5.22.0';
+import { pickRayFar, selectPickHit } from './avatar-pick.js?v=5.22.0';
+import { underwaterFogFactors } from './seafloor-math.js?v=5.22.0';
 
 const app = {
   mode: 'real',                       // 'real' | 'xray'
@@ -239,7 +240,8 @@ const xrayBg = new THREE.Color(0x02060d);
 const _fog = new THREE.Fog(0xa8c8de, 500, 1900);
 const _bg = new THREE.Color(0x060b14);
 const _tmpVec = new THREE.Vector3();
-let _lastMode='', _lastNight=null, _lastUnder=null;
+let _lastMode='', _lastNight=null, _lastUnder=null, _lastDepthK=0;
+const _cShallow = new THREE.Color(), _cDeep = new THREE.Color();
 const chkCutEl = document.getElementById('chk-cut');
 const grid = new THREE.GridHelper(900, 90, 0x123a55, 0x0a2236);
 grid.position.y = -34; grid.visible = false; scene.add(grid);
@@ -1313,6 +1315,8 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), .05);
   const t = clock.elapsedTime;
+  registry.cameraY = camera.position.y;      // builders (marine snow etc.)
+  registry.underwater = camera.position.y < 2;
 
   water.material.uniforms.time.value += dt * .55;
   if (nightSea.visible) {
@@ -1382,21 +1386,33 @@ function animate() {
   if (registry.mooringGroup) registry.mooringGroup.visible = mooringVisible;
   for (const mesh of registry.pickables) if (mesh.userData.system === 'mooring') mesh.visible = mooringVisible;
   const under = camera.position.y < 2;
-  if (app.mode !== _lastMode || app.night !== _lastNight || under !== _lastUnder) {
+  // Fog contínuo por profundidade (issue #88): sem "pop" ao cruzar a
+  // superfície — depthK 0 em y=2 (valores de superfície) → 1 a y=-14
+  // (teal raso, far 780 p/ o fundo a ~175 m não apagar); deepK escurece
+  // até o fundo (far 600: manifold a ~100 m com ~12% de fog, borda do
+  // leito a 640 m dissolvida). Acima da água em regime estável não
+  // escreve: o weather.js é dono do fog no overcast.
+  const { depthK, deepK } = underwaterFogFactors(camera.position.y);
+  const regimeChanged = app.mode !== _lastMode || app.night !== _lastNight;
+  if (regimeChanged || depthK > 0 || _lastDepthK > 0) {
     _lastMode = app.mode; _lastNight = app.night; _lastUnder = under;
+    const lerp = THREE.MathUtils.lerp;
     if (app.mode === 'xray') {
-      _fog.color.setHex(under ? 0x04121f : 0x060b14);
-      _fog.near = under ? 80 : 900; _fog.far = under ? 700 : 2800;
-      scene.fog = _fog; scene.background = _bg.setHex(under ? 0x04121f : 0x060b14);
+      _fog.color.setHex(0x060b14).lerp(_cShallow.setHex(0x04121f), depthK);
+      _fog.near = lerp(900, 80, depthK); _fog.far = lerp(2800, 700, depthK);
+      scene.fog = _fog; scene.background = _bg.copy(_fog.color);
       water.visible = false; nightSea.visible = false;
     } else {
-      _fog.color.setHex(under ? 0x06283d : (app.night ? NIGHT.fog : DAY.fog));
-      _fog.near = under ? 60 : (app.night ? 700 : 500);
-      _fog.far = under ? 520 : (app.night ? 2600 : 1900);
+      _fog.color.setHex(app.night ? NIGHT.fog : DAY.fog)
+        .lerp(_cShallow.setHex(app.night ? 0x04121f : 0x0d4258), depthK)
+        .lerp(_cDeep.setHex(app.night ? 0x020a14 : 0x041a2a), deepK);
+      _fog.near = lerp(lerp(app.night ? 700 : 500, 45, depthK), 35, deepK);
+      _fog.far = lerp(lerp(app.night ? 2600 : 1900, 780, depthK), 600, deepK);
       scene.fog = _fog;
-      scene.background = under ? _bg.setHex(0x06283d) : (app.night ? _bg.setHex(NIGHT.fog) : null);
+      scene.background = (under || app.night) ? _bg.copy(_fog.color) : null;
     }
   }
+  _lastDepthK = depthK;
   if (app.mode === 'real') {
     sky.visible = !under && !app.night;
     water.visible = !under && !app.night;

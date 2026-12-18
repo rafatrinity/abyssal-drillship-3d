@@ -1,0 +1,33 @@
+**APROVADO COM RESSALVAS**
+
+A implementação atende com precisão a todos os 5 pontos acordados na revisão anterior (fog unificado contínuo, cáustica em $y=-1.5$ sem vazamento, malha $64\times 64$, isolamento determinístico em Node e proteção de raycast). Não foram encontrados bloqueadores funcionais.
+
+Abaixo estão os apontamentos específicos e acionáveis para polimento antes do merge:
+
+---
+
+### Ressalvas (Não-bloqueantes / Ações Recomendadas)
+
+1. **Atribuição redundante no loop do `main.js` (`animate`)**
+   * **Problema:** `registry.cameraY` e `registry.underwater` são atribuídos duas vezes por frame no `main.js`:
+     * Linhas 1318–1319 (corretamente no início, para alimentar os callbacks animados de `registry.animated`).
+     * Linhas 1389–1390 (logo antes do cálculo do fog).
+   * **Ação:** Remover as linhas duplicadas 1389–1390, mantendo apenas a atribuição do início da função `animate()`.
+
+2. **Query string de cache-busting nos novos imports**
+   * **Problema:** Em `main.js` e `drilling.js`, o arquivo novo foi importado com `seafloor-math.js?v=5.21.0`.
+   * **Ação:** Atualizar para `?v=5.22.0` acompanhando a release da issue #88 para evitar cache obsoleto em navegadores que já carregaram a 5.21.0.
+
+3. **Atenuação da cáustica no fundo marinho profundo**
+   * **Observação:** Em `drilling.js`, `depthFade` usa `Math.max(0.3, 1 + camY / 170)`. No leito ($y \approx -175\text{ m}$), a opacidade base permanece travada em 30% e o shader está com `fog: false`.
+   * **Impacto:** Do fundo do mar escuro, o observador ainda vê um brilho residual de cáustica lá em cima. Se a intenção artística for escuridão abissal total no leito, o limite inferior de `0.3` pode ser reduzido para `0.0`. Se o objetivo for manter a silhueta da superfície visível do fundo (estilo ROV), a implementação atual está perfeitamente aceitável.
+
+---
+
+### Análise dos Pontos Críticos Auditados
+
+* **Conflito com Weather / Overcast:** ✅ Seguro. A verificação `isUnderwaterFog()` em `weather.js` consulta `registry.underwater` (ativado imediatamente em $y < 2$). Na superfície em regime estável, `main.js` não escreve em `_fog` (`depthK === 0 && _lastDepthK === 0`), preservando a autonomia do `weather.js` no overcast. Na emersão, há exatamente um ciclo de restauração de regime, sem loop de sobrescrita.
+* **Vazamento visual de cima:** ✅ Protegido duplamente. Cáustica com `camY < 0.5`, `side: BackSide` e snow com `camY < 2`. Nenhum artefato visível a partir do deck ou do ar.
+* **Custo por frame / Alocações:** ✅ Excelente. `cShallow` e `cDeep` instanciados fora do loop; malha $64\times 64$ gerada uma única vez; marine snow ($900$ pontos) tem early return quando invisível e muta diretamente o Float32Array sem alocações de GC.
+* **Bug de shaders / Geometria:** ✅ Correto. Deformação de vértices com `mulberry32` usa `Map` indexado por coordenadas (`toFixed(3)`), impedindo quebras nas costuras dos icosaedros; rotação prévia do plano no leito compatibilizada com aplicação do relevo no eixo Y.
+* **Inspeção / Raycast:** ✅ Protegido. `snow.raycast = () => {}` e `caustic.raycast = () => {}` impedem interceptação indevida de cliques no BOP ou manifold.

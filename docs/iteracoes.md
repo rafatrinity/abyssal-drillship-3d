@@ -975,3 +975,44 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   Three real executou buildWeather + callback animado (chuva
   dia/noite/desligar/raio-X) sem erro — sem evidência de regressão
   desta fatia; confirmar em aparelho real. #86 segue aberta.
+
+### v5.22.0 fundo do mar e transição de superfície (2026-12-18, ciclo automático, issue #88)
+- Fog/background contínuos por profundidade (main.js +
+  `underwaterFogFactors` puro em `js/seafloor-math.js`): depthK 0 em
+  y=2 (valores de superfície, sem pop ao cruzar) → 1 a y=-14 (teal
+  raso 0x0d4258, near 45/far 780 — fundo a ~175 m não apaga mais);
+  deepK escurece até o leito (0x041a2a, near 35/far 600: manifold a
+  ~100 m com ~12% de fog, borda do leito dissolvida). Raio-X com a
+  mesma transição. Acima da água em regime estável o main não escreve
+  no fog (weather.js segue dono do overcast); `registry.cameraY/
+  underwater` publicados por frame e weather detecta submerso já em
+  y<2 (antes near<150, que com o fog contínuo só ocorreria a ~-10 m).
+- Leito: plano 1.280 m 64×64 com relevo determinístico (senos, máx
+  2,33 m, achatado a 0,23 m junto ao poço), vertex colors de sedimento
+  escurecendo p/ a cor do fog fundo na borda (sem corte seco do disco
+  Ø840). Rochas: 64 semeadas (mulberry32, idênticas a cada load),
+  icosaedros deformados flat-shading em material de rocha (antes:
+  esferas em aço com Math.random), fora do poço/manifold, apoiadas no
+  relevo. Marine snow: 900 partículas semeadas caindo 0,22–0,62 m/s,
+  só submerso no realista, sem raycast. Superfície vista de baixo:
+  plano BackSide y=-1,5 com cáustica procedural (alfa dia 0,34/noite
+  0,10, piso de 30% no leito p/ silhueta da superfície estilo ROV),
+  invisível de cima e no raio-X. Classificação: relevo/sedimento
+  HIPÓTESE visual, marine snow/cáustica REFERÊNCIA TÍPICA (ficha da
+  peça `seabed` atualizada).
+- Revisão cruzada Gemini (API; plano 3.5 Flash-Lite, diff 3.8 Flash
+  após 503 no Flash-Lite; `docs/research/gemini-{plano,review}-fundo-v522*`):
+  plano APROVADO COM RESSALVAS — aceitos far do fundo 600, cáustica a
+  y=-1,5 só submerso, malha 64×64 (não 96×96), `registry.cameraY`,
+  matemática pura testável; contestado "near 45 embaça a 100 m"
+  (fator de fog 7,5%). Diff APROVADO COM RESSALVAS — atribuição
+  duplicada de `registry.cameraY` removida, cache-bust no bump;
+  piso de 30% da cáustica mantido (silhueta, não escuridão total).
+- Testes: node --check em todos os JS/scripts; test-seafloor novo
+  (determinismo, exclusões, relevo, fog monotônico sem pop) OK;
+  test-avatar 63/63; test-escape-routes e test-deck-fittings OK;
+  harness runtime com Three real (drilling+weather, frames
+  superfície→fundo→noite→raio-X) sem erro.
+- Próxima fila: #87 restante (PSV: ponte acesa/carga), LOD #71/#72,
+  #85/#86 aguardando confirmação visual em aparelho real. Issue #88
+  segue aberta até QA visual confirmar os critérios.

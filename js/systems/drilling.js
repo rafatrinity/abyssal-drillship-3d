@@ -1,7 +1,9 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, lattice, label, person } from '../builders.js?v=5.21.0';
-import { registerPart, registry } from '../catalog.js?v=5.21.0';
-import { DECK_Y } from '../ship.js?v=5.21.0';
+import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, lattice, label, person } from '../builders.js?v=5.22.0';
+import { registerPart, registry } from '../catalog.js?v=5.22.0';
+import { DECK_Y } from '../ship.js?v=5.22.0';
+import { seabedHeight, sedimentTone, rockLayout, snowLayout, mulberry32, smoothstep01 }
+  from '../seafloor-math.js?v=5.22.0';
 
 // =====================================================================
 // SISTEMA DE PERFURAÇÃO — drill floor, riser, tensionadores, BOP/LMRP,
@@ -301,17 +303,117 @@ export function buildDrilling(scene) {
     registry.edsActive = edsT > .05;           // main.js para o fluxo de lama/perfuração
   });
 
-  // ---------- fundo do mar, manifold e ROV ----------
+  // ---------- fundo do mar, manifold e ROV (issue #88) ----------
+  // Leito com relevo/sedimento determinísticos (seafloor-math.js),
+  // rochas semeadas em material de rocha e borda dissolvida na cor do
+  // fog fundo. Relevo/sedimento: HIPÓTESE visual; marine snow:
+  // REFERÊNCIA TÍPICA. Malha 64×64 (revisão Gemini: custo mobile).
   const seabed = new THREE.Group();
-  const sand = new THREE.Mesh(new THREE.CircleGeometry(420, 40),
-    new THREE.MeshStandardMaterial({ color: 0x4a4234, roughness: 1 }));
-  sand.rotation.x = -Math.PI / 2; sand.position.y = SEABED - .4; sand.receiveShadow = true;
-  seabed.add(sand);
-  for (let i = 0; i < 42; i++) {
-    const a = Math.random() * Math.PI * 2, r = 26 + Math.random() * 190;
-    const rock = sphere(.8 + Math.random() * 2.6, M.steelDark, DX + Math.cos(a) * r, SEABED + .2, Math.sin(a) * r);
-    rock.scale.y = .55; seabed.add(rock);
+  const sandGeo = new THREE.PlaneGeometry(1280, 1280, 64, 64);
+  sandGeo.rotateX(-Math.PI / 2);
+  {
+    const pos = sandGeo.attributes.position;
+    const colors = new Float32Array(pos.count * 3);
+    const cLow = new THREE.Color(0x3d382c), cHigh = new THREE.Color(0x6a5f49);
+    const cEdge = new THREE.Color(0x041a2a), cTmp = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      const h = seabedHeight(x, z);
+      pos.setY(i, h);
+      cTmp.copy(cLow).lerp(cHigh, sedimentTone(x, z));
+      // borda some na cor do fog de fundo (sem corte seco do disco)
+      cTmp.lerp(cEdge, smoothstep01((Math.hypot(x - DX, z) - 440) / 190));
+      colors.set([cTmp.r, cTmp.g, cTmp.b], i * 3);
+    }
+    sandGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    sandGeo.computeVertexNormals();
   }
+  const sand = new THREE.Mesh(sandGeo,
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }));
+  sand.position.y = SEABED - .4; sand.receiveShadow = true;
+  seabed.add(sand);
+  // 3 geometrias de rocha deformadas com seed, reutilizadas nas 64
+  const rockGeos = [0, 1, 2].map((gi) => {
+    const geo = new THREE.IcosahedronGeometry(1, 0);
+    const rnd = mulberry32(0x20c0 + gi);
+    const p = geo.attributes.position;
+    const seen = new Map();
+    for (let i = 0; i < p.count; i++) {
+      const key = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => v.toFixed(3)).join(',');
+      if (!seen.has(key)) seen.set(key, .72 + rnd() * .55);
+      const s = seen.get(key);
+      p.setXYZ(i, p.getX(i) * s, p.getY(i) * s, p.getZ(i) * s);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  });
+  const rockMat = new THREE.MeshStandardMaterial(
+    { color: 0x5a554c, roughness: .95, metalness: 0, flatShading: true });
+  for (const rk of rockLayout()) {
+    const rock = new THREE.Mesh(rockGeos[rk.geo], rockMat);
+    rock.position.set(rk.x, rk.y, rk.z);
+    rock.scale.set(rk.r * rk.sx, rk.r * rk.sy, rk.r * rk.sz);
+    rock.rotation.y = rk.rotY;
+    rock.castShadow = true; rock.receiveShadow = true;
+    seabed.add(rock);
+  }
+  // Marine snow + superfície vista de baixo: fora do grupo clicável e
+  // sem raycast (não podem bloquear a inspeção do manifold/BOP).
+  const snowPts = snowLayout();
+  const snowPos = new Float32Array(snowPts.length * 3);
+  snowPts.forEach((p, i) => snowPos.set([p.x, p.y, p.z], i * 3));
+  const snowGeo = new THREE.BufferGeometry();
+  snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+  const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({
+    color: 0xcfe4ee, size: .55, sizeAttenuation: true, transparent: true,
+    opacity: .5, depthWrite: false }));
+  snow.raycast = () => {}; snow.visible = false; snow.frustumCulled = false;
+  g.add(snow);
+  // Superfície de baixo (cáustica simples): BackSide só aparece de
+  // baixo; y=-1,5 e visível só com a câmera submersa (revisão Gemini).
+  const causticUniforms = { uTime: { value: 0 }, uAlpha: { value: 0 } };
+  const caustic = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600),
+    new THREE.ShaderMaterial({
+      uniforms: causticUniforms, transparent: true, depthWrite: false,
+      side: THREE.BackSide, fog: false,
+      vertexShader: `varying vec2 vW;
+        void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xz;
+          gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: `varying vec2 vW; uniform float uTime; uniform float uAlpha;
+        void main(){
+          vec2 p = vW * 0.055;
+          float c = sin(p.x + sin(p.y*1.3 + uTime*.7) + uTime*.45)
+                  * sin(p.y - sin(p.x*1.1 - uTime*.6) - uTime*.38);
+          c = pow(max(c, 0.0), 3.0);
+          float d = length(vW - vec2(8.0, 0.0));
+          float fade = smoothstep(780.0, 260.0, d);
+          gl_FragColor = vec4(vec3(0.45, 0.72, 0.82), (0.10 + c * 0.85) * uAlpha * fade);
+        }`,
+    }));
+  caustic.rotation.x = -Math.PI / 2; caustic.position.y = -1.5;
+  caustic.raycast = () => {}; caustic.visible = false;
+  g.add(caustic);
+  registry.animated.push((t, dt, app) => {
+    const camY = registry.cameraY ?? 999;
+    const underReal = app.mode === 'real' && camY < 2;
+    snow.visible = underReal;
+    caustic.visible = app.mode === 'real' && camY < 0.5;
+    if (caustic.visible) {
+      causticUniforms.uTime.value = t;
+      const depthFade = Math.min(1, Math.max(.3, 1 + camY / 170));
+      causticUniforms.uAlpha.value = (app.night ? .10 : .34) * depthFade;
+    }
+    if (!snow.visible) return;
+    const pos = snowGeo.attributes.position;
+    for (let i = 0; i < snowPts.length; i++) {
+      const p = snowPts[i];
+      p.y -= p.fall * dt;
+      if (p.y < SEABED + 1) p.y = -8;
+      pos.setXYZ(i, p.x + Math.sin(t * .25 + p.phase) * 1.6, p.y,
+        p.z + Math.cos(t * .19 + p.phase) * 1.6);
+    }
+    pos.needsUpdate = true;
+  });
   // manifold: skid aberto + headers + válvulas (não bloco)
   seabed.add(box(16, .6, 9, M.steelDark, DX + 34, SEABED + .3, -18));
   for (const mx of [27,31,35,39]) for (const mz of [-21.5,-14.5])
@@ -326,9 +428,9 @@ export function buildDrilling(scene) {
   seabed.add(tubePath([[DX + 8, SEABED + 1.4, -6], [DX + 20, SEABED + 1.2, -13], [DX + 27, SEABED + 2.4, -18]], .42, M.pipe));
   add(seabed, { ...meta('seabed', 'Fundo do mar e manifold submarino',
     'Leito marinho com o poço, manifold de produção e linhas de escoamento.',
-    '<p>Depois de perfurado e completado, o poço produz pelo manifold submarino para o sistema de escoamento. No modelo a lâmina d’água está comprimida; na operação real são até ~3.600 m de profundidade.</p>',
-    'Aço carbono com proteção catódica, concreto',
-    'Manifold ~16 × 9 m (hipótese)'), system: 'estrutura' });
+    '<p>Depois de perfurado e completado, o poço produz pelo manifold submarino para o sistema de escoamento. No modelo a lâmina d’água está comprimida; na operação real são até ~3.600 m de profundidade.</p><p><b>HIPÓTESE visual:</b> relevo suave do leito (amplitude ~2 m, achatado junto ao poço/manifold), sedimento e rochas em posições fixas semeadas. <b>REFERÊNCIA TÍPICA:</b> marine snow — partículas orgânicas em suspensão caindo lentamente pela coluna d’água — e a superfície vista de baixo com brilho de cáustica.</p>',
+    'Aço carbono com proteção catódica, concreto; leito de sedimento e rocha',
+    'Manifold ~16 × 9 m (hipótese) · leito modelado Ø ~1.280 m'), system: 'estrutura' });
 
   const rov = new THREE.Group(); rov.userData.noBatchSubtree = true; rov.position.set(DX + 17, SEABED + 9, 13); rov.rotation.y = -2.2;
   rov.add(box(3.4, .35, 2.4, M.yellow, 0, -1, 0));

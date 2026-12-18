@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere } from '../builders.js?v=5.21.0';
-import { registerPart, registry } from '../catalog.js?v=5.21.0';
-import { DECK_Y } from '../ship.js?v=5.21.0';
+import { M, box, cyl, sphere } from '../builders.js?v=5.22.0';
+import { registerPart, registry } from '../catalog.js?v=5.22.0';
+import { DECK_Y } from '../ship.js?v=5.22.0';
 
 // CLIMA (issue #9 / roadmap realismo / issue #40 Trilha E): chuva inclinada
 // pelo vento, céu fechado (overcast) dinâmico no modo realista diurno, spray
@@ -504,6 +504,9 @@ export function buildWeather(scene) {
   }
 
   function isUnderwaterFog() {
+    // issue #88: fog submerso agora é contínuo (near cruza 150 só a
+    // ~-10 m); a flag do main.js marca submerso já em y<2.
+    if (registry.underwater) return true;
     if (!scene.fog?.isFog) return false;
     if (applied && lastWritten) {
       return Math.abs(scene.fog.near - lastWritten.fogNear) > 1 && scene.fog.near < 150;

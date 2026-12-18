@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.21.0';
-import { registerPart, registry } from './catalog.js?v=5.21.0';
-import { buildCrewMember } from './crew.js?v=5.21.0';
-import { DECK_HATCHES, deckTieDownPoints } from './nav-zones.js?v=5.21.0';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.22.0';
+import { registerPart, registry } from './catalog.js?v=5.22.0';
+import { buildCrewMember } from './crew.js?v=5.22.0';
+import { DECK_HATCHES, deckTieDownPoints } from './nav-zones.js?v=5.22.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 12000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m

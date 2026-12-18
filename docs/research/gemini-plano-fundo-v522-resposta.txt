@@ -1,0 +1,37 @@
+**APROVADO COM RESSALVAS**
+
+Como revisor técnico do gêmeo digital do *NS Abissal*, analisei o plano v5.22.0 frente aos requisitos de fidelidade visual, desempenho mobile e consistência arquitetural descritos. O direcionamento está excelente, mas há **5 pontos críticos (números abaixo)** que exigem correção antes da implementação para evitar regressões visuais ou de performance.
+
+---
+
+### Pontos de Discordância e Correções Acionáveis
+
+#### 1. (Item 1) Descontinuidade na transição do Fog (Z-fighting / "Pop" residual)
+* **O problema:** O plano define uma transição em duas etapas: $y = +10$ até $-14$ (superfície para raso) e $d = 14$ até $150$ (raso para fundo). Contudo, o limite inferior da primeira etapa ($-14$) não coincide logicamente com o início da segunda ($d = -14$). Se $d = -y$, há uma sobreposição ou lacuna conceitual na faixa entre $y = -10$ e $y = -14$ se a função `smoothstep` não for contínua em derivada e valor. Além disso, `near: 45` para $100\text{ m}$ de distância de visualização (manifold) é muito agressivo e vai embaçar prematuramente os equipamentos.
+* **Correção:** Unificar a função de interpolação baseada puramente na profundidade real $z_{depth} = -y$ de forma contínua:
+  * De $y = 2$ até $y = -10$: Transição atmosférica → Água rasa.
+  * De $y = -10$ até $y = -120$: Água rasa → Fundo abissal.
+  * Ajustar o `far` do fundo para no mínimo $600\text{ m}$ (em vez de $460\text{ m}$) para garantir que o manifold a 60-120 m da câmera não sofra *clipping* prematuro de densidade de névoa.
+
+#### 2. (Item 2) O plano de cáustica *BackSide* em $y = -0.05$ vaza na superfície?
+* **O problema:** Um plano cobrindo $1600\times1600\text{ m}$ posicionado em $y = -0.05$ (quase na linha d'água $y = 0$), mesmo com `BackSide` e `depthWrite: false`, pode sofrer *z-fighting* ou artefatos de rasterização em ângulos rasantes (quando a câmera olha da superfície para o horizonte submerso). Além disso, a intensidade alfa (0.35 dia / 0.12 noite) hardcoded pode estourar visualmente se misturada com o *fog* diurno.
+* **Correção:** Descer o plano de cáustica para **$y = -1.5$** (abaixo da zona de respingo e da interface direta da câmera em $y=2$). Garantir que o shader multiplique o alfa pela densidade atual do *fog* ou desative o efeito quando `camera.position.y > 0`.
+
+#### 3. (Item 3) Geometria do leito marinho (`PlaneGeometry 1280x1280, 96x96`) vs Custo Mobile
+* **O problema:** Uma malha de $96 \times 96$ segmentos gera $9216$ quadrados, ou **$18.432$ triângulos**. Embora $18k$ polígonos seja aceitável para desktops modernos, em dispositivos móveis de entrada (alvo da restrição `pixelRatio max 1.5`), somados aos 64 pedregulhos, BOP, manifold e geometrias do navio acima, isso pode causar quedas de *framerate* em preenchimento (*fillrate*), especialmente devido ao cálculo de *vertex displacement* por senoides no *vertex shader* ou CPU.
+* **Correção:** Reduzir a segmentação para **$64 \times 64$** ($8.192$ triângulos). Como o raio de $1280\text{ m}$ é grande e as bordas dissolvem no *fog*, a perda de fidelidade geométrica nas bordas será imperceptível, preservando o desempenho mobile.
+
+#### 4. (Item 5) Visibilidade do *Marine Snow* sem conhecer a câmera
+* **O problema:** O builder do *marine snow* não deve acoplar lógica direta de câmera se isso quebrar o padrão de arquitetura modular do projeto. No entanto, deixar partículas rodando acima da água gerará artefatos visuais graves (pontos brancos/cinzas flutuando no ar da atmosfera do navio).
+* **Correção:** O *marine snow* deve ser atualizado via `registry.animated`. O *main.js* (ou o próprio *weather.js*) deve atualizar uma flag global ou *uniform* no material de instancing/points: `material.visible = (registry.cameraY < 1.0);`. Isso resolve o problema de forma limpa, sem que o builder precise referenciar diretamente a instância da câmera.
+
+#### 5. (Item 7) Teste determinístico sem Three.js (Pureza de código)
+* **O problema:** Exportar funções puras de layout (como a distribuição das 64 rochas usando `mulberry32`) para testes em Node.js é excelente, mas importar módulos que contêm dependências do Three.js (como `Vector3` ou geometrias) quebra testes unitários puros em Node sem um *polyfill* de contexto WebGL/Canvas.
+* **Correção:** Isolar a lógica matemática de posicionamento das rochas e do relevo em um arquivo utilitário puro (`math-seafloor.js`) que retorne apenas arrays de coordenadas primitivas (`[x, y, z, scale, rotation]`), consumidos tanto pelo *drilling.js* (Three.js) quanto pelo script de teste automatizado em Node.
+
+---
+
+### Resumo Técnico
+* **Arquitetura Geral:** Aprovada.
+* **Física e Escalas:** Coerentes para um gêmeo digital visual (lâmina d'água comprimida mantida conscientemente).
+* **Ação exigida:** Aplicar os ajustes de **1** (continuidade do fog e far estendido), **2** (reposicionar cáustica para $y=-1.5$), **3** (reduzir malha para $64\times64$), **4** (visibilidade do *snow* via `registry.cameraY`) e **5** (isolar matemática pura para testes em Node).
