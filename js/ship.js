@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.16.0';
-import { registerPart, registry } from './catalog.js?v=5.16.0';
-import { buildCrewMember } from './crew.js?v=5.16.0';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.17.0';
+import { registerPart, registry } from './catalog.js?v=5.17.0';
+import { buildCrewMember } from './crew.js?v=5.17.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 12000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -832,6 +832,21 @@ export function buildShip(scene) {
     glow.position.set(x, y + .4, z + (z > 0 ? -.8 : .8));
     deckLights.add(glow);
   }
+  // floodlights de popa (issue #81: popa/ancoragem era ponto cego à noite).
+  // Emissivo + halo, sem PointLight novo (orçamento mobile: 4 luzes reais
+  // no main; o preenchimento vem do hemi/lua noturnos reforçados).
+  // Entram depois dos 4 primeiros em deckLampPos de propósito.
+  for (const [x, y, z] of [[-92, DECK_Y + 12, 19.2], [-92, DECK_Y + 12, -19.2]]) {
+    deckLights.add(pipeBetween([x, DECK_Y, z], [x, y, z], .12, M.steelDark));
+    deckLights.add(box(1.6, .8, .7, M.steelDark, x, y + .4, z));
+    const lampMat = new THREE.MeshStandardMaterial({ color: 0xfff6d8, emissive: 0xffedb5, emissiveIntensity: .55 });
+    registry.deckLampMats.push(lampMat);
+    registry.deckLampPos.push([x, y + .4, z]);
+    deckLights.add(box(1.4, .6, .12, lampMat, x, y + .4, z + (z > 0 ? -.42 : .42)));
+    const glow = glowSprite(0xffe2a8, 11);
+    glow.position.set(x, y + .4, z + (z > 0 ? -.8 : .8));
+    deckLights.add(glow);
+  }
   for (const [x, z] of [[80, -13], [84, 13], [92, -14], [96, 10]]) {
     deckLights.add(cyl(.85, .85, 3.4, M.steel, x, DECK_Y + 23.4, z, 14));
     const hood = sphere(.95, M.steel, x, DECK_Y + 25.2, z); hood.scale.y = .75; deckLights.add(hood);
@@ -842,7 +857,7 @@ export function buildShip(scene) {
     brief: 'Floodlights LED nas áreas de trabalho e respiros tipo pescoço de ganso da ventilação das acomodações.',
     detail: '<p>Operação offshore é 24h: o convés inteiro é iluminado para trabalho noturno seguro (use o botão “Noite” na interface: os floodlights acendem de verdade). Os goosenecks ventilam praças e acomodações sem deixar entrar água do mar em mau tempo.</p><p><b>Classificação:</b> REFERÊNCIA TÍPICA (arranjo de iluminação de convés); intensidade no modelo é HIPÓTESE visual.</p>',
     material: 'LED marinho IP67, dutos de aço galvanizado',
-    dimensions: 'Postes de 14 m · respiros Ø 1,7 m',
+    dimensions: 'Postes de 14 m (popa 12 m) · respiros Ø 1,7 m',
     standard: 'IMO MODU Code · NR-10/NR-37 (referência)',
   });
 

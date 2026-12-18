@@ -748,3 +748,36 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   luz/resolução do QA e convés muito escuro limitando detalhe fino;
   leitura de deslocamento longitudinal do empilhado não confirmada
   (mesmo centro x/z no código).
+
+### v5.17.0 noite/chuva no convés: piso molhado, poças→imbornais, popa iluminada (2026-12-18, ciclo automático, issue #81)
+- Piso molhado de verdade: com chuva, o material do casco/convés
+  (hullMat) vai de roughness 0,52→0,40 e envMap 1→1,2, e o M.deck
+  (drill floor/PSV) de 0,95→0,45 com cor 28% mais escura — brilho
+  especular controlado sem virar espelho; restauração determinística
+  ao desligar, no raio-X e submerso (`applyWet` em weather.js).
+- Poças refeitas: saíram o oval preto interno de popa e o metalness
+  0,35 (água é dielétrica); agora cor azul-acinzentada, metalness 0,
+  roughness 0,05, centros encostados na borda (z=±18,7) alinhados aos
+  imbornais, com filete de escoamento até a grelha. Imbornais ganharam
+  boca escura rebaixada + grelha de 5 barras instanciada (1 draw call).
+  Fichas reforçam: área de processo drena p/ slop, não p/ o mar.
+- Noite sem ponto cego de popa: 2 floodlights novos em (-92, ±19,2)
+  (emissivo+halo, sem PointLight novo — orçamento mobile de 4 luzes
+  reais mantido) e preenchimento noturno reforçado (hemi 0,16→0,21,
+  lua 0,32→0,38) p/ bases de contêineres/sombras menos pretas.
+  Classificação: arranjo TÍPICO, intensidades HIPÓTESE visual.
+- Revisão cruzada Gemini (API 3.5 Flash-Lite; modelo padrão timeout
+  240 s; `docs/research/gemini-{plano,review}-noite-chuva-v517.txt`):
+  plano APROVADO COM RESSALVAS — aceitos metalness 0, manter 4
+  PointLights e filete mais alto/offset maior; parcialmente aceito o
+  hullMat compartilhado (molhado moderado 0,40 em vez de 0,30, sem
+  separar a geometria do casco nesta fatia); contestado "filete
+  longitudinal" (filetes são transversais, em z, rumo ao imbornal).
+  Review do diff RECUSOU por 2 bugs que não existem no código:
+  cor do M.deck é `copy(base).multiplyScalar` (sem acúmulo) e
+  hullMat já vem de `userData.origMaterial` — contestados com evidência.
+- Testes: node --check em todos os JS/scripts; test-avatar 63/63;
+  test-escape-routes OK. Verificação visual no site publicado neste ciclo.
+- Próxima fila: #82 (ancoragem residual), #80 restante (piso/
+  guarda-corpos), LOD #71/#72. Issue #81 segue aberta até o QA
+  confirmar os critérios (inclusive flicker em órbita contínua).

@@ -1,0 +1,12 @@
+Gemini 3.5 Flash-Lite (API) — crítica do plano da issue #81, v5.17.0
+(modelo padrão deu timeout de 240 s antes)
+
+**APROVADO COM RESSALVAS**
+
+Pontos acionáveis:
+
+1. **(a) Metalness da poça:** Sim, água pura é dielétrica (metalness = 0). O brilho vem do `roughness` (.05) e `envMapIntensity` (1.6). Mantenha 0.
+2. **(b) Costado como espelho (`hullMat` roughness .30):** **RECUSADO.** Como o `hullMat` é compartilhado com o costado, baixar para .30 fará o casco vertical parecer um espelho lustroso (implausível para o mar). **Ação:** Não altere o material global do casco. Crie uma variação específica para o convés ou use vertex colors/mapas para modular o roughness apenas nas áreas horizontais molhadas.
+3. **(c) Custo de 6 PointLights em mobile:** **RECUSADO.** O custo no WebGL/Three.js escala com o número de luzes multiplicado pelos materiais afetados (`renderer.maxLights`). Para mobile com `pixelRatio <= 1.5`, ultrapassar 4 luzes dinâmicas causa queda severa de FPS. **Ação:** Mantenha 4 PointLights nos floodlights principais e compense a iluminação da torre elevando a `hemiLight.intensity` de .16 para .22 e adicionando um tom azulado leve na luz direcional da lua.
+4. **(d) Risco de Z-fighting no filete de escoamento:** Sim, y=0,13 com `polygonOffset -2` é arriscado em mobile com precisão de buffer de profundidade limitada. **Ação:** Eleve o filete para y=0,135 e use `polygonOffset -4` / `polygonOffsetFactor -2`, ou aplique a poça e o filete via textura/shader no próprio deck para eliminar geometria extra.
+5. **(e) Implausibilidade de drenagem:** O plano prevê filetes correndo longitudinalmente para imbornais que estão a z=±20,35 (transversais). Certifique-se de que o caimento (slope) do convés modelado acompanha essa direção para evitar que a água "suba" visualmente para o imbomal.

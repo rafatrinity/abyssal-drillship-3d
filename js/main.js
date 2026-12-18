@@ -1,32 +1,32 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=5.16.0';
-import { Water } from 'three/addons/objects/Water.js?v=5.16.0';
-import { Sky } from 'three/addons/objects/Sky.js?v=5.16.0';
-import { SYSTEMS, registry, partMeta } from './catalog.js?v=5.16.0';
-import { buildShip } from './ship.js?v=5.16.0';
-import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=5.16.0';
-import { buildDrilling } from './systems/drilling.js?v=5.16.0';
-import { buildPowerDp } from './systems/power-dp.js?v=5.16.0';
-import { buildSafety } from './systems/safety.js?v=5.16.0';
-import { buildMud } from './systems/mud.js?v=5.16.0';
-import { buildFlareLiquids } from './systems/flare-liquids.js?v=5.16.0';
-import { buildFgr } from './systems/fgr.js?v=5.16.0';
-import { buildMooringInstruments } from './systems/mooring-instruments.js?v=5.16.0';
-import { buildBallast } from './systems/ballast.js?v=5.16.0';
-import { buildDeckLogistics } from './systems/deck-logistics.js?v=5.16.0';
-import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=5.16.0';
-import { buildCuttings } from './systems/cuttings.js?v=5.16.0';
-import { buildRealism } from './systems/realism.js?v=5.16.0';
-import { buildMgsDual } from './systems/mgs-dual.js?v=5.16.0';
-import { buildInterior } from './systems/interior.js?v=5.16.0';
-import { buildDpDetail } from './systems/dp-detail.js?v=5.16.0';
-import { buildWeather } from './systems/weather.js?v=5.16.0';
-import { finalizeRenderBatches, initRustTextures } from './builders.js?v=5.16.0';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js?v=5.16.0';
-import { NAV_SPAWNS, getZoneName as getAvatarZoneName, isWalkable as isAvatarWalkable, resolveMove as resolveAvatarMove } from './nav-zones.js?v=5.16.0';
-import { createAvatarUI } from './avatar-ui.js?v=5.16.0';
-import { createAvatarController } from './avatar-controller.js?v=5.16.0';
-import { pickRayFar, selectPickHit } from './avatar-pick.js?v=5.16.0';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=5.17.0';
+import { Water } from 'three/addons/objects/Water.js?v=5.17.0';
+import { Sky } from 'three/addons/objects/Sky.js?v=5.17.0';
+import { SYSTEMS, registry, partMeta } from './catalog.js?v=5.17.0';
+import { buildShip } from './ship.js?v=5.17.0';
+import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=5.17.0';
+import { buildDrilling } from './systems/drilling.js?v=5.17.0';
+import { buildPowerDp } from './systems/power-dp.js?v=5.17.0';
+import { buildSafety } from './systems/safety.js?v=5.17.0';
+import { buildMud } from './systems/mud.js?v=5.17.0';
+import { buildFlareLiquids } from './systems/flare-liquids.js?v=5.17.0';
+import { buildFgr } from './systems/fgr.js?v=5.17.0';
+import { buildMooringInstruments } from './systems/mooring-instruments.js?v=5.17.0';
+import { buildBallast } from './systems/ballast.js?v=5.17.0';
+import { buildDeckLogistics } from './systems/deck-logistics.js?v=5.17.0';
+import { buildSeparatorOutlets } from './systems/separator-outlets.js?v=5.17.0';
+import { buildCuttings } from './systems/cuttings.js?v=5.17.0';
+import { buildRealism } from './systems/realism.js?v=5.17.0';
+import { buildMgsDual } from './systems/mgs-dual.js?v=5.17.0';
+import { buildInterior } from './systems/interior.js?v=5.17.0';
+import { buildDpDetail } from './systems/dp-detail.js?v=5.17.0';
+import { buildWeather } from './systems/weather.js?v=5.17.0';
+import { finalizeRenderBatches, initRustTextures } from './builders.js?v=5.17.0';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js?v=5.17.0';
+import { NAV_SPAWNS, getZoneName as getAvatarZoneName, isWalkable as isAvatarWalkable, resolveMove as resolveAvatarMove } from './nav-zones.js?v=5.17.0';
+import { createAvatarUI } from './avatar-ui.js?v=5.17.0';
+import { createAvatarController } from './avatar-controller.js?v=5.17.0';
+import { pickRayFar, selectPickHit } from './avatar-pick.js?v=5.17.0';
 
 const app = {
   mode: 'real',                       // 'real' | 'xray'
@@ -299,8 +299,8 @@ const deckPointLights = registry.deckLampPos.slice(0, 4).map(([x, y, z]) => {
 const DAY = { elev: 24, azim: 138, turb: 5.5, ray: 1.6, sunI: 2.6, sunC: 0xfff2dd,
   hemiI: .85, hemiSky: 0xbfe3ff, hemiGnd: 0x1c3a4a, exposure: .62,
   fog: 0x9fc6dd, waterSun: 0xffe9c4, water: 0x06344d };
-const NIGHT = { elev: -26, azim: 138, turb: 1, ray: .04, sunI: .32, sunC: 0x8ab4f8,
-  hemiI: .16, hemiSky: 0x22344d, hemiGnd: 0x05090f, exposure: .95,
+const NIGHT = { elev: -26, azim: 138, turb: 1, ray: .04, sunI: .38, sunC: 0x8ab4f8,
+  hemiI: .21, hemiSky: 0x22344d, hemiGnd: 0x05090f, exposure: .95,
   fog: 0x060d18, waterSun: 0x1c2c40, water: 0x010a12 };
 function applyDayNight() {
   const c = app.night ? NIGHT : DAY;

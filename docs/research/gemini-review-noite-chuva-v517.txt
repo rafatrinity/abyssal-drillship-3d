@@ -1,0 +1,17 @@
+Gemini 3.5 Flash-Lite (API) — revisão do diff da issue #81, v5.17.0
+
+**RECUSADO**
+
+Achados específicos e acionáveis:
+
+1. **Bug Crítico / Vazamento de Estado (Material Compartilhado `M.deck`):**
+   No arquivo `weather.js`, a função `applyWet` muta diretamente `M.deck.color`, que é explicitamente citado no contexto como um **material compartilhado**. Além disso, `wetMats.deck.color.clone()` salva a cor inicial na *primeira* execução de `applyWet`, mas como `M.deck.color` é alterado in-place a cada frame (`multiplyScalar`), nas execuções subsequentes a cor base vai sendo continuamente multiplicada por `0.72` até ficar completamente preta (vazamento de estado acumulativo). 
+   *Correção:* Não modifique cores de materiais compartilhados por frame sem restaurá-las a partir de uma cópia imutável original salva fora da função, ou utilize propriedades shader/uniforms dedicadas se o Three.js permitir.
+
+2. **Bug de Referência / Raio-X:**
+   Em `applyWet`, `hullMat` é obtido via `registry.parts.get('hull')?.objects?.[0]`. Como o contexto avisa que *“no raio-X o material é trocado e restaurado de origMaterial”*, se o usuário acionar o raio-X e depois o clima, `hullObj.material` pode ser o material temporário de raio-X em vez do material original, corrompendo a referência de `roughness` e `envMapIntensity` do costado.
+   *Correção:* Sempre ler de `userData.origMaterial` prioritariamente se ele existir no objeto.
+
+Arbitragem Muse: ambos contestados com evidência no código —
+1) applyWet faz color.copy(base).multiplyScalar(...) a cada chamada, com base clonada uma vez; não há multiplicação acumulativa. M.deck compartilhado é intencional (drill floor/PSV molham junto).
+2) hullMat já é lido de userData.origMaterial prioritariamente (fallback só se ausente).
