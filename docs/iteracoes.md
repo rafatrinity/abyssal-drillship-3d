@@ -913,3 +913,32 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   winding das duas tampas invertido p/ fora (normal conferida por
   cálculo; sem nova rodada de navegador neste ciclo). Observação fora
   da fatia: placa branca em branco no costado de proa (issue #52).
+
+### v5.20.0 calibração de luz dia/noite (2026-12-18, ciclo automático, issue #85)
+- Dia: elevação solar 24°→36°, turbidity 5,5→4,0, rayleigh 1,6→2,2,
+  exposição 0,62→0,55, sol 2,6→2,4, hemi 0,85→1,0 com ground 0x2a4a5a
+  (superestrutura sem estourar, casco sem fechar). Horizonte: fog diurno
+  700–2600→500–1900 m, cor 0xa8c8de casada ao Sky; noite mantém alcance.
+- Sombras: caixa 380→320 m (texel ~15,6 cm no mapa 2048, mantido),
+  normalBias 1,2→0,6, bias -0,0002 — contato legível sem perder o navio
+  (228 m + sombra a 36°).
+- Noite: exposição 0,95→0,85 (sem tom rosado), hemi 0,21→0,26, lua
+  0,38→0,34; disco lunar com halo aditivo na direção da luz (azim+160,
+  elev 42°, fog:false, some no raio-X/submerso). Overcast: alvo de
+  exposição 0,52→0,48 p/ manter o degrau com o novo DAY.
+- Revisão cruzada Gemini (API 3.5 Flash-Lite; plano 503 em 3 modelos,
+  diff revisado — `docs/research/gemini-{plano,review}-luz-v520.txt`):
+  APROVADO COM RESSALVAS (visibilidade da lua em 3 pontos = mesmo padrão
+  das estrelas; overhead por frame desprezível). Sem bloqueadores.
+- Testes: node --check em todos os JS/scripts; test-avatar 63/63;
+  test-escape-routes OK; test-deck-fittings OK.
+- QA visual v5.20.0 no site publicado (navegador): badge confirmado após
+  propagação do deploy. A renderização degradou p/ silhueta escura
+  (limitação conhecida do navegador de automação, v5.17–v5.19): casco/
+  superestrutura/sombra de convés não avaliáveis; noite sem tom rosado
+  (PASS parcial) e casco fora dos floodlights segue silhueta no QA; lua
+  não enquadrável (42° acima do limite de inclinação da órbita — não
+  confirmada nem negada). Céu ainda pálido junto ao horizonte e linha do
+  horizonte nítida no QA — parte pode ser artefato da degradação, mas
+  #85 segue aberta p/ confirmação em aparelho real antes de nova rodada
+  de valores. Próxima fila: #81/#86 (poças/chuva), #88/#87, LOD #71/#72.
