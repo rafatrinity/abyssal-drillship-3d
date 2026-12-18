@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, label } from '../builders.js?v=5.17.2';
-import { registerPart, registry } from '../catalog.js?v=5.17.2';
-import { DECK_Y } from '../ship.js?v=5.17.2';
+import { M, box, cyl, sphere, pipeBetween, label } from '../builders.js?v=5.18.0';
+import { registerPart, registry } from '../catalog.js?v=5.18.0';
+import { DECK_Y } from '../ship.js?v=5.18.0';
 
 // =====================================================================
 // DP3 — complemento (issue #3): MRU 3×, anemômetros 3×, radar relativo,

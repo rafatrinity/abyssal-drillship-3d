@@ -799,3 +799,47 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   escura após minutos). v5.17.2 reforça emissivo/opacidade das poças
   sem nova rodada de navegador neste ciclo; legibilidade das poças
   segue não confirmada visualmente e a #81 permanece aberta.
+
+### v5.18.0 ancoragem residual: caminho da amarra, âncora HHP, cabeços/defensas (2026-12-18, ciclo automático, issue #82)
+- Caminho contínuo por linha (raio-X mooring): tambor → stopper
+  (proa/popa, amarra) ou rolete guia novo (meia-nau, cabo de aço
+  direto ao tambor) → fairlead com manilha → catenária tangente ao
+  fundo → manilha → olhal da âncora. Amarra enrolada visível no
+  tambor no modo realista (linha estivada). Elos instanciados
+  (86, 1 draw call) nas extremidades: torus R=0,13 m/tubo 0,04 m
+  alongado 1,45× ≈ elo Ø80 mm (0,48 × 0,29 m).
+- Âncora caixa virou HHP tipo Stevpris Mk6 15 t (tabela Viking/
+  Vryhof B=6,68 m, unha 4,26 m, H=2,61 m — REFERÊNCIA TÍPICA):
+  unha em V com toe enterrado, estabilizadores, haste de duas
+  chapas, pino de coroa, olhal, faixa amarela, monte de sedimento.
+- Correções de arranjo achadas na medição: stoppers de proa
+  (100,±10,5)→(107,±10,4) entre guincho e fairlead (antes a amarra
+  voltaria para trás cruzando o guincho); fairlead de meia-nau de
+  ré (-88,±19,2)→(-82,±19,2) e cabeço PSV -84→-80, fora da
+  fileira de balsas (x -92..-84,2, z ±18,6); roletes guia em
+  (60,±19,7)/(-68,±19,6) com footprint em NAV_OBSTACLES, fora das
+  rotas de fuga.
+- Cabeços consolidados numa família só (20 pares, base/cap/barra/
+  placa SWL 100 t canvas): pares simples de ship.js migrados p/
+  mooring-instruments; par x=100 removido (z=±19,6 flutuava fora
+  do casco afilado, meia-boca ~18,0 m em x=100).
+- Defensas consolidadas em deck-logistics: 6 Yokohama Ø3,3×6,5 m
+  (ISO 17357) penduradas no costado (z=23,2) com rede de correntes,
+  olhais, válvula e retenção em V (convés + padeye); antes esferas
+  8,3×4,4 m em z=44 não encostavam em nenhum casco (PSV em DP a
+  ~47 m). Iluminação noturna de popa já entregue na v5.17.x.
+- Revisão cruzada Gemini (API 3.5 Flash-Lite; modelo padrão
+  timeout 240 s; `docs/research/gemini-{plano,review}-ancoragem-v518.txt`):
+  plano APROVADO COM RESSALVAS — aceitos elos menores, defensas
+  Yokohama reais e roletes nas linhas longas; SWL 100 t (faixa
+  100–200 t dele, HIPÓTESE) em vez dos 64 t propostos; contestado
+  rolete obrigatório na popa (10 m suspensos é arranjo comum).
+  Review do diff APROVADO sem bloqueadores.
+- Testes: node --check em todos os JS/scripts; test-avatar 63/63;
+  test-escape-routes OK; harness runtime com Three real
+  (ship+mooring+deck-logistics: 41 peças, IDs únicos, metadados
+  completos, 86 elos). Verificação visual no site publicado neste
+  ciclo (mexeu em visual de convés/costado).
+- Próxima fila: #80 restante (piso/guarda-corpos), LOD #71/#72,
+  #81 (legibilidade das poças). Issue #82 segue aberta até o QA
+  confirmar os critérios no site.

@@ -1,0 +1,42 @@
+Revisão do plano v5.18.0 (issue #82) — Gemini API gemini-3.5-flash-lite (modelo padrão timeout 240 s)
+Prompt: plano completo em docs/iteracoes.md v5.18.0; DECK_Y real = 20 (prompt dizia ~13, arbitragem registrada).
+
+**APROVADO COM RESSALVAS (4/6)**
+
+Como revisor técnico naval do navio-sonda 3D (escala 1:1, proa +X, bombordo +Z, convés principal $Y \approx 13$), analisei criticamente o plano v5.18.0 para o subsistema de ancoragem auxiliar e seus elementos associados no convés/costado. 
+
+Abaixo, respondo diretamente às perguntas técnicas e aponto os ajustes mandatórios antes do merge.
+
+---
+
+### Respostas Técnicas
+
+**(a) Tangência/alturas do trecho de convés e geometria (guincho → stopper → fairlead)**
+*   **Parcialmente Inconsistente (Ressalva):** O arranjo longitudinal apresenta um conflito geométrico na popa. O guincho está em $X = -94$, o stopper em $X = -104$ (a ré do guincho) e o fairlead em $X = -109,5$ (ainda mais a ré). Como a proa é $+X$, a amarra tracionada pela âncora (que está à ré, no fundo) sai do fairlead de popa ($-109,5$), passa pelo stopper ($-104$) e chega ao tambor do guincho ($-94$). 
+*   *O erro:* Geometricamente, a amarra está correta (linha de tração da popa), mas verifique se o tambor do guincho possui o enrolamento invertido ou se o operador/modelo considera o tambor alimentando a popa pela base ou pelo topo. Alturas: Tambor topo ($Y \approx 0,95 + 2,55 + \text{base} \approx 4,5$), stopper mandíbula ($Y = 1,45$), fairlead roller ($Y = 1,35$). Há uma queda abrupta de altura ($4,5 \to 1,45$) em uma distância curta ($10\text{ m}$). Isso exige **roletes de guia verticais (pedestal fairleads / deck rollers)** entre o guincho e o stopper para evitar desgaste por cisalhamento no convés.
+
+**(b) Elos `torus` R=0,16 para amarra Ø80 mm: escala legível ou exagerada?**
+*   **Exagerado (Erro dimensional grave):** Se a amarra tem diâmetro nominal $d = 80\text{ mm}$ ($0,08\text{ m}$), um elo padrão K3/R4 tem comprimento externo de cerca de $6d$ ($0,48\text{ m}$) e largura de $3,6d$ ($0,29\text{ m}$). 
+*   *O erro:* Um raio principal $R = 0,16\text{ m}$ (diâmetro do toro = $0,32\text{ m}$) com tubo de $0,045\text{ m}$ resulta em um elo desproporcional. O raio correto para a silhueta do elo Ø80 mm deve ser próximo de $R = 0,12\text{ m}$ a $0,14\text{ m}$, com seção transversal (tubo) de $0,04\text{ m}$ ($r = 0,04$). Reduza para manter o realismo visual em close-up.
+
+**(c) Âncora 15 t enterrada com haste visível e catenária tangente ao fundo**
+*   **Aprovado:** Perfeitamente coerente com operações reais de manuseio de âncoras (AHV) em drillships. A Stevpris Mk6 enterra profundamente as unhas (*flukes*), deixando a extremidade da haste e o grilhão/manilha expostos para conexão com a linha de amarra que chega tangente ao leito marinho ($Y = -174$). O montículo de sedimento (*scour/berm*) confere excelente fidelidade visual no modo raio-X.
+
+**(d) SWL 64 t em cabeço de drillship: plausível ou inventado?**
+*   **Inventado / Inadequado para Drillship DP3:** Navios-sonda DP3 operam predominantemente posicionados por thrusters. Quando utilizam ancoragem auxiliar (geralmente em águas rasas ou áreas restritas), as linhas de ancoragem exercem cargas de ruptura elevadas (amarra R4 Ø80mm tem MBL acima de 450-500 t). 
+*   *O valor correto:* Cabeços de amarração de contrabordo para PSV/AHTS costumam ter SWL (Safe Working Load) na faixa de **100 t a 200 t** (geralmente marcadas como 100T, 150T ou 200T em relevo/placa). O valor de 64 t é típico de navios mercantes convencionais de pequeno/médio porte, sendo subdimensionado para um drillship. Ajuste para **150 t** (ou 1500 kN).
+
+**(e) Defensas Yokohama Ø~3,3×6,5 m: o envelope 8,3×4,4 m está grande demais?**
+*   **Sim, sobredimensionado (Ressalva):** Uma defesa Yokohama padrão de alta performance de $3,3 \times 6,5\text{ m}$ (diâmetro $3,3\text{ m}$, comprimento $6,5\text{ m}$) possui o envelope volumétrico real limitado a esses valores quando inflada, comprimindo-se contra o costado. Um envelope de $8,3 \times 4,4\text{ m}$ é excessivo e causará invasão visual na silhueta do PSV contrabordo ou flutuação no ar. 
+*   *Ação:* Reduza o raio/comprimento para refletir estritamente as dimensões reais da norma ISO 17357 (ex: raio cilíndrico $\approx 1,65\text{ m}$, comprimento $\approx 6,5\text{ m}$). A proposta de fixação por correntes curtas em V no costado ($Y \approx 6\text{–}8$) em vez de cabos longos até o convés ($Y = 13$) está **excelente e tecnicamente correta** (evita obstrução de passadiço).
+
+**(f) Quebra de circulação / avatar (obstáculos novos no convés)?**
+*   **Aprovado com ressalva operacional:** Como a issue estipula que a ancoragem auxiliar é visível *apenas no modo raio-X* (exceto guinchos, fairleads e stoppers já existentes), os tubos de amarra no convés ($r = 0,09$) e os elos detalhados não devem colidir com as rotas de fuga principais se estiverem encostados no piso ou alinhados aos limites operacionais. Certifique-se de que o script `test-escape-routes` desconsidere o grupo `lines` de raio-X, mas valide se os novos pedestais de guias de cabo não invadem corredores mínimos de $0,9\text{ m}$ de largura no convés principal.
+
+---
+
+### Resumo das Ações Obrigatórias para Aprovação Final:
+1.  **Geometria da Amarra:** Inserir roletes de convés entre os guinchos de popa e os stoppers para absorver a deflexão vertical.
+2.  **Escala dos Elos:** Reduzir o raio do toro da amarra para $R = 0,13\text{ m}$ e espessura para $r = 0,04\text{ m}$ (compatível com Ø80 mm).
+3.  **Placa SWL dos Cabeços:** Alterar de 64 t para **150 t** (padrão offshore/DP3).
+4.  **Dimensões das Defensas:** Corrigir o envelope da defesa Yokohama para $3,3 \times 6,5\text{ m}$ nominais, mantendo a fixação por correntes curtas no costado ($Y \approx 6\text{–}8$).
