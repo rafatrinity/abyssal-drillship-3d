@@ -611,3 +611,14 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   (mexeu em visual). Issue #77 segue aberta até o QA visual confirmar.
 - Próxima fila: P0s #78 (passarelas/rotas de fuga), #79 (risers/gantry)
   e LOD #71/#72.
+- QA visual v5.13.0 no site publicado (navegador): badge v5.13.0 após
+  recarga com cache-bust (primeira carga ainda v5.12.1, deploy
+  propagando); exatamente 4 guindastes vermelhos articulados, 2 por
+  bordo, sem amarelos duplicados nem lanças fantasmas (amarelos laterais
+  são os booms do flare); moitão/gancho sobre a água nos dois bordos;
+  noite com luzes de obstrução vermelhas discretas; busca "guindaste"
+  retorna a peça única de guindastes (+ skips de cascalho pela descrição).
+  Não verificado: legibilidade da placa SWL de perto (zoom pesado no
+  navegador de automação). Ressalva: uma abertura ficou minutos em
+  "Montando o NS Abissal…" — carregamento lento/instável no navegador,
+  sem erro de guindaste associado.
