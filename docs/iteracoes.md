@@ -652,3 +652,12 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   site publicado neste ciclo.
 - Próxima fila: #78 (passarelas/rotas — corredor de boreste liberado;
   bombordo/vante segue isolado por pipe deck × pedestal), #80 e LOD #71/#72.
+- QA visual v5.14.0 no site publicado (navegador): badge v5.14.0 após
+  recarga (deploy propagando), pilha piramidal com flutuadores segmentados
+  sobre berços, corredor lateral livre, pernas do pórtico dentro do
+  guarda-corpo com contraventamento em X, spreader vermelho lingado à
+  junta do topo, nenhum estoque duplicado a bombordo (só contêineres/
+  silos), nenhum cabo no vazio. Não confirmado: texto da placa SWL
+  (lado em silhueta). Observações fora da fatia: busca "estoque de riser"
+  ranqueou só "Área de carga de popa", clique em resultado liga raio-X e
+  voa perto demais, escada entre hoppers de popa termina no ar.
