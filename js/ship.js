@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.19.0';
-import { registerPart, registry } from './catalog.js?v=5.19.0';
-import { buildCrewMember } from './crew.js?v=5.19.0';
-import { DECK_HATCHES, deckTieDownPoints } from './nav-zones.js?v=5.19.0';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.19.1';
+import { registerPart, registry } from './catalog.js?v=5.19.1';
+import { buildCrewMember } from './crew.js?v=5.19.1';
+import { DECK_HATCHES, deckTieDownPoints } from './nav-zones.js?v=5.19.1';
 
 // NS Abissal — dimensões de referência (classe Samsung 12000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -148,9 +148,11 @@ function hullGeometry() {
       pos.push(x, y, z); uv.push(z / 10, y / 10);
       const c = paintColor(y, band); col.push(c.r, c.g, c.b);
     });
+    // Winding p/ fora (QA v5.19.0: transom invisível de ré — normal
+    // apontava p/ dentro e o FrontSide culava a tampa; idem na proa).
     for (let j = 0; j < ringPts.length - 1; j++)
-      ri === 0 ? idx.push(ci, ci + 1 + j + 1, ci + 1 + j) : idx.push(ci, ci + 1 + j, ci + 1 + j + 1);
-    ri === 0 ? idx.push(ci, ci + 1, ci + ringPts.length) : idx.push(ci, ci + ringPts.length, ci + 1);
+      ri === 0 ? idx.push(ci, ci + 1 + j, ci + 1 + j + 1) : idx.push(ci, ci + 1 + j + 1, ci + 1 + j);
+    ri === 0 ? idx.push(ci, ci + ringPts.length, ci + 1) : idx.push(ci, ci + 1, ci + ringPts.length);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

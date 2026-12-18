@@ -901,3 +901,15 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   publicado neste ciclo (mexeu em piso/guarda-corpos).
 - Próxima fila: LOD #71/#72, #81/#86 (poças/chuva), #85 (exposição
   diurna). Issue #80 segue aberta até o QA confirmar os critérios.
+- QA visual v5.19.0 no site publicado (navegador): badge v5.19.0 após
+  recarga; fiadas finas sem moiré grosseiro; guarda-corpo fechando o
+  transom com vão central, plintos sob contêineres, grade de soquetes
+  e escotilhas com volante vermelho discerníveis; noite com faixas do
+  corrimão perceptíveis sem neon e popa iluminada. Placa BALSA/LIFE
+  RAFT não discernível na resolução do QA. Bug achado (pré-existente,
+  exposto ao olhar a popa): tampas de extremidade do casco com winding
+  invertido — transom invisível de ré (via-se através do casco abaixo
+  do convés, placa de nome flutuando). Correção v5.19.1 no mesmo ciclo:
+  winding das duas tampas invertido p/ fora (normal conferida por
+  cálculo; sem nova rodada de navegador neste ciclo). Observação fora
+  da fatia: placa branca em branco no costado de proa (issue #52).
