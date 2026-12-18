@@ -1061,3 +1061,15 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   windowMats/deckLampMats registrados, callbacks animados OK.
 - Próxima fila: LOD #71/#72, #85/#86 aguardando confirmação visual em
   aparelho real. Issue #87 segue aberta até QA visual confirmar.
+- QA visual v5.23.0 no site publicado (navegador): badge v5.23.0 após
+  recarga; busca "PSV" voou até a embarcação (clique trocou p/ raio-X,
+  retorno manual ao Realista). Dia: contêineres coloridos em 1 altura com
+  corrugação visível, 4 tanques brancos horizontais em berços, cesta
+  laranja na popa identificável. Rótulos dos tanques NÃO discerníveis do
+  lado visível (placa fica no bordo voltado ao sonda, -z; QA olhou o outro
+  bordo) — não confirmado visualmente. Noite: janelas de cabines acesas em
+  tom quente em fileiras, faixa da ponte acesa creme (panos individuais
+  não discerníveis), luz verde de boreste clara e brancas de mastro/popa;
+  vermelha de bombordo não confirmada neste ângulo; floodlights como
+  pontos brilhantes, sem poça de luz distinta sobre o convés (esperado:
+  lente emissiva + halo, sem PointLight novo). Issue #87 segue aberta.
