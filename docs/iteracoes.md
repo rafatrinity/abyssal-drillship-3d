@@ -965,3 +965,13 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
 - Próxima fila: #88 (fundo do mar/fog submerso), #87 restante (PSV:
   ponte acesa/carga; defensas já resolvidas na v5.18), LOD #71/#72.
   Issue #86 segue aberta até QA visual confirmar os critérios.
+- QA visual v5.21.0 no site publicado (navegador, 2 tentativas):
+  badge v5.21.0 confirmado após propagação, mas a cena não montou no
+  navegador de automação (overlay "Montando o NS Abissal…" por >90 s
+  nas duas tentativas; na v5.20.0, minutos antes, já renderizava só
+  silhueta escura — degradação conhecida do QA desde a v5.17).
+  Chuva/spray/poças NÃO verificados visualmente. Contraprova local:
+  todos os 29 assets publicados retornam 200 e harness runtime com
+  Three real executou buildWeather + callback animado (chuva
+  dia/noite/desligar/raio-X) sem erro — sem evidência de regressão
+  desta fatia; confirmar em aparelho real. #86 segue aberta.
