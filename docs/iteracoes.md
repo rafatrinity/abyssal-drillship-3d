@@ -713,3 +713,29 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   zebrado do moonpool, e uma carga com texturas ausentes no navegador de
   automação (limitação do ambiente; geometria visível). Cintilação não
   avaliável em captura estática.
+
+### v5.16.0 contêineres/cestas offshore DNV (2026-12-18, ciclo automático, issue #80)
+- As 6 caixas lisas de 12,2 × 2,9 × 2,9 m viraram contêineres offshore
+  DNV 2.7-1 / EN 12079 de 20 pés (6,06 × 2,44 × 2,59 m, MGW 12.000 kg):
+  corrugação lateral, portas duplas com barras de travamento e alavancas,
+  corner castings + montantes, placa de identificação (canvas: código,
+  DNV 2.7-1, MGW/TARE), pad eyes inclinados à tração do sling, trilhos
+  de base. Uma unidade empilhada com stacking pads, bridge clamps e
+  correntes de peação aos tie-downs. Duas cestas abertas 6,0 × 2,4 × 1,2 m
+  (laterais vazadas, subs/pup-joints + caixas de ferramenta). Laydown
+  demarcado no piso com tie-downs flush sob cada unidade.
+- Posições remedidas contra `NAV_OBSTACLES`: fora dos guinchos de popa,
+  do KO drum/filtros e das rotas de fuga; footprints atualizados e as 4
+  sobreposições documentadas de contêiner removidas (não existem mais).
+  Classificação: dimensões/ferragens REFERÊNCIA TÍPICA; arranjo HIPÓTESE.
+- Revisão cruzada Gemini (API 3.8 Flash; modelo padrão 503,
+  `docs/research/gemini-{plano,review}-conteineres-v516.txt`): plano
+  RECUSADO — twistlock ISO proibido em convés aberto de unidade flutuante
+  (DNV 2.7-1/IMO MSC/Circ.860), cesta de 6 m não leva drill pipe Range 2,
+  MGW offshore 10–15 t (não ISO), pad eyes alinhados ao sling. Correções
+  aplicadas; review do diff APROVADO sem bloqueadores.
+- Testes: node --check em todos os JS/scripts; test-avatar 63/63 (BFS e
+  sobreposições — cesta reposicionada após bloquear a conexão da popa);
+  test-escape-routes OK. Verificação visual no site publicado neste ciclo.
+- Próxima fila: #81 (noite/chuva, piso molhado), #82 (ancoragem residual),
+  LOD #71/#72. Issue #80 segue aberta (piso/guarda-corpos restantes).

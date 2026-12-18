@@ -37,12 +37,16 @@ export const NAV_OBSTACLES = Object.freeze([
   // Racks e cargas: limites ajustados às dimensões das malhas, sem folgas
   // artificiais que fechem a passagem lateral.
   { id: 'pipe-rack', minX: -95.5, maxX: -80.5, minZ: 5.83, maxZ: 8.69 },
-  { id: 'container-aft-1', minX: -98.1, maxX: -85.9, minZ: -13.45, maxZ: -10.55 },
-  { id: 'container-aft-2', minX: -98.1, maxX: -85.9, minZ: -6.45, maxZ: -3.55 },
-  { id: 'container-aft-3', minX: -86.1, maxX: -73.9, minZ: -14.45, maxZ: -11.55 },
-  { id: 'container-aft-4', minX: -110.1, maxX: -97.9, minZ: 6.55, maxZ: 9.45 },
-  { id: 'container-aft-5', minX: -98.1, maxX: -85.9, minZ: 11.55, maxZ: 14.45 },
-  { id: 'container-mid-1', minX: -46.1, maxX: -33.9, minZ: 11.35, maxZ: 14.25 },
+  // Contêineres DNV 20 pés 6,06 × 2,44 m e cestas 6,0 × 2,4 m (issue #80,
+  // v5.16.0): footprints reais, fora de guinchos/KO drum/rotas de fuga.
+  { id: 'container-aft-1', minX: -93.53, maxX: -87.47, minZ: -12.72, maxZ: -10.28 },
+  { id: 'container-aft-2', minX: -95.03, maxX: -88.97, minZ: -6.22, maxZ: -3.78 },
+  { id: 'container-aft-3', minX: -83.03, maxX: -76.97, minZ: -14.22, maxZ: -11.78 },
+  { id: 'container-aft-4', minX: -107.03, maxX: -100.97, minZ: 6.78, maxZ: 9.22 },
+  { id: 'container-aft-5', minX: -93.53, maxX: -87.47, minZ: 10.28, maxZ: 12.72 },
+  { id: 'container-mid-1', minX: -41.53, maxX: -35.47, minZ: 10.98, maxZ: 13.42 },
+  { id: 'cargo-basket-1', minX: -103, maxX: -97, minZ: -9.7, maxZ: -7.3 },
+  { id: 'cargo-basket-2', minX: -89, maxX: -83, minZ: -2.2, maxZ: 0.2 },
 
   // Silos Ø6,2 m: raio geométrico 3,1 m (sem margem duplicada).
   { id: 'mud-silo-port-a', x: -24, z: -13, r: 3.1 },
@@ -205,10 +209,6 @@ export const NAV_DOCUMENTED_OVERLAPS = Object.freeze([
   ['derrick-substructure-port', 'shakers', 'malha das peneiras cruza viga/pilar de bombordo da torre'],
   ['derrick-substructure-aft-port', 'shakers', 'malha das peneiras cruza pilar traseiro de bombordo da torre'],
   ['pipe-rack', 'riser-storage', 'rack de tubos em ship.js intersecta berço do estoque de riser (deck-logistics.js)'],
-  ['container-aft-1', 'container-aft-3', 'contêineres de popa em ship.js se cruzam no canto'],
-  ['container-aft-1', 'mooring-winch-aft-port', 'contêiner de popa sobrepõe guincho de amarração de bombordo'],
-  ['container-aft-5', 'mooring-winch-aft-starboard', 'contêiner de popa sobrepõe guincho de amarração de boreste'],
-  ['container-mid-1', 'ko-drum', 'contêiner central sobrepõe KO drum (flare.js)'],
   ['mud-silo-port-a', 'mud-silo-port-b', 'silos Ø6,2 m espaçados 6,0 m (ship.js) — interseção real de 0,2 m'],
   ['mud-silo-port-a', 'shakers', 'silo de lama de bombordo intersecta base das peneiras (mud.js)'],
   ['mud-silo-starboard', 'test-separator', 'silo de boreste intersecta separador de teste (flare.js)'],

@@ -1,0 +1,4 @@
+200
+**APROVADO**
+
+Footprints de navegação em `nav-zones.js` perfeitamente alinhados às dimensões e coordenadas das malhas em `ship.js`, resolução limpa dos overlaps documentados, sem interpenetrações geométricas no convés e implementação conforme aos requisitos técnicos (DNV 2.7-1 / EN 12079 / IMO MSC/Circ.860).

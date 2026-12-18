@@ -1,0 +1,8 @@
+**RECUSADO.**
+
+**Contestações técnicas concretas:**
+
+1. **Uso de Twistlocks Offshore (Crítico):** DNV 2.7-1 / IMO MSC/Circ. 860 proíbem fixação e empilhamento via *twistlocks* tipo ISO em convés aberto de unidades flutuantes/sondas devido a acelerações dinâmicas de rolamento/arfagem. O empilhamento/peação offshore exige berços com guias estruturais (*stacking pads*), *bridge clamps* e peação por correntes com esticadores (*lashing chains/turnbuckles*) ancorados nos olhais (*pad eyes* / *lashing points*), nunca twistlock solto.
+2. **Cesta Offshore para "Carga Tubular" (6,0 x 2,4 x 1,2 m):** Comprimento de 6,0 m é incompatível com tubulares de perfuração padrão (Range 2 tem ~9,5 m e Range 3 tem ~13,5 m). Além disso, largura de 2,4 m para tubulares livres causa risco de rolamento dinâmico (cestas de tubulares costumam ter 1,0–1,2 m de largura por 10–14 m de comprimento). Classificar a unidade de 6 m como *Cargo Basket* (ferramentas/subs/pup-joints) ou redimensionar para cesta tubular real (mínimo 10 m).
+3. **MGW (Maximum Gross Weight) na Placa DNV:** O MGW típico de CCU 20ft DNV 2.7-1 fica entre **10.000 kg e 15.000 kg** (limitado pelo sling de 4 pernas certificado e capacidade de içamento offshore dinâmico), não devendo estampar o MGW ISO padrão de 30.480 kg/32.500 kg.
+4. **Olhais de Içamento (*Pad Eyes*):** Os 4 olhais no topo devem ser modelados alinhados à linha de tração do sling (ângulo padrão de 45° a 60° em relação ao plano do teto) soldados na estrutura primária, não meramente pinados sobre os *corner castings*.

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.15.0';
-import { registerPart, registry } from './catalog.js?v=5.15.0';
-import { buildCrewMember } from './crew.js?v=5.15.0';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.16.0';
+import { registerPart, registry } from './catalog.js?v=5.16.0';
+import { buildCrewMember } from './crew.js?v=5.16.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 12000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -635,11 +635,121 @@ export function buildShip(scene) {
     const pipe = cyl(.17, .17, 15, M.steelDark, -88, DECK_Y + .8 + Math.floor(i / 7) * .38, 6 + (i % 7) * .42, 10);
     pipe.rotation.z = Math.PI / 2; aft.add(pipe);
   }
-  const contColors = [0x1565c0, 0x2e7d32, 0xb3271e, 0xef6c00, 0x455a64];
-  [[-92, -12], [-92, -5], [-80, -13], [-104, 8], [-92, 13], [-40, 12.8]].forEach(([x, z], i) => {
-    const mat = new THREE.MeshStandardMaterial({ color: contColors[i % contColors.length], roughness: .6, metalness: .3 });
-    aft.add(box(12.2, 2.9, 2.9, mat, x, DECK_Y + 1.45 + (i === 2 ? 2.9 : 0), z));
-  });
+  // Contêineres offshore DNV 2.7-1 / EN 12079 de 20 pés (issue #80):
+  // 6,06 × 2,44 × 2,59 m — substituem as caixas lisas de 12,2 × 2,9 × 2,9 m
+  // que invadiam guinchos/rotas. Classificação: dimensões e ferragens
+  // REFERÊNCIA TÍPICA (DNV 2.7-1); arranjo no convés HIPÓTESE de projeto.
+  // Posições medidas contra NAV_OBSTACLES: fora dos guinchos de popa,
+  // do KO drum e das rotas de fuga (issue #78).
+  const CONT = { L: 6.06, W: 2.44, H: 2.59 };
+  const contColors = [0x1565c0, 0x2e7d32, 0xb3271e, 0xef6c00, 0x455a64, 0x6a1b9a, 0x00838f];
+  const plateMat = (code, mgw) => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = '#e8ecef'; g.fillRect(0, 0, 256, 128);
+    g.strokeStyle = '#263238'; g.lineWidth = 6; g.strokeRect(4, 4, 248, 120);
+    g.fillStyle = '#10222e'; g.font = 'bold 34px monospace'; g.fillText(code, 16, 46);
+    g.font = '22px monospace';
+    g.fillText('DNV 2.7-1 · EN 12079', 16, 80);
+    g.fillText(`MGW ${mgw} kg · TARE 2 240`, 16, 110);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return new THREE.MeshStandardMaterial({ map: t, roughness: .55, metalness: .2 });
+  };
+  // Demarcação de laydown + tie-downs flush ao redor da unidade.
+  const laydown = (x, z, L, W) => {
+    const paint = new THREE.MeshStandardMaterial({ color: 0xd9a514, roughness: .8 });
+    const m = .45, y = DECK_Y + .02;
+    aft.add(box(L + 2 * m, .04, .14, paint, x, y, z - W / 2 - m));
+    aft.add(box(L + 2 * m, .04, .14, paint, x, y, z + W / 2 + m));
+    aft.add(box(.14, .04, W + 2 * m, paint, x - L / 2 - m, y, z));
+    aft.add(box(.14, .04, W + 2 * m, paint, x + L / 2 + m, y, z));
+    for (const sx of [-1, 0, 1]) for (const sz of [-1, 1])
+      aft.add(cyl(.14, .17, .07, M.steelDark, x + sx * (L / 2 - .3), DECK_Y + .035, z + sz * (W / 2 + .28), 10));
+  };
+  const offshoreContainer = (x, z, i, level = 0) => {
+    const { L, W, H } = CONT, y0 = DECK_Y + level * (H + .12);
+    const mat = new THREE.MeshStandardMaterial({ color: contColors[i % contColors.length], roughness: .58, metalness: .3 });
+    const dark = new THREE.MeshStandardMaterial({ color: new THREE.Color(contColors[i % contColors.length]).multiplyScalar(.72), roughness: .62, metalness: .3 });
+    const g = new THREE.Group();
+    g.add(box(L, H, W, mat, 0, H / 2, 0));                       // corpo
+    for (let k = 0; k < 13; k++) {                               // corrugação lateral
+      const rx = -L / 2 + .45 + k * ((L - .9) / 12);
+      g.add(box(.16, H - .34, .07, dark, rx, H / 2, W / 2 + .02));
+      g.add(box(.16, H - .34, .07, dark, rx, H / 2, -W / 2 - .02));
+    }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {        // corner castings + montantes
+      g.add(box(.24, H, .24, dark, sx * (L / 2 - .1), H / 2, sz * (W / 2 - .1)));
+      g.add(box(.3, .22, .3, M.steelDark, sx * (L / 2 - .12), .11, sz * (W / 2 - .12)));
+      g.add(box(.3, .22, .3, M.steelDark, sx * (L / 2 - .12), H - .11, sz * (W / 2 - .12)));
+      const lug = box(.1, .4, .3, M.steelDark, sx * (L / 2 - .35), H + .14, sz * (W / 2 - .3));
+      lug.rotation.z = -sx * .6; lug.rotation.x = sz * .35;     // pad eye alinhado à tração do sling (45–60°)
+      g.add(lug);
+    }
+    // Portas duplas na extremidade de vante (+x) com barras de travamento.
+    for (const sz of [-1, 1]) {
+      g.add(box(.08, H - .3, W / 2 - .14, dark, L / 2 + .03, H / 2, sz * W / 4));
+      for (const bz of [.18, .82]) {
+        const bar = cyl(.035, .035, H - .42, M.steel, L / 2 + .1, H / 2, sz * (W / 2) * bz, 8);
+        g.add(bar);
+        g.add(box(.07, .09, .34, M.steelDark, L / 2 + .13, 1.05, sz * (W / 2) * bz)); // alavanca
+      }
+    }
+    g.add(box(L - .3, .18, .16, dark, 0, .16, W / 2 - .1));      // trilhos de base
+    g.add(box(L - .3, .18, .16, dark, 0, .16, -W / 2 + .1));
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .75),
+      plateMat(`ABSU 2045${17 + i} ${i % 10}`, '12 000'));
+    plate.position.set(-L / 2 + 1.35, H - .75, W / 2 + .065); g.add(plate);
+    g.position.set(x, y0, z);
+    aft.add(g);
+    if (level === 0) laydown(x, z, L, W);
+    else { // Empilhamento offshore SEM twistlock ISO (DNV 2.7-1 / IMO
+      // MSC/Circ.860, contestação Gemini): stacking pads + bridge clamps
+      // entre os castings e peação por correntes aos tie-downs do convés.
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        aft.add(box(.34, .12, .34, M.steelDark, x + sx * (L / 2 - .12), DECK_Y + H + .06, z + sz * (W / 2 - .12)));
+        aft.add(box(.12, .5, .3, M.yellow, x + sx * (L / 2 + .04), DECK_Y + H + .12, z + sz * (W / 2 - .12)));
+        aft.add(pipeBetween([x + sx * (L / 2 - .35), DECK_Y + 2 * H + .2, z + sz * (W / 2 - .3)],
+          [x + sx * (L / 2 - .3), DECK_Y + .08, z + sz * (W / 2 + .28)], .028, M.steelDark, 6));
+      }
+    }
+  };
+  [[-90.5, -11.5], [-92, -5], [-80, -13], [-104, 8], [-90.5, 11.5], [-38.5, 12.2]]
+    .forEach(([x, z], i) => offshoreContainer(x, z, i));
+  offshoreContainer(-90.5, -11.5, 6, 1);                         // empilhado c/ twistlocks
+  // Cestas offshore abertas (cargo basket) com carga tubular — distintas
+  // dos contêineres fechados: laterais vazadas, sem teto (issue #80).
+  const cargoBasket = (x, z, i) => {
+    const L = 6.0, W = 2.4, H = 1.2;
+    const mat = new THREE.MeshStandardMaterial({ color: i ? 0xef6c00 : 0x2e7d32, roughness: .6, metalness: .35 });
+    const g = new THREE.Group();
+    g.add(box(L, .14, W, M.steelDark, 0, .07, 0));               // fundo/skid
+    for (const sz of [-1, 1]) {
+      g.add(box(L, .12, .1, mat, 0, H, sz * (W / 2 - .05)));    // trilho superior
+      g.add(box(L, .1, .08, mat, 0, H / 2, sz * (W / 2 - .04)));
+      for (let k = 0; k <= 8; k++)
+        g.add(box(.09, H, .09, mat, -L / 2 + .1 + k * ((L - .2) / 8), H / 2, sz * (W / 2 - .05)));
+    }
+    for (const sx of [-1, 1]) {
+      g.add(box(.1, .12, W, mat, sx * (L / 2 - .05), H, 0));
+      for (let k = 0; k <= 3; k++)
+        g.add(box(.09, H, .09, mat, sx * (L / 2 - .05), H / 2, -W / 2 + .1 + k * ((W - .2) / 3)));
+      for (const sz of [-1, 1])
+        g.add(box(.1, .3, .26, M.steelDark, sx * (L / 2 - .3), H + .12, sz * (W / 2 - .25))); // olhais
+    }
+    // Carga: subs/pup-joints curtos e caixas de ferramenta — cesta de
+    // 6 m NÃO leva drill pipe Range 2 (~9,5 m) (contestação Gemini).
+    for (let k = 0; k < 4; k++) {
+      const t = cyl(.16, .16, 2.6, k % 2 ? M.steel : M.pipeYellow,
+        -1.5, .36 + Math.floor(k / 2) * .34, -.45 + (k % 2) * .9, 12);
+      t.rotation.z = Math.PI / 2; g.add(t);
+    }
+    g.add(box(1.6, .8, 1.5, M.blue, 1.9, .55, 0));
+    g.add(box(1.1, .55, 1.0, M.orange, 1.85, 1.22, .1));
+    g.position.set(x, DECK_Y, z);
+    aft.add(g); laydown(x, z, L, W);
+  };
+  cargoBasket(-100, -8.5, 0);
+  cargoBasket(-86, -1, 1);
   // tanques de lama / silos a ré da torre
   for (const z of [-13, -7, 13]) {
     aft.add(cyl(3.1, 3.1, 11, M.white, -24, DECK_Y + 5.5, z, 24));
@@ -652,11 +762,11 @@ export function buildShip(scene) {
   }
   add(aft, {
     id: 'pipe-deck', system: 'drilling', name: 'Área de carga de popa',
-    brief: 'Contêineres offshore, rack de drill pipe e silos de lama a ré da torre; o estoque de risers é único, a boreste sob o pórtico.',
-    detail: '<p>Área de carga do convés de popa: contêineres de 20 ft movimentados pelos guindastes de pedestal entre o navio e embarcações de apoio (PSV), rack de tubos de perfuração com protetores de rosca e silos de lama. As juntas de riser ficam num estoque único a boreste, sob o pórtico (peça “Estoque de juntas de riser”).</p><p><b>Classificação:</b> TÍPICO; arranjo é HIPÓTESE de projeto.</p>',
-    material: 'Aço carbono, contêineres offshore de 20 ft',
-    dimensions: 'Contêineres 12,2 × 2,9 m · silos Ø 6,2 m',
-    standard: 'API RP 16Q · DNV-OS-F201',
+    brief: 'Contêineres offshore DNV 20 pés, cestas abertas, rack de drill pipe e silos de lama a ré da torre; o estoque de risers é único, a boreste sob o pórtico.',
+    detail: '<p>Área de carga do convés de popa: contêineres offshore de 20 pés (corrugação, portas com barras de travamento, corner castings, placa de identificação com MGW, pad eyes de içamento) e cestas abertas com subs/pup-joints e caixas de ferramenta, movimentados pelos guindastes de pedestal entre o navio e embarcações de apoio (PSV). Laydown demarcado no piso com tie-downs; a unidade empilhada é peada com stacking pads, bridge clamps e correntes — twistlock ISO não é usado em convés aberto de unidade flutuante. Rack de tubos de perfuração com protetores de rosca e silos de lama completam a área; as juntas de riser ficam num estoque único a boreste, sob o pórtico (peça “Estoque de juntas de riser”).</p><p><b>Classificação:</b> dimensões/ferragens REFERÊNCIA TÍPICA (DNV 2.7-1 / EN 12079); arranjo HIPÓTESE de projeto.</p>',
+    material: 'Aço carbono certificado, contêineres offshore DNV 2.7-1 de 20 pés',
+    dimensions: 'Contêineres 6,06 × 2,44 × 2,59 m (MGW 12.000 kg) · cestas 6,0 × 2,4 × 1,2 m · silos Ø 6,2 m',
+    standard: 'DNV 2.7-1 · EN 12079 · IMO MSC/Circ.860',
   });
 
   // Guindastes: conjunto único em systems/deck-logistics.js (issue #77);
