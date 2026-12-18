@@ -781,3 +781,15 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
 - Próxima fila: #82 (ancoragem residual), #80 restante (piso/
   guarda-corpos), LOD #71/#72. Issue #81 segue aberta até o QA
   confirmar os critérios (inclusive flicker em órbita contínua).
+- QA visual v5.17.0 no site publicado (navegador): badge v5.17.0 após
+  recarga, cena íntegra, chuva visível e retorno ao dia limpo. Porém
+  poças/filetes/grelha não foram discerníveis (convés escuro na vista
+  do QA) e a ponta da popa seguiu quase preta à noite — emissivo+hemi
+  não bastaram. Correção v5.17.1 no mesmo ciclo: poças maiores/mais
+  claras com emissivo azulado leve e opacidade maior; floodlights de
+  popa ganham PointLight real (430; total 6 luzes pontuais, torre
+  segue só emissiva) — a recomendação do Gemini de manter 4 luzes foi
+  superada pela evidência do QA e pela regra de qualidade visual.
+  Ressalva pré-existente observada: convés/casco muito escuros em
+  silhueta na vista diurna do navegador de automação (texturas já
+  faltaram nesse ambiente em QA anterior) — não mexido nesta fatia.

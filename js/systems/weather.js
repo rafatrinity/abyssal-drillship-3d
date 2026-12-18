@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere } from '../builders.js?v=5.17.0';
-import { registerPart, registry } from '../catalog.js?v=5.17.0';
-import { DECK_Y } from '../ship.js?v=5.17.0';
+import { M, box, cyl, sphere } from '../builders.js?v=5.17.1';
+import { registerPart, registry } from '../catalog.js?v=5.17.1';
+import { DECK_Y } from '../ship.js?v=5.17.1';
 
 // CLIMA (issue #9 / roadmap realismo / issue #40 Trilha E): chuva inclinada
 // pelo vento, céu fechado (overcast) dinâmico no modo realista diurno, spray
@@ -217,7 +217,7 @@ export function buildWeather(scene) {
   // Centros encostados na borda (z=±18,7) alinhados aos imbornais
   // (x a cada 24 m), com filete de escoamento até a grelha em z=±20,35.
   const puddleMat = new THREE.MeshStandardMaterial({
-    color: 0x35506a, roughness: 0.05, metalness: 0.0,
+    color: 0x5d7f9c, roughness: 0.05, metalness: 0.0, emissive: 0x16283a, emissiveIntensity: 0.55,
     transparent: true, opacity: 0, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
     envMapIntensity: 1.7,
@@ -227,7 +227,7 @@ export function buildWeather(scene) {
   for (const side of [-1, 1])
     for (const sx of [-84, -60, -36, 36, 60])
       puddleSpots.push([sx + (rand() - 0.5) * 3, side * 18.7,
-        4.2 + rand() * 1.8, 0.85 + rand() * 0.3, side, sx]);
+        4.6 + rand() * 2.0, 1.05 + rand() * 0.35, side, sx]);
   const puddleMeshes = [];
   for (const [x, z, rx, rz, side, sx] of puddleSpots) {
     const m = new THREE.Mesh(new THREE.CircleGeometry(1, 28), puddleMat);
@@ -632,7 +632,7 @@ export function buildWeather(scene) {
     sprayUniforms.uColor.value.setHex(night ? 0x4d687d : 0xddebf5);
 
     puddleMat.envMapIntensity = night ? 1.3 : 1.7;
-    puddleMat.opacity = (night ? 0.5 : 0.62) * intensity;
+    puddleMat.opacity = (night ? 0.58 : 0.72) * intensity;
 
     const ringAlpha = night ? 0.34 : 0.62;
     for (const ring of rings) {

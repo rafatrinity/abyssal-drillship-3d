@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.17.0';
-import { registerPart, registry } from './catalog.js?v=5.17.0';
-import { buildCrewMember } from './crew.js?v=5.17.0';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.17.1';
+import { registerPart, registry } from './catalog.js?v=5.17.1';
+import { buildCrewMember } from './crew.js?v=5.17.1';
 
 // NS Abissal — dimensões de referência (classe Samsung 12000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -833,9 +833,9 @@ export function buildShip(scene) {
     deckLights.add(glow);
   }
   // floodlights de popa (issue #81: popa/ancoragem era ponto cego à noite).
-  // Emissivo + halo, sem PointLight novo (orçamento mobile: 4 luzes reais
-  // no main; o preenchimento vem do hemi/lua noturnos reforçados).
-  // Entram depois dos 4 primeiros em deckLampPos de propósito.
+  // Entram depois dos postes/torre em deckLampPos; o main liga PointLight
+  // real neles (índices 6-7) após o QA mostrar a popa ainda preta só com
+  // emissivo+hemi.
   for (const [x, y, z] of [[-92, DECK_Y + 12, 19.2], [-92, DECK_Y + 12, -19.2]]) {
     deckLights.add(pipeBetween([x, DECK_Y, z], [x, y, z], .12, M.steelDark));
     deckLights.add(box(1.6, .8, .7, M.steelDark, x, y + .4, z));
