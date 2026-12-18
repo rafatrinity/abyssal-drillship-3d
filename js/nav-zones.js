@@ -143,6 +143,62 @@ export const NAV_OBSTACLES = Object.freeze([
   { id: 'accommodation', minX: 61, maxX: 95, minZ: -18, maxZ: 18 },
 ].map((obstacle) => Object.freeze(obstacle)));
 
+// Rotas de fuga pintadas (issue #78) — fonte única consumida pela pintura
+// amarela/LLL (realism.js) e pela linha verde (safety.js). Cada trecho foi
+// medido contra NAV_OBSTACLES: a faixa inteira (width) está livre de
+// footprints (scripts/test-escape-routes.mjs). Rota primária contínua
+// ≥1,2 m: bombordo de ré → centro (z=-2) → transversal x=-8 (a ré do
+// moonpool) → boreste interno de vante (z=15,45) → contorno interno do AHC
+// → boreste externo → corredor do muster. Ramais de boreste de ré e da
+// área de teste terminam em estrangulamentos declarados (ESCAPE_PINCHES),
+// sem pintura sob equipamento. lllSide: lado da tira fotoluminescente
+// (normal esquerda do sentido dos pontos × lllSide); faixa <2 m leva LLL
+// em um só lado (ISO 15370, referência típica).
+export const ESCAPE_ROUTES = Object.freeze([
+  // Primária — bombordo de ré até o centro.
+  { id: 'port-aft', width: 1.4, lllSide: 1, points: [[-101, -16.4], [-82, -16.4], [-80, -17.9], [-67, -17.9]] },
+  { id: 'port-skip-inboard', width: 1.4, lllSide: 1, points: [[-67, -17.9], [-65, -15.9], [-47.5, -15.9]] },
+  { id: 'port-center', width: 1.4, lllSide: 1, points: [[-47.5, -15.9], [-48, -10.5], [-30, -10.5], [-28, -2], [-8, -2]] },
+  // Transversal livre a ré do moonpool (substitui as travessias antigas
+  // x=-70/-30/+20/+60, que cruzavam estoque/separador/moonpool).
+  { id: 'transversal-aft-moonpool', width: 1.4, lllSide: 1, points: [[-8, -10], [-8, 18.95]] },
+  // Primária — boreste de vante por dentro do pedestal do flare/AHC.
+  { id: 'starboard-forward-inboard', width: 1.4, lllSide: -1, points: [[-8, 15.45], [26, 15.45], [28, 13.8], [42, 13.8]] },
+  { id: 'starboard-forward-out', width: 1.4, lllSide: -1, points: [[42, 13.8], [43, 16.9], [44, 17.6], [53.5, 17.6]] },
+  { id: 'transversal-forward-starboard', width: 1.4, lllSide: 1, points: [[28.5, 13.8], [28.5, 2]] },
+  // Corredores do muster de vante (fora da parede das acomodações).
+  { id: 'muster-corridor-starboard', width: 1.2, lllSide: -1, points: [[61, 18.7], [72, 18.7]] },
+  { id: 'muster-corridor-port', width: 1.2, lllSide: 1, points: [[61, -18.7], [72, -18.7]] },
+  // Ramal boreste de ré (termina no estrangulamento do guindaste de ré).
+  { id: 'starboard-aft', width: 1.4, lllSide: -1, points: [[-101, 16.4], [-82, 16.4], [-80, 17.9], [-61, 17.9]] },
+  { id: 'starboard-winch-detour', width: 1.2, lllSide: -1, points: [[-61, 17.9], [-59.5, 16], [-53.5, 16], [-52.9, 17]] },
+  { id: 'starboard-test-outboard', width: 1.4, lllSide: -1, points: [[-51.4, 17.9], [-49, 18.9], [-41.5, 18.9]] },
+  // Ramal leste da área de teste, ligando na transversal x=-8.
+  { id: 'starboard-test-east', width: 1.3, lllSide: -1, points: [[-35, 18.95], [-8, 18.95]] },
+].map((route) => Object.freeze({ ...route, points: Object.freeze(route.points.map((p) => Object.freeze(p))) })));
+
+// Estrangulamentos onde NÃO há vão livre ≥1,2 m no layout atual: a pintura
+// interrompe com chevron em vez de passar sob equipamento. Resolver exige
+// mover equipamento (fora da fatia da issue #78, que segue aberta).
+export const ESCAPE_PINCHES = Object.freeze([
+  { x: -38, z: 19.4, note: 'pedestal do guindaste de ré/boreste (r=2,0, borda z=19,2) × guarda-corpo da área de teste (z=19,65): vão de ~0,45 m' },
+  { x: 56.4, z: 17.6, note: 'guincho de amarração de vante/boreste × quadro de emergência: sem vão ≥1,2 m entre x=53,5 e o corredor do muster (x=61)' },
+  { x: 28, z: -16.6, note: 'entrada de bombordo de vante fechada por pedestal do flare, ventilação e pipe deck; muster de bombordo acessado pelo boat deck das acomodações' },
+  { x: -52, z: 17.6, note: 'portão no guarda-corpo da área de teste (x=-52): interrupção de pintura de ~1,5 m no cruzamento do trilho' },
+].map((pinch) => Object.freeze(pinch)));
+
+// Setas direcionais sobre trechos livres, apontando à saída mais próxima
+// ao longo da rede (angle: radianos no plano XZ, 0 = +x/vante).
+export const ESCAPE_ARROWS = Object.freeze([
+  { x: -90, z: -16.4, angle: Math.PI }, { x: -72, z: -17.9, angle: Math.PI },
+  { x: -56, z: -15.9, angle: 0 }, { x: -18, z: -2, angle: 0 },
+  { x: -8, z: 4, angle: Math.PI / 2 }, { x: -8, z: 12, angle: Math.PI / 2 },
+  { x: 8, z: 15.45, angle: 0 }, { x: 36, z: 13.8, angle: 0 },
+  { x: 49, z: 17.6, angle: 0 }, { x: 66, z: 18.7, angle: 0 },
+  { x: -90, z: 16.4, angle: Math.PI }, { x: -70, z: 17.9, angle: Math.PI },
+  { x: -20, z: 18.95, angle: 0 }, { x: 66, z: -18.7, angle: 0 },
+].map((arrow) => Object.freeze(arrow)));
+
 // Sobreposições reais da geometria 3D em master (não são bugs de nav-zones).
 // Mantidas com colisão integral para não abrir passagem através de equipamento.
 export const NAV_DOCUMENTED_OVERLAPS = Object.freeze([

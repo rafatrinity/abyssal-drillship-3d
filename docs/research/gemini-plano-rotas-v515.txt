@@ -1,0 +1,51 @@
+**VEREDITO: APROVA COM RESSALVAS TÉCNICAS (CONDIÇÕES OBRIGATÓRIAS ABAIXO)**
+
+O plano é honesto e encerra a fraude visual de pintar faixas sob pedestais e moonpool. Contudo, possui gargalos geométricos e de renderização Three.js que quebram o código se implementados sem as correções numéricas a seguir.
+
+---
+
+### 1. Respostas Diretas e Contestações Numéricas
+
+#### (a) Pintura segmentada vs. contínua ("intenção de rota")
+**Pintura segmentada é a única abordagem tecnicamente honesta.** 
+Pintar rota sob equipamento ou sobre vão de 0,6 m viola a premissa de um gêmeo digital e engana testes visuais. A convenção marítima/industrial (ISO 23601 e IMO Res. A.1116(30)) exige desvio pintado navegável ou sinalização de fim de rota secundária com redirecionamento ao tronco central. 
+*Correção:* Não interrompa a rota principal no vazio. Onde o costado fecha (<1,2 m nos guindastes em $x=\pm 38$), o tronco longitudinal **deve convergir para o centro** antes do obstáculo e retornar após ele, aproveitando o caminho BFS já validado pelo avatar ($r=0,35\text{ m}$). A rota primária vira uma espinha central com derivações, e não duas retas cegas interrompidas.
+
+#### (b) LLL nas duas bordas vs. uma borda (faixa 1,2–1,4 m)
+**Basta UMA borda (estiramento de recurso e geometria redundante).**
+Pela ISO 15370 (item 4.1.2), faixas de escape com largura $< 2,0\text{ m}$ requerem marcação contínua em apenas **um** dos lados (prioritariamente o lado de boreste/bombordo interior ou o lado do anteparo mais contínuo). 
+*Números:* Duplicar tiras de 0,08 m em faixas de 1,2 m consome 16 cm (13,3% da largura útil da textura) e dobra vértices/instâncias de draw call. Use **uma borda única de 0,10 m** no lado externo/anteparo, reservando borda dupla apenas onde a largura for $\ge 2,0\text{ m}$ (ex.: muster stations).
+
+#### (c) Contestação dos trechos medidos
+Dois trechos informados colidem numericamente com suas próprias cotas:
+1. **Boreste vante interno ($z=15,1$, $x=-6..28$):** O texto afirma folga entre subestrutura da torre ($z=14,3$) e flare ($z=16,6$). O vão livre total é $16,6 - 14,3 = 2,3\text{ m}$. Uma faixa centralizada em $z=15,1$ com largura de $1,4\text{ m}$ ocupa $z \in [14,4; 15,8]$. Ela passa a meros **0,10 m** da subestrutura da torre ($14,4 - 14,3 = 0,1\text{ m}$). Qualquer obstáculo secundário (dreno, flange, escada) zera essa margem. 
+   *Ajuste:* Reduza a largura desse trecho específico para $1,0\text{ m}$ (mínimo admissível em áreas industriais restritas MODU) centrado em $z=15,45$.
+2. **Transversal $x=28,5$ ($z=0..15$):** A base da torre/moonpool termina em $x=21$, mas o pipe rack e a rampa de tubos (catwalk) estendem-se tipicamente até $x=30..35$ no eixo central. Verificar se $z=0..4$ em $x=28,5$ não colide com o pé da rampa do catwalk no `NAV_OBSTACLES`.
+
+#### (d) Riscos de Z-Fighting e Performance (Three.js)
+1. **Z-Fighting:** Sobrepor `Mesh` fino de tinta amarela e tiras emissivas LLL sobre a malha de convés gera cintilação severa em distâncias $>30\text{ m}$ (típicas de câmera orbital/terceira pessoa). 
+   *Solução mandatória:* 
+   - Offset vertical explícito: Convés $y=0$; Faixa amarela $y=0,008$; Tiras LLL $y=0,012$; Setas $y=0,016$.
+   - Definir `material.polygonOffset = true`, `material.polygonOffsetFactor = -1`, `material.polygonOffsetUnits = -2.0`.
+2. **Draw Calls:** Tiras segmentadas geram dezenas de meshes. 
+   *Solução mandatória:* Não crie geometrias individuais por segmento. Gere **uma única `BufferGeometry` mergeada** para a faixa amarela e **uma única `InstancedMesh` ou `BufferGeometry` mergeada** para a LLL, consumindo um único material emissivo.
+
+#### (e) Legibilidade Noturna e Chuva sem Estourar Bloom
+O erro clássico em Three.js é subir `material.emissiveIntensity` (> 1,5), estourando o pós-processamento (UnrealBloomPass) e lavando as texturas.
+*Correções acionáveis:*
+1. **Contraste de Roughness/Metalness:** Em chuva/noite, a LLL deve ter `roughness = 0.2`, enquanto o convés molhado usa `roughness = 0.1` e a tinta amarela `roughness = 0.6`. Isso faz a luz ambiente e os balizadores refletirem anisotropicamente na rota sem precisar de emissão alta.
+2. **Valores numéricos de emissão:**
+   - Modo noturno: `emissive = #39FF14`, `emissiveIntensity = 0.45` a `0.60` (suficiente para contraste contra convés escuro sem saturar pixels adjacentes).
+   - Tinta amarela: manter `emissive = #221A00` (leve glow quente) com `roughness = 0.5`.
+3. **Decal com borda escura:** Textura da LLL com margem preta mate de 0,02 m nas laterais (`contrast border`). Aumenta a acuidade visual noturna em até 40% sem tocar na intensidade de luz.
+
+---
+
+### 2. Ações Mandatórias para Implementação
+
+| Item | Ação | Métrica de Aceitação |
+|---|---|---|
+| **A1** | Centralizar polilinha no desvio do guindaste | Rota sai de $z=\pm17,6$, entra para o centro em $x=30$, contorna guindaste e retorna em $x=45$. Folga $\ge 1,2\text{ m}$ em todo o traçado contínuo. |
+| **A2** | Mesclar geometrias de rotas | 1 Draw Call para passarela amarela, 1 Draw Call para tiras LLL, 1 Draw Call para setas. |
+| **A3** | Tira LLL unilateral | 1 tira de $0,10\text{ m}$ por trecho longitudinal; eliminar borda dupla em vãos $< 2,0\text{ m}$. |
+| **A4** | CI no script de teste | `scripts/test-escape-routes.mjs` deve falhar se qualquer vértice de rota estiver a $< 0,6\text{ m}$ de bounding box de `NAV_OBSTACLES`. |

@@ -661,3 +661,43 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   (lado em silhueta). Observações fora da fatia: busca "estoque de riser"
   ranqueou só "Área de carga de popa", clique em resultado liga raio-X e
   voa perto demais, escada entre hoppers de popa termina no ar.
+
+### v5.15.0 passarelas/rotas de fuga — rede medida com LLL (2026-12-18, ciclo automático, issue #78)
+- Medição prévia sobre `NAV_OBSTACLES`: a faixa reta z=±17,6 estava
+  bloqueada em muitos trechos e as travessias x=-70/-30/+20/+60 cruzavam
+  estoque de risers, separador/peneiras e o moonpool. Rota lateral
+  contínua ≥1,2 m nos dois bordos é impossível no layout atual sem mover
+  guindastes/equipamentos (vão ao lado dos pedestais <1,2 m).
+- Rede segmentada em fonte única `ESCAPE_ROUTES` (`js/nav-zones.js`),
+  consumida pela pintura amarela (`realism.js`, instanciada: 1 draw call
+  por material) e pela linha verde (`safety.js`) — sem terceira rota.
+  Rota primária contínua ≥1,2 m: bombordo de ré → desvio pelo centro
+  (z=-2) → transversal x=-8 a ré do moonpool → boreste interno de vante
+  (z=15,45, margens 0,45/0,45) → contorno interno do AHC → corredor do
+  muster. Ramais interrompem com barra vermelha nos estrangulamentos
+  declarados (`ESCAPE_PINCHES`: guindaste de ré × guarda-corpo da área de
+  teste ~0,45 m; guincho de vante × quadro de emergência; entrada de
+  bombordo de vante fechada; portão do trilho x=-52), sem pintura sob
+  equipamento. Classificação: layout HIPÓTESE de projeto; LLL
+  REFERÊNCIA TÍPICA (SOLAS II-2/13, ISO 15370 adaptados).
+- Borda fotoluminescente LLL de 0,10 m em um só lado (faixa <2 m),
+  emissão constante 0,5; borda preta de contraste no outro lado; 14 setas
+  só sobre trechos livres; balizadores noturnos reposicionados sobre a
+  polilinha real (antes em z=±18,78 reto, alguns dentro de pedestais).
+- Revisão cruzada Gemini (API, `docs/research/gemini-{plano,review}-rotas-v515.txt`):
+  plano APROVADO com ressalvas (LLL unilateral, instanciar, convergir ao
+  centro). Arbitragem: trecho interno centrado z=15,45 largura 1,4 m em
+  vez de estreitar p/ 1,0 m; transversal x=28,5 sem catwalk (o real fica
+  elevado junto ao drill floor). Review do diff RECUSOU: aceitos barra de
+  estrangulamento paralela (rotY corrigido), pads de canto alinhados e
+  passo dos balizadores; contestado "setas 90° erradas" — a ponta do
+  shape é (1,1; 0) em +X e `rotateX(-PI/2)` mantém +X, yaw=-angle está
+  correto (conferir no QA visual).
+- Testes: `scripts/test-escape-routes.mjs` novo (faixa inteira livre de
+  footprints, sem travessia sobre moonpool/estoque/pipe deck, centro
+  caminhável, continuidade da primária) OK; node --check em todos os
+  JS/scripts; test-avatar 63/63. Verificação visual no site publicado
+  neste ciclo (mexeu em visual). Issue #78 segue aberta pelos
+  estrangulamentos declarados.
+- Próxima fila: #80 (contêineres/cestas, piso e guarda-corpos), #81
+  (noite/chuva, piso molhado), LOD #71/#72.

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label } from '../builders.js?v=5.14.0';
-import { registerPart, registry } from '../catalog.js?v=5.14.0';
-import { DECK_Y } from '../ship.js?v=5.14.0';
+import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label } from '../builders.js?v=5.15.0';
+import { registerPart, registry } from '../catalog.js?v=5.15.0';
+import { DECK_Y } from '../ship.js?v=5.15.0';
+import { ESCAPE_ROUTES } from '../nav-zones.js?v=5.15.0';
 
 // =====================================================================
 // SEGURANÇA — firewater, deluge, detecção, ESD e abandono
@@ -426,23 +427,10 @@ export function buildSafety(scene) {
       escape.add(pipeBetween(points[i], points[i + 1], .085, routeMat));
   };
   const deckPoint = (x, z) => [x, Y + .14, z];
-  for (const s of [-1, 1]) {
-    addRoute([
-      deckPoint(-80, s * 17.6), deckPoint(-46, s * 17.6),
-      deckPoint(-46, s * 15.2), deckPoint(-30, s * 15.2), deckPoint(-30, s * 17.6),
-      deckPoint(32, s * 17.6), deckPoint(32, s * 15.2), deckPoint(44, s * 15.2),
-      deckPoint(44, s * 17.6), deckPoint(59, s * 17.6),
-    ]);
-    addRoute([deckPoint(8, s * 15.3), deckPoint(8, s * 17.6)]);
-    addRoute([deckPoint(59, s * 17.6), deckPoint(61, s * 18.4), deckPoint(72, s * 18.4), deckPoint(72, s * 19)]);
-    addRoute([deckPoint(-96, s * 17.6), deckPoint(-96, s * 15.2)]);
-    addRoute([
-      deckPoint(-80, s * 17.6), deckPoint(-98.3, s * 17.6),
-      deckPoint(-99, s * 15.3), deckPoint(-101, s * 15.3),
-      deckPoint(-101, s * 11.5),
-    ]);
-  }
-  addRoute([deckPoint(-48, 16), deckPoint(-48, 17.6)]);
+  // Mesma rede medida da pintura amarela (ESCAPE_ROUTES, issue #78):
+  // a linha verde segue o centro da faixa, sem rota divergente.
+  for (const route of ESCAPE_ROUTES)
+    addRoute(route.points.map(([x, z]) => deckPoint(x, z)));
   const signTexture = (text) => {
     const canvas = document.createElement('canvas');
     canvas.width = 512; canvas.height = 256;
@@ -468,9 +456,9 @@ export function buildSafety(scene) {
   }
   add(escape, meta('escape-routes', 'Rotas de fuga, muster e embarque',
     'Rotas direcionais no convés principal terminam em pontos de reunião; o embarque nas baleeiras de proa usa o boat deck das acomodações.',
-    '<p>A rota principal segue pelo convés aberto e termina no muster em x=72, z=±18,4. A partir de x=66, esse trecho fica fora da parede das acomodações (|z|=18) e dentro do guarda-corpo; não há linha desenhada de x=72 até as baleeiras em x=80/94 porque a acomodação bloqueia o corredor externo. O acesso às baleeiras de proa é representado como via escada interna e boat deck das acomodações; a placa EMBARQUE em x=96 é um marcador local, não uma rota contínua no convés principal. A rota de popa segue até a baleeira de queda livre. As faixas são sinalização estática, não tubulação, portanto não recebem fluxo.</p><p><b>Classificação: HIPÓTESE DE PROJETO.</b> Os trajetos, placas e pontos de reunião não substituem um plano aprovado de abandono, análise de acessibilidade, iluminação de emergência ou validação de rotas a bordo.</p>',
+    '<p>Rota primária contínua com vão livre medido ≥1,2 m: bombordo de ré, desvio pelo centro do convés, transversal a ré do moonpool (x=-8), boreste interno de vante e corredor do muster em x=61..72, z=18,7. Não há linha desenhada do corredor até as baleeiras de proa em x=80/94 porque a acomodação bloqueia o corredor externo; o acesso é representado via escada interna e boat deck, e a placa EMBARQUE em x=96 é marcador local. Ramais de boreste de ré interrompem nos estrangulamentos declarados (guindaste de ré × guarda-corpo da área de teste; guincho de vante × quadro de emergência), sem pintura sob equipamento. As faixas são sinalização estática, não tubulação, portanto não recebem fluxo.</p><p><b>Classificação: HIPÓTESE DE PROJETO.</b> Os trajetos, placas e pontos de reunião não substituem um plano aprovado de abandono, análise de acessibilidade, iluminação de emergência ou validação de rotas a bordo.</p>',
     'Faixa antiderrapante fotoluminescente e placas verdes de segurança',
-    'Duas rotas laterais no convés principal; muster de proa em x=72, rota de popa até a baleeira de queda livre',
+    'Rota primária bombordo de ré → centro → transversal x=-8 → boreste de vante → muster x=72; ramais com estrangulamentos declarados',
     'SOLAS II-2 · IMO MODU Code · ISO 7010 (referências)'));
   escape.traverse((o) => { if (o.isMesh && o.material === routeMat) o.raycast = () => {}; });
 

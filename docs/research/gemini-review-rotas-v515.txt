@@ -1,0 +1,24 @@
+**Veredito: RECUSA**
+
+A implementação avança muito bem na redução de *draw calls* com `InstancedMesh`, mas contém erros geométricos de rotação que comprometem a orientação visual da sinalização de abandono no convés.
+
+---
+
+### Bloqueantes
+
+1. **Setas de rota de fuga apontando 90° erradas (`markings`)**
+   - **Causa:** `arrowShape` foi desenhado no plano 2D com a ponta direcionada em $+Y$ (haste em $y = -0.75$). Ao executar apenas `arrowGeo.rotateX(-Math.PI / 2)`, o vetor da ponta é projetado em $-Z$ (transversal/bombordo), e **não** em $+X$ (vante).
+   - **Efeito:** Como `ar.rotation.y = -arrow.angle` assume que a geometria base em repouso aponta para $+X$ (`angle 0 = +x`), todas as setas no convés ficam com defasagem angular de 90°, apontando transversalmente (bordo a bordo) em vez de seguirem o sentido do corredor de fuga.
+   - **Correção:** Rotacionar a geometria base para que sua ponta fique em $+X$ antes de aplicar o yaw (ex.: `arrowGeo.rotateZ(-Math.PI / 2)` antes do `rotateX`, ou compensar na rotação: `ar.rotation.y = -arrow.angle - Math.PI / 2`).
+
+2. **Barras de estrangulamento paralelas à rota em vez de transversais (`pinchBars`)**
+   - **Causa:** Os pontos definidos ($x=-41.5, z=18.9$; $x=-35, z=18.95$; $x=53.5, z=17.6$; $x=-52.9, z=17$) situam-se em corredores longitudinais (alinhados ao eixo $X$). Com dimensões locais `sx: 0.35` (espessura) e `sz: 1.4` (largura da faixa), a aplicação de `rotY: Math.PI / 2` gira a barra em 90°, fazendo os 1,4 m ficarem ao longo de $X$ e os 0,35 m em $Z$.
+   - **Efeito:** A barra de bloqueio vermelho fica disposta longitudinalmente no sentido do tráfego, em vez de cruzar transversalmente a passagem para sinalizar a interrupção.
+   - **Correção:** Usar `rotY: 0` para estrangulamentos em trechos que correm no eixo $X$ (ou inverter `sx`/`sz`).
+
+---
+
+### Ressalvas Não-Bloqueantes (para ajuste conjunto)
+
+- **Pads de canto (`padXforms`):** A inserção de quinas com `rotY: 0` e dimensão fixa `route.width × route.width` funciona em curvas ortogonais (90° em X/Z), mas projeta cantos salientes ("dentes") para fora da faixa em trechos diagonais/oblíquos da rede.
+- **Passo das lâmpadas balizadoras (`carry`):** No loop de balizadores entre segmentos, `carry = (carry + len) % 14` calcula o resíduo percorrido em vez da distância faltante até o próximo ponto ($14 - \text{resíduo}$), gerando espaçamentos desiguais nas transições de segmento.

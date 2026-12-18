@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, glowSprite } from '../builders.js?v=5.14.0';
-import { registerPart, registry } from '../catalog.js?v=5.14.0';
-import { BOOT_BOT_Y, BOOT_TOP_Y, DECK_Y, HULL_SECTIONS, hullHalfBeamAt, hullProfileZ } from '../ship.js?v=5.14.0';
+import { M, box, cyl, sphere, pipeBetween, glowSprite } from '../builders.js?v=5.15.0';
+import { registerPart, registry } from '../catalog.js?v=5.15.0';
+import { BOOT_BOT_Y, BOOT_TOP_Y, DECK_Y, HULL_SECTIONS, hullHalfBeamAt, hullProfileZ } from '../ship.js?v=5.15.0';
+import { ESCAPE_ROUTES, ESCAPE_ARROWS, ESCAPE_PINCHES } from '../nav-zones.js?v=5.15.0';
 
 // REALISMO FASE 2 — marcações reais de convés/helideck, faixa de flutuação, espuma
 export function buildRealism(scene) {
@@ -102,14 +103,70 @@ export function buildRealism(scene) {
     g.add(pm);
   }
 
-  // passarelas amarelas de circulação no convés (rotas de fuga)
-  const walk = paint(0xf2b705);
-  for (const s of [-1, 1]) {
-    g.add(box(150, .07, 1.6, walk, -10, Y + .06, s * 17.6));
-    g.add(box(150, .07, .28, paint(0x222222), -10, Y + .07, s * 16.72));
-    g.add(box(150, .07, .28, paint(0x222222), -10, Y + .07, s * 18.48));
+  // Passarelas amarelas/rotas de fuga (issue #78): rede segmentada medida
+  // contra os footprints (ESCAPE_ROUTES em nav-zones.js) — sem pintura sob
+  // equipamento nem travessia sobre moonpool/estoque/pipe deck. Borda
+  // fotoluminescente LLL de 0,10 m em um só lado (faixa <2 m; ISO 15370
+  // como referência típica) e borda preta de contraste no outro.
+  // Geometria instanciada: 1 draw call por material (faixa/borda/LLL).
+  const walk = paint(0xf2b705, .6);
+  const walkEdge = paint(0x222222);
+  const lllMat = new THREE.MeshStandardMaterial({ color: 0x1d4d2a,
+    emissive: 0x2aff66, emissiveIntensity: .5, roughness: .35, metalness: .05 });
+  const segXforms = [], edgeXforms = [], lllXforms = [], padXforms = [];
+  for (const route of ESCAPE_ROUTES) {
+    for (let i = 0; i < route.points.length - 1; i++) {
+      const [x1, z1] = route.points[i], [x2, z2] = route.points[i + 1];
+      const len = Math.hypot(x2 - x1, z2 - z1);
+      const dx = (x2 - x1) / len, dz = (z2 - z1) / len;
+      const rotY = -Math.atan2(dz, dx);
+      const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
+      // normal esquerda do sentido × lllSide = lado da tira LLL
+      const nx = -dz * route.lllSide, nz = dx * route.lllSide;
+      const half = route.width / 2;
+      segXforms.push({ x: mx, y: Y + .06, z: mz, rotY, sx: len, sy: .07, sz: route.width });
+      lllXforms.push({ x: mx + nx * (half - .05), y: Y + .075, z: mz + nz * (half - .05),
+        rotY, sx: len, sy: .09, sz: .1 });
+      edgeXforms.push({ x: mx - nx * (half - .09), y: Y + .07, z: mz - nz * (half - .09),
+        rotY, sx: len, sy: .07, sz: .18 });
+      if (i > 0) padXforms.push({ x: x1, y: Y + .063, z: z1, rotY,
+        sx: route.width, sy: .07, sz: route.width });
+    }
   }
-  for (const x of [-70, -30, 20, 60]) g.add(box(1.6, .07, 35, walk, x, Y + .06, 0));
+  const instancedBoxes = (xforms, mat) => {
+    const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, xforms.length);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(),
+      e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+    xforms.forEach((t, i) => {
+      e.set(0, t.rotY, 0); q.setFromEuler(e);
+      v.set(t.x, t.y, t.z); sc.set(t.sx, t.sy, t.sz);
+      m4.compose(v, q, sc); mesh.setMatrixAt(i, m4);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.receiveShadow = true; mesh.castShadow = false;
+    mesh.frustumCulled = false;
+    return mesh;
+  };
+  const walkways = new THREE.Group();
+  walkways.add(instancedBoxes(segXforms, walk));
+  walkways.add(instancedBoxes(padXforms, walk));
+  walkways.add(instancedBoxes(edgeXforms, walkEdge));
+  walkways.add(instancedBoxes(lllXforms, lllMat));
+  // Barras vermelhas transversais onde a pintura interrompe num
+  // estrangulamento declarado (ESCAPE_PINCHES) ou no portão do trilho.
+  const pinchBars = [
+    { x: -41.5, z: 18.9, rotY: 0 }, { x: -35, z: 18.95, rotY: 0 },
+    { x: 53.5, z: 17.6, rotY: 0 }, { x: -52.9, z: 17, rotY: 0 },
+  ].map((b) => ({ ...b, y: Y + .1, sx: .35, sy: .08, sz: 1.4 }));
+  walkways.add(instancedBoxes(pinchBars, paint(0xd23b2e)));
+  g.add(walkways);
+  registerPart(walkways, { id: 'escape-walkways', system: 'safety',
+    name: 'Passarelas e rotas de fuga (rede medida)',
+    brief: 'Rede amarela segmentada com borda fotoluminescente, só onde há vão livre medido ≥1,2 m.',
+    detail: '<p>Rota primária contínua: bombordo de ré, desvio pelo centro do convés, transversal a ré do moonpool (x=-8), boreste interno de vante entre a subestrutura da torre e o pedestal do flare, contorno interno do guindaste AHC e corredor do muster. Ramais de boreste de ré interrompem com barra vermelha nos estrangulamentos declarados (pedestal do guindaste de ré × guarda-corpo da área de teste, vão de ~0,45 m; guincho de vante × quadro de emergência), sem pintura sob equipamento. A borda verde fotoluminescente (LLL, 0,10 m, um só lado em faixa &lt;2 m) marca a rota à noite e na chuva.</p><p><b>Classificação: HIPÓTESE DE PROJETO</b> (layout medido contra os footprints do modelo); sinalização LLL é <b>REFERÊNCIA TÍPICA</b> (SOLAS II-2/13 e ISO 15370, adaptados — sem afirmar obrigatoriedade para MODU). Não substitui plano aprovado de abandono.</p>',
+    material: 'Tinta antiderrapante amarela, borda preta e tira fotoluminescente',
+    dimensions: `${ESCAPE_ROUTES.length} trechos de 1,2–1,4 m · ${ESCAPE_PINCHES.length} estrangulamentos declarados`,
+    standard: 'SOLAS II-2/13 · ISO 15370 · ISO 7010 (referências)' });
   // faixas de segurança ao redor do moonpool
   for (const [w, d, x, z] of [[30, 1, 8, 6.4], [30, 1, 8, -6.4], [1, 13.8, -7.4, 0], [1, 13.8, 23.4, 0]])
     g.add(box(w, .07, d, paint(0xd23b2e), x, Y + .06, z));
@@ -360,11 +417,11 @@ export function buildRealism(scene) {
   arrowShape.lineTo(-.2, -.75); arrowShape.closePath();
   const arrowGeo = new THREE.ShapeGeometry(arrowShape);
   const arrowMat = paint(0xf5f7fa);
-  for (const sd of [-1, 1]) for (const ax of [-72, -38, -4, 30, 58]) {
+  arrowGeo.rotateX(-Math.PI / 2);   // deita a seta no plano do convés (+x = vante)
+  for (const arrow of ESCAPE_ARROWS) {
     const ar = new THREE.Mesh(arrowGeo, arrowMat);
-    ar.rotation.x = -Math.PI / 2;
-    ar.rotation.z = ax < 0 ? Math.PI : 0;   // aponta para a saída mais próxima (popa/vante)
-    ar.position.set(ax, Y + .115, sd * 17.6);
+    ar.rotation.y = -arrow.angle;   // yaw -a mapeia +x p/ (cos a, sin a) em XZ
+    ar.position.set(arrow.x, Y + .13, arrow.z);
     ar.receiveShadow = true;
     markings.add(ar);
   }
@@ -372,7 +429,7 @@ export function buildRealism(scene) {
   registerPart(markings, { id: 'deck-markings', system: 'safety', name: 'Sinalização de convés (zebrado e setas)',
     brief: 'Zebrado de advertência ao redor do moonpool e setas de rota de fuga nas passarelas.',
     detail: '<p>Áreas de risco — bordas de moonpool, aberturas e zonas de içamento — são demarcadas com zebrado amarelo/preto; rotas de fuga recebem setas direcionais apontando para os pontos de reunião. No modelo é pintura rente ao convés, sem volume.</p><p><b>Classificação:</b> TÍPICO (sinalização de segurança SOLAS/IMO); layout exato é HIPÓTESE de projeto.</p>',
-    material: 'Tinta de convés antiderrapante', dimensions: 'Zebrado no perímetro do moonpool (26 × 12,5 m) · 10 setas de fuga', standard: 'SOLAS cap. II-2 · sinalização IMO' });
+    material: 'Tinta de convés antiderrapante', dimensions: `Zebrado no perímetro do moonpool (26 × 12,5 m) · ${ESCAPE_ARROWS.length} setas de fuga sobre trechos livres`, standard: 'SOLAS cap. II-2 · sinalização IMO' });
 
   // Iluminação noturna de rotas/moonpool/pórtico: luminárias embutidas rentes
   // ao piso (sem poste/volume — não bloqueiam a passagem do avatar) ligadas
@@ -383,7 +440,18 @@ export function buildRealism(scene) {
   registry.deckLampMats.push(routeLampMat);
   const lampGeo = new THREE.CylinderGeometry(.14, .17, .12, 10);
   const lampPts = [];
-  for (const sd of [-1, 1]) for (let x = -82; x <= 62; x += 12) lampPts.push([x, sd * 18.78]);
+  // Balizadores sobre a polilinha real das rotas (antes em z=±18,78 reto,
+  // alguns dentro de pedestais de guindaste/flare — issue #78).
+  for (const route of ESCAPE_ROUTES) {
+    let carry = 7;
+    for (let i = 0; i < route.points.length - 1; i++) {
+      const [x1, z1] = route.points[i], [x2, z2] = route.points[i + 1];
+      const len = Math.hypot(x2 - x1, z2 - z1);
+      for (let d = carry; d < len; d += 14)
+        lampPts.push([x1 + (x2 - x1) * d / len, z1 + (z2 - z1) * d / len]);
+      carry += Math.ceil(Math.max(0, len - carry) / 14) * 14 - len;
+    }
+  }
   for (const [x, z] of [[-8.6, 7.6], [-8.6, -7.6], [24.6, 7.6], [24.6, -7.6], [8, 7.6], [8, -7.6]])
     lampPts.push([x, z]);
   const lamps = new THREE.InstancedMesh(lampGeo, routeLampMat, lampPts.length);
@@ -394,7 +462,7 @@ export function buildRealism(scene) {
   lamps.instanceMatrix.needsUpdate = true; lamps.frustumCulled = false;
   lamps.computeBoundingSphere(); lamps.computeBoundingBox();
   nightLights.add(lamps);
-  for (const [x, z] of [[-70, 17.6], [-34, -17.6], [2, 17.6], [38, -17.6], [8, 7.6], [8, -7.6]]) {
+  for (const [x, z] of [[-70, -17.9], [-18, -2], [-8, 12], [12, 15.45], [49, 17.6], [8, -7.6]]) {
     const gl = glowSprite(0xffc266, 4.5); gl.position.set(x, Y + .7, z); nightLights.add(gl);
   }
   // floodlights do pórtico de risers (viga em x=-66, z=5,5..16,5, topo Y+8,8)
