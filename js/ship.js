@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.13.0';
-import { registerPart, registry } from './catalog.js?v=5.13.0';
-import { buildCrewMember } from './crew.js?v=5.13.0';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.14.0';
+import { registerPart, registry } from './catalog.js?v=5.14.0';
+import { buildCrewMember } from './crew.js?v=5.14.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 12000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -627,13 +627,10 @@ export function buildShip(scene) {
     standard: 'ABS / DNV MODU',
   });
 
-  // ---------- convés de popa: risers, tubos, contêineres ----------
+  // ---------- convés de popa: tubos, contêineres, silos ----------
+  // Estoque de risers é ÚNICO, a boreste sob o pórtico (deck-logistics.js,
+  // issue #79); o segundo estoque de bombordo que ficava aqui foi removido.
   const aft = new THREE.Group();
-  for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) {
-    const riser = cyl(.62, .62, 26, i % 2 ? M.pipeYellow : M.pipe, -58, DECK_Y + 1.1 + j * 1.28, -13 + i * 1.45, 14);
-    riser.rotation.z = Math.PI / 2; aft.add(riser);
-  }
-  aft.add(box(28, .7, 9, M.steelDark, -58, DECK_Y + .35, -10));
   for (let i = 0; i < 14; i++) {
     const pipe = cyl(.17, .17, 15, M.steelDark, -88, DECK_Y + .8 + Math.floor(i / 7) * .38, 6 + (i % 7) * .42, 10);
     pipe.rotation.z = Math.PI / 2; aft.add(pipe);
@@ -654,16 +651,16 @@ export function buildShip(scene) {
     const cap = aft.children[aft.children.length - 1]; cap.rotation.z = Math.PI / 2;
   }
   add(aft, {
-    id: 'pipe-deck', system: 'drilling', name: 'Convés de tubos e risers',
-    brief: 'Área de estocagem de risers marinhos, tubos de perfuração, revestimentos e contêineres de carga.',
-    detail: '<p>Risers de 21″ empilhados em berços, tubos em racks e guindastes de convés movimentando cargas entre o navio e embarcações de apoio (PSV).</p>',
-    material: 'Aço carbono / risers com flutuadores de espuma sintática',
-    dimensions: 'Riser Ø 21″ (533 mm), juntas de ~27 m',
+    id: 'pipe-deck', system: 'drilling', name: 'Área de carga de popa',
+    brief: 'Contêineres offshore, rack de drill pipe e silos de lama a ré da torre; o estoque de risers é único, a boreste sob o pórtico.',
+    detail: '<p>Área de carga do convés de popa: contêineres de 20 ft movimentados pelos guindastes de pedestal entre o navio e embarcações de apoio (PSV), rack de tubos de perfuração com protetores de rosca e silos de lama. As juntas de riser ficam num estoque único a boreste, sob o pórtico (peça “Estoque de juntas de riser”).</p><p><b>Classificação:</b> TÍPICO; arranjo é HIPÓTESE de projeto.</p>',
+    material: 'Aço carbono, contêineres offshore de 20 ft',
+    dimensions: 'Contêineres 12,2 × 2,9 m · silos Ø 6,2 m',
     standard: 'API RP 16Q · DNV-OS-F201',
   });
 
   // Guindastes: conjunto único em systems/deck-logistics.js (issue #77);
-  // os 2 amarelos duplicados que ficavam aqui foram removidos na v5.13.0.
+  // os 2 amarelos duplicados que ficavam aqui foram removidos na v5.14.0.
 
   // ---------- propulsores azimutais DP (sob o casco) ----------
   const thrusters = new THREE.Group();

@@ -36,7 +36,6 @@ export const NAV_OBSTACLES = Object.freeze([
 
   // Racks e cargas: limites ajustados às dimensões das malhas, sem folgas
   // artificiais que fechem a passagem lateral.
-  { id: 'riser-rack', minX: -72.0, maxX: -44.0, minZ: -14.5, maxZ: -5.5 },
   { id: 'pipe-rack', minX: -95.5, maxX: -80.5, minZ: 5.83, maxZ: 8.69 },
   { id: 'container-aft-1', minX: -98.1, maxX: -85.9, minZ: -13.45, maxZ: -10.55 },
   { id: 'container-aft-2', minX: -98.1, maxX: -85.9, minZ: -6.45, maxZ: -3.55 },
@@ -59,8 +58,12 @@ export const NAV_OBSTACLES = Object.freeze([
 
   // Pipe deck: três baias 34 × 3,6 m, centros x=44 e z=-13/-8,6/-4,2.
   { id: 'pipe-deck', minX: 27, maxX: 61, minZ: -14.8, maxZ: -2.4 },
-  // Estoque de risers: quatro fileiras 30 × 2,8 m, centros x=-66.
-  { id: 'riser-storage', minX: -81, maxX: -51, minZ: 6.6, maxZ: 19.6 },
+  // Estoque de risers (issue #79): pilha piramidal 4+3+2, juntas de 27,4 m
+  // centradas em x=-66, footprint z=7,3..14,7 + berços até z=6,6..15,4.
+  // Corredor lateral de fuga (z≈17,6) livre. Pernas do pórtico em z=5,5/16,5.
+  { id: 'riser-storage', minX: -81, maxX: -51, minZ: 6.6, maxZ: 15.4 },
+  { id: 'riser-gantry-leg-inboard', minX: -69, maxX: -63, minZ: 5.0, maxZ: 6.0 },
+  { id: 'riser-gantry-leg-outboard', minX: -69, maxX: -63, minZ: 16.0, maxZ: 17.0 },
   // Skid de cimento 12 × 7 m e skid FGR 15 × 8 m.
   { id: 'cement-unit', minX: -78, maxX: -66, minZ: -3.5, maxZ: 3.5 },
   { id: 'fgr-skid', minX: -59.5, maxX: -44.5, minZ: -6, maxZ: 2 },
@@ -145,9 +148,7 @@ export const NAV_OBSTACLES = Object.freeze([
 export const NAV_DOCUMENTED_OVERLAPS = Object.freeze([
   ['derrick-substructure-port', 'shakers', 'malha das peneiras cruza viga/pilar de bombordo da torre'],
   ['derrick-substructure-aft-port', 'shakers', 'malha das peneiras cruza pilar traseiro de bombordo da torre'],
-  ['riser-rack', 'fgr-skid', 'rack de risers em ship.js e skid FGR em fgr.js intersectam em z=-6..-5,5'],
-  ['riser-rack', 'mud-lab', 'rack de risers e laboratório de lama (mud.js) intersectam em x=-46,5..-44'],
-  ['pipe-rack', 'riser-storage', 'rack de tubos em ship.js intersecta fileiras de riser (deck-logistics.js)'],
+  ['pipe-rack', 'riser-storage', 'rack de tubos em ship.js intersecta berço do estoque de riser (deck-logistics.js)'],
   ['container-aft-1', 'container-aft-3', 'contêineres de popa em ship.js se cruzam no canto'],
   ['container-aft-1', 'mooring-winch-aft-port', 'contêiner de popa sobrepõe guincho de amarração de bombordo'],
   ['container-aft-5', 'mooring-winch-aft-starboard', 'contêiner de popa sobrepõe guincho de amarração de boreste'],
@@ -159,7 +160,6 @@ export const NAV_DOCUMENTED_OVERLAPS = Object.freeze([
   ['crane-aft-port', 'mud-centrifuge', 'pedestal do guindaste de ré/bombordo intersecta centrífuga (mud.js)'],
   ['crane-aft-starboard', 'ko-drum', 'pedestal do guindaste de ré/boreste sobrepõe KO drum (flare.js)'],
   ['riser-storage', 'liquid-pump-skid', 'estoque de risers e skid de bombas de líquidos intersectam'],
-  ['riser-storage', 'mooring-winch-aft-mid-starboard', 'guincho intermediário intersecta fileira de risers'],
   ['riser-storage', 'flare-test-rail-cross', 'trilho transversal do flare cruza estoque de risers'],
   ['shakers', 'cuttings-dryer-skip', 'peneiras (mud.js) e laje do secador/skip (cuttings.js) sobrepostas'],
   ['mud-degasser', 'cuttings-dryer-skip', 'desgaseificador (mud.js) e laje do secador/skip (cuttings.js) sobrepostos'],

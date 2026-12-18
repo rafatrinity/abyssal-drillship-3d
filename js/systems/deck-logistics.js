@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, label, person, glowSprite } from '../builders.js?v=5.13.0';
-import { registerPart, registry } from '../catalog.js?v=5.13.0';
-import { DECK_Y } from '../ship.js?v=5.13.0';
+import { M, box, cyl, sphere, pipeBetween, tubePath, label, person, glowSprite } from '../builders.js?v=5.14.0';
+import { registerPart, registry } from '../catalog.js?v=5.14.0';
+import { DECK_Y } from '../ship.js?v=5.14.0';
 
 // LOGÍSTICA DE CONVÉS — pipe deck, estoque de riser, guindastes AHC, ANM vizinha
 const Y = DECK_Y;
@@ -28,26 +28,71 @@ export function buildDeckLogistics(scene) {
     '<p>Drill pipe 5⅞″/6⅝″ S-135 e casing 13⅜″/9⅝″/7″ P110 alimentam o drill floor pelo catwalk. Cores dos protetores identificam o tipo de conexão.</p>',
     'Aço S-135 / P110', 'Juntas de ~9,5–12 m'));
 
+  // Estoque ÚNICO de risers (issue #79): o segundo estoque de bombordo em
+  // ship.js foi removido. Junta de 27,4 m (90 ft), núcleo 21" (Ø 0,533 m),
+  // flutuador sintático Ø 1,37 m em 4 módulos com vãos p/ as cintas,
+  // flanges de conector nas extremidades e 3 linhas auxiliares
+  // (choke/kill/boost) ao longo da junta. Pilha piramidal 4+3+2 sobre
+  // berços individuais (sem laje maciça), footprint z=7,3..14,7 — o
+  // corredor lateral de fuga (z≈17,6) fica livre. 9 juntas modeladas
+  // representam o estoque; a contagem total a bordo não é 1:1.
   const riserStore = new THREE.Group();
-  for (let i = 0; i < 4; i++) {
-    const z = 8 + i * 3.4;
-    riserStore.add(box(30, 1, 2.8, M.steelDark, -66, Y + .5, z));
-    const joint = cyl(1.05, 1.05, 27, M.pipeYellow, -66, Y + 2.1, z, 18);
-    joint.rotation.z = Math.PI / 2; riserStore.add(joint);
-    const core = cyl(.62, .62, 28.4, M.pipe, -66, Y + 2.1, z, 14);
-    core.rotation.z = Math.PI / 2; riserStore.add(core);
-    for (const off of [-9, 0, 9]) {
-      const strap = new THREE.Mesh(new THREE.TorusGeometry(1.08, .09, 6, 22), M.rubber);
-      strap.position.set(-66 + off, Y + 2.1, z); strap.rotation.y = Math.PI / 2; riserStore.add(strap);
+  const JOINT_X = -66, JOINT_LEN = 27.4, BUOY_R = .685;
+  const auxMats = [M.steel, M.blue, M.pipeRed];
+  const buildJoint = (y, z) => {
+    const j = new THREE.Group();
+    const core = cyl(.267, .267, JOINT_LEN, M.pipe, JOINT_X, y, z, 14);
+    core.rotation.z = Math.PI / 2; j.add(core);
+    for (const off of [-9.9, -3.3, 3.3, 9.9]) {
+      const buoy = cyl(BUOY_R, BUOY_R, 5.8, M.pipeYellow, JOINT_X + off, y, z, 18);
+      buoy.rotation.z = Math.PI / 2; j.add(buoy);
     }
+    for (const s of [-1, 1]) {
+      const flange = cyl(.45, .45, .5, M.steelDark, JOINT_X + s * (JOINT_LEN / 2 - .25), y, z, 16);
+      flange.rotation.z = Math.PI / 2; j.add(flange);
+      const hub = cyl(.34, .4, .35, M.steel, JOINT_X + s * (JOINT_LEN / 2 + .12), y, z, 14);
+      hub.rotation.z = Math.PI / 2; j.add(hub);
+    }
+    // linhas auxiliares nos sulcos entre módulos de flutuador
+    [[.72, 0], [.36, .62], [.36, -.62]].forEach(([dy, dz], i) => {
+      const aux = cyl(.075, .075, JOINT_LEN - .8, auxMats[i], JOINT_X, y + dy, z + dz, 8);
+      aux.rotation.z = Math.PI / 2; j.add(aux);
+    });
+    for (const off of [-6.6, 0, 6.6]) {
+      const strap = new THREE.Mesh(new THREE.TorusGeometry(BUOY_R + .03, .05, 6, 24), M.rubber);
+      strap.position.set(JOINT_X + off, y, z); strap.rotation.y = Math.PI / 2;
+      strap.castShadow = true; j.add(strap);
+    }
+    return j;
+  };
+  const LAYER_Y = Y + 1.05, LAYER_DY = .94; // dy p/ dz=1 m entre centros (Ø1,37)
+  const layers = [[8, 10, 12, 14], [9, 11, 13], [10, 12]];
+  layers.forEach((row, li) => row.forEach((z) =>
+    riserStore.add(buildJoint(LAYER_Y + li * LAYER_DY, z))));
+  // berços: vigas transversais + selas sob a camada inferior, calços
+  // laterais (chocks) e separadores entre camadas nos vãos das cintas
+  for (const bx of [-76, -66, -56]) {
+    riserStore.add(box(.55, .32, 8.8, M.steelDark, bx, Y + .16, 11));
+    for (const z of layers[0]) {
+      riserStore.add(box(.7, .62, 1.05, M.steelDark, bx, Y + .55, z));
+      for (const s of [-1, 1]) {
+        const chock = box(.7, .8, .28, M.yellow, bx, Y + .62, z + s * .78);
+        chock.rotation.x = -s * .5; riserStore.add(chock);
+      }
+    }
+    for (const z of [9, 11, 13])
+      riserStore.add(box(.5, .22, 1.7, M.rubber, bx, LAYER_Y + LAYER_DY - BUOY_R - .08, z));
   }
+  // batentes de extremidade (a junta não desliza com o balanço)
+  for (const s of [-1, 1]) for (const z of layers[0])
+    riserStore.add(box(.35, 1.5, .9, M.steelDark, JOINT_X + s * (JOINT_LEN / 2 + .55), Y + .75, z));
   add(riserStore, meta('riser-storage', 'Estoque de juntas de riser',
-    'Juntas de riser com flutuadores sintáticos estocadas no convés de popa.',
-    '<p>Mais de 100 juntas para 3.000 m de lâmina d’água. Flutuadores de espuma sintática com cintas de Kevlar aliviam o peso submerso.</p>',
-    'Aço X-80, espuma sintática, Kevlar', 'Juntas 22,8–27,4 m · flutuador Ø ~1,35 m'));
-  g.add(label('Estoque de riser', [-66, Y + 7, 13], '#00e5ff', .9));
+    'Estoque único a boreste de popa: juntas de 27,4 m com flutuadores sintáticos em pilha piramidal 4+3+2 sobre berços, sob o pórtico.',
+    '<p>Cada junta tem núcleo de 21″ (Ø 0,533 m), flutuador sintático Ø 1,37 m em quatro módulos com cintas nos vãos, flanges de conector nas extremidades e três linhas auxiliares (choke, kill e boost) ao longo do corpo. A pilha piramidal sobre berços com calços e batentes ocupa z=7,3–14,7 m, deixando livre o corredor lateral de fuga. São <b>9 juntas modeladas</b> representando o estoque — a contagem total a bordo para lâmina ultraprofunda (da ordem de uma centena) não é modelada 1:1.</p><p><b>Classificação:</b> TÍPICO (junta 90 ft/27,4 m, riser 21″, flutuador ~Ø1,37 m, linhas auxiliares); arranjo da pilha e berços são HIPÓTESE de projeto.</p>',
+    'Aço X-80, espuma sintática, cintas de Kevlar', '9 juntas modeladas · 27,4 m · flutuador Ø 1,37 m · pilha 4+3+2'));
+  g.add(label('Estoque de riser', [-66, Y + 5.6, 11], '#00e5ff', .9));
 
-  // ---------- Guindastes de pedestal knuckle boom (issue #77, v5.13.0) ----------
+  // ---------- Guindastes de pedestal knuckle boom (issue #77, v5.14.0) ----------
   // Conjunto ÚNICO: os 2 guindastes amarelos duplicados de ship.js foram
   // removidos. Configuração DOCUMENTADA da classe (Deepwater Pontus,
   // DSME 12000, spec sheet Transocean 2018): 3 guindastes knuckle boom

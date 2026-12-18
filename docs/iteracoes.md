@@ -622,3 +622,33 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   navegador de automação). Ressalva: uma abertura ficou minutos em
   "Montando o NS Abissal…" — carregamento lento/instável no navegador,
   sem erro de guindaste associado.
+
+### v5.14.0 estoque de risers único + pórtico dentro do convés (2026-12-17, ciclo automático, issue #79)
+- Medição prévia p/ a P0 #78 (passarelas): pathfinding sobre `NAV_OBSTACLES`
+  mostrou rota lateral impossível enquanto o estoque de risers invadia
+  z até 19,6 e bombordo/vante isolado até p/ o avatar — #79 veio antes
+  por destravar o corredor.
+- Estoque único a boreste: 9 juntas modeladas de 27,4 m, núcleo 21"
+  (Ø 0,533 m), flutuador sintático Ø 1,37 m em 4 módulos com cintas nos
+  vãos, flanges/hubs nas extremidades, 3 linhas auxiliares
+  (choke/kill/boost), pilha piramidal 4+3+2 sobre berços com selas,
+  calços e batentes (sem laje maciça), footprint z=7,3..14,7 — corredor
+  de fuga z≈17,6 livre. Ficha honesta: contagem total não é 1:1.
+- Segundo estoque de bombordo removido de `ship.js` (ficha vira "Área de
+  carga de popa"); obstáculo `riser-rack` e sobreposições obsoletas
+  removidos do nav-zones, abrindo o convés de popa a bombordo.
+- Pórtico refeito dentro do guarda-corpo (pernas z=5,5/16,5; antes
+  z=21,5 fora do casco): carros com rodas, trilhos com dormentes,
+  batentes, contraventamento em X, passarela na viga, placa SWL 55 t,
+  talha principal com spreader de 14 m lingado à junta do topo e segunda
+  talha recolhida — nenhum cabo termina no vazio. Floodlights do pórtico
+  reposicionados p/ a nova viga.
+- Revisão cruzada indisponível neste ciclo: Gemini Hydrogen timeout
+  (240 s), 3.8 Flash/3.5 Flash/Flash-Lite 503, Gemma timeout — registrado;
+  arbitragem própria com medição geométrica (topo da pilha Y+3,62, lingas
+  fechando no spreader/bloco). Re-revisar no próximo ciclo se possível.
+- Testes: node --check em todos os JS/scripts, test-avatar 63/63
+  (0 sobreposições não documentadas, 0 obsoletas). Verificação visual no
+  site publicado neste ciclo.
+- Próxima fila: #78 (passarelas/rotas — corredor de boreste liberado;
+  bombordo/vante segue isolado por pipe deck × pedestal), #80 e LOD #71/#72.

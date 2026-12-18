@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, glowSprite } from '../builders.js?v=5.13.0';
-import { registerPart, registry } from '../catalog.js?v=5.13.0';
-import { BOOT_BOT_Y, BOOT_TOP_Y, DECK_Y, HULL_SECTIONS, hullHalfBeamAt, hullProfileZ } from '../ship.js?v=5.13.0';
+import { M, box, cyl, sphere, pipeBetween, glowSprite } from '../builders.js?v=5.14.0';
+import { registerPart, registry } from '../catalog.js?v=5.14.0';
+import { BOOT_BOT_Y, BOOT_TOP_Y, DECK_Y, HULL_SECTIONS, hullHalfBeamAt, hullProfileZ } from '../ship.js?v=5.14.0';
 
 // REALISMO FASE 2 — marcações reais de convés/helideck, faixa de flutuação, espuma
 export function buildRealism(scene) {
@@ -199,21 +199,90 @@ export function buildRealism(scene) {
       g.add(keel);
     }
   }
-  // pórtico de risers sobre o estoque (gantry crane amarelo, 2 talhas)
+  // Pórtico de risers (issue #79): pernas DENTRO do convés/guarda-corpo
+  // (z=5,5 e 16,5; antes a de boreste ficava em z=21,5, fora do casco),
+  // carros com rodas sobre trilhos, contraventamento, batentes e spreader
+  // conectado por lingas à junta do topo da pilha (z=12) — nenhum cabo
+  // termina no vazio. Estoque em deck-logistics.js (z=7,3..14,7).
   const gantry = new THREE.Group();
-  for (const sd of [-1, 1]) {
-    gantry.add(box(.7, 8.5, .7, M.yellow, -66, Y + 4.25, 13 + sd * 8.5));
-    gantry.add(box(34, .35, .5, M.steelDark, -66, Y + .18, 13 + sd * 8.5));
+  const legZ = [5.5, 16.5], beamY = Y + 8.8;
+  const brace = (a, b, r = .09) => gantry.add(pipeBetween(a, b, r, M.yellow, 8));
+  for (const z of legZ) {
+    // trilho longitudinal + dormentes + batentes de fim de curso
+    gantry.add(box(34, .18, .26, M.steel, -66, Y + .22, z));
+    gantry.add(box(34, .1, .8, M.steelDark, -66, Y + .05, z));
+    for (let x = -82; x <= -50; x += 2) gantry.add(box(.5, .08, 1.1, M.steelDark, x, Y + .04, z));
+    for (const ex of [-82.6, -49.4]) {
+      gantry.add(box(.5, .9, .7, M.pipeRed, ex, Y + .55, z));
+      gantry.add(box(.56, .3, .76, M.rubber, ex + (ex < -66 ? .45 : -.45), Y + .62, z));
+    }
+    // carro (end carriage) com 4 rodas sobre o trilho
+    gantry.add(box(6.4, .55, .9, M.yellow, -66, Y + .78, z));
+    for (const wx of [-68.6, -63.4]) for (const wz of [-.28, .28]) {
+      const wheel = cyl(.34, .34, .16, M.steelDark, wx, Y + .34, z + wz, 14);
+      wheel.rotation.x = Math.PI / 2; gantry.add(wheel);
+    }
+    // perna: 2 colunas + contraventamento em X no plano longitudinal
+    for (const cx of [-68.5, -63.5]) gantry.add(box(.62, 7.6, .62, M.yellow, cx, Y + 4.85, z));
+    brace([-68.5, Y + 1.2, z], [-63.5, Y + 8.4, z]);
+    brace([-63.5, Y + 1.2, z], [-68.5, Y + 8.4, z]);
+    brace([-68.5, Y + 4.8, z], [-63.5, Y + 4.8, z]);
+    gantry.add(box(5.6, .5, .8, M.yellow, -66, Y + 8.55, z));
   }
-  gantry.add(box(1.1, 1.3, 18.4, M.yellow, -66, Y + 8.8, 13));
-  for (const dz of [-4, 4]) {
-    gantry.add(box(1.8, 1.2, 1.8, M.steelDark, -66, Y + 7.9, 13 + dz));
-    gantry.add(box(.12, 3.4, .12, M.rubber, -66, Y + 5.8, 13 + dz));
+  // viga caixão transversal + passarela de manutenção com guarda-corpo
+  gantry.add(box(1.15, 1.3, 12.6, M.yellow, -66, beamY, 11));
+  gantry.add(box(.9, .08, 12.6, M.steelDark, -66.95, beamY + .68, 11));
+  for (let z = 5.2; z <= 16.9; z += 1.45)
+    gantry.add(box(.05, 1.0, .05, M.steel, -67.35, beamY + 1.2, z));
+  gantry.add(box(.05, .05, 12.6, M.steel, -67.35, beamY + 1.7, 11));
+  // placa SWL nas faces externas das pernas
+  const swlTex = (() => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 160;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#f2b705'; ctx.fillRect(0, 0, 512, 160);
+    ctx.strokeStyle = '#1c1c1c'; ctx.lineWidth = 10; ctx.strokeRect(8, 8, 496, 144);
+    ctx.fillStyle = '#1c1c1c'; ctx.font = '700 62px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('SWL 55 t', 256, 82);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return t;
+  })();
+  const swlMat = new THREE.MeshStandardMaterial({ map: swlTex, roughness: .6, metalness: .1 });
+  for (const [z, ry] of [[5.5, Math.PI], [16.5, 0]]) {
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(2.6, .8), swlMat);
+    plate.position.set(-66, Y + 6.4, z + (ry ? -.36 : .36)); plate.rotation.y = ry;
+    plate.castShadow = true; gantry.add(plate);
+  }
+  // talha principal sobre a junta do topo (z=12): carro, tambor, bloco de
+  // gancho, spreader longitudinal de 14 m e lingas até a junta apoiada
+  const trolley = (z, hookY) => {
+    const t = new THREE.Group();
+    t.add(box(1.7, .8, 2.0, M.steelDark, -66, beamY - .95, z));
+    const drum = cyl(.34, .34, 1.2, M.steel, -66, beamY - 1.55, z, 14);
+    drum.rotation.x = Math.PI / 2; t.add(drum);
+    for (const dx of [-.35, .35])
+      t.add(pipeBetween([-66 + dx, beamY - 1.6, z], [-66 + dx, hookY + .45, z], .035, M.rubber, 6));
+    t.add(box(.85, .9, .5, M.yellow, -66, hookY, z));
+    return t;
+  };
+  gantry.add(trolley(12, Y + 6.6));
+  gantry.add(trolley(7, Y + 7.4)); // segunda talha recolhida
+  const spreaderY = Y + 5.1, spreaderZ = 12;
+  gantry.add(box(14, .42, .42, M.pipeRed, -66, spreaderY, spreaderZ));
+  for (const ex of [-72.6, -59.4]) {
+    gantry.add(box(.5, .7, .5, M.steelDark, ex, spreaderY, spreaderZ));
+    // linga superior: bloco de gancho -> extremidade do spreader
+    gantry.add(pipeBetween([-66, Y + 6.35, spreaderZ], [ex, spreaderY + .3, spreaderZ], .04, M.rubber, 6));
+    // linga inferior: spreader -> cinta sobre a junta do topo (topo y≈Y+3,62)
+    gantry.add(pipeBetween([ex, spreaderY - .3, spreaderZ], [ex, Y + 3.75, spreaderZ], .045, M.rubber, 6));
+    const sling = new THREE.Mesh(new THREE.TorusGeometry(.72, .05, 6, 24), M.pipeRed);
+    sling.position.set(ex, Y + 3.62 - .685, spreaderZ); sling.rotation.y = Math.PI / 2;
+    sling.castShadow = true; gantry.add(sling);
   }
   registerPart(gantry, { id: 'riser-gantry', system: 'drilling', name: 'Pórtico de risers (gantry crane)',
-    brief: 'Pórtico sobre trilhos que movimenta juntas de riser de 27,4 m entre o estoque e o catwalk.',
-    detail: '<p>Duas talhas de ~27,5 t içam a junta com flutuadores (Ø 1,37 m) sobre as pilhas de 3–4 camadas. Cerca de 112–131 juntas a bordo para lâminas ultraprofundas.</p>',
-    material: 'Aço pintado amarelo segurança', dimensions: 'Vão ~17 m · altura livre ~8,5 m (hipótese)', standard: 'ABS/DNV Lifting' });
+    brief: 'Pórtico sobre trilhos dentro do convés que movimenta as juntas de 27,4 m do estoque com spreader e lingas.',
+    detail: '<p>O pórtico corre sobre trilhos longitudinais (x=−82…−50 m) com carros de rodas e batentes de fim de curso; as pernas contraventadas ficam em z=5,5 m e z=16,5 m, dentro do guarda-corpo, sem invadir o corredor de fuga. A talha principal, com <b>spreader</b> longitudinal de 14 m, está lingada à junta do topo da pilha — é assim que a junta sai do estoque rumo ao catwalk/drill floor sem girar. Placa SWL 55 t nas pernas.</p><p><b>Classificação:</b> TÍPICO (pórtico sobre estoque de risers com spreader); vão, altura e SWL são HIPÓTESE de projeto.</p>',
+    material: 'Aço pintado amarelo segurança, spreader vermelho', dimensions: 'Vão 11 m · altura livre ~8,2 m · trilhos 34 m · SWL 55 t (hipótese)', standard: 'ABS/DNV Lifting' });
   g.add(gantry);
 
   // ===== Fase 3 (issue #9): escorridos, sinalização, luz noturna, gaivotas =====
@@ -328,11 +397,11 @@ export function buildRealism(scene) {
   for (const [x, z] of [[-70, 17.6], [-34, -17.6], [2, 17.6], [38, -17.6], [8, 7.6], [8, -7.6]]) {
     const gl = glowSprite(0xffc266, 4.5); gl.position.set(x, Y + .7, z); nightLights.add(gl);
   }
-  // floodlights do pórtico de risers (viga em x=-66, z=13±8,5, topo Y+8,8)
-  for (const dz of [-8.5, 0, 8.5]) {
-    nightLights.add(box(.5, .35, .5, M.steelDark, -66, Y + 8.05, 13 + dz));
-    nightLights.add(box(.42, .28, .42, routeLampMat, -66, Y + 7.82, 13 + dz));
-    const gl = glowSprite(0xffe2a8, 6); gl.position.set(-66, Y + 7.6, 13 + dz); nightLights.add(gl);
+  // floodlights do pórtico de risers (viga em x=-66, z=5,5..16,5, topo Y+8,8)
+  for (const dz of [-5, 0, 5]) {
+    nightLights.add(box(.5, .35, .5, M.steelDark, -66, Y + 8.05, 11 + dz));
+    nightLights.add(box(.42, .28, .42, routeLampMat, -66, Y + 7.82, 11 + dz));
+    const gl = glowSprite(0xffe2a8, 6); gl.position.set(-66, Y + 7.6, 11 + dz); nightLights.add(gl);
   }
   g.add(nightLights);
   registerPart(nightLights, { id: 'deck-night-lighting', system: 'safety', name: 'Iluminação noturna de rotas e moonpool',

@@ -1,0 +1,15 @@
+Você é revisor técnico de um modelo 3D didático de navio sonda (drillship) ultraprofundo, Three.js, escala em metros. Avalie criticamente este plano de correção (issue #79) e aponte erros factuais, dimensões implausíveis e riscos visuais. Responda em português, conciso, com veredito por item (OK / corrigir + valor sugerido). Não invente normas; classifique afirmações como DOCUMENTADO/TÍPICO/HIPÓTESE quando souber.
+
+Estado atual (problemas):
+- Estoque de risers a boreste de popa: 4 juntas únicas lado a lado (z=8..18,2), flutuador Ø2,1m×27m, núcleo Ø1,24m, sobre lajes maciças 30×2,8m. Ficha diz flutuador Ø~1,35m e >100 juntas. Invade a rota de fuga lateral (z=17,6).
+- Segundo estoque duplicado a bombordo: 15 tubos Ø1,24m×26m em 3 camadas sobre laje, ficha diz riser 21" (533mm).
+- Pórtico (gantry) sobre o estoque: pernas em z=4,5 e z=21,5 (meia-boca do casco 21m, guarda-corpo z=20,4) — perna de boreste fora do convés; viga até z=22,2; talhas com cabos terminando no vazio, sem spreader.
+
+Plano:
+1. Estoque único a boreste: juntas de 27,4m (90 ft) centradas x=-66; núcleo Ø0,533m (21"); flutuador sintático Ø1,37m segmentado em 4 módulos com vãos onde ficam cintas; flanges de conector Ø0,9m nas extremidades; 3 linhas auxiliares (choke/kill/boost Ø0,15m) ao longo da junta; empilhamento piramidal 4+3+2=9 juntas visíveis em berços individuais (sem laje maciça), fileiras z=8,10,12,14 (passo 2m), camadas seguintes deslocadas 1m em z e ~1,19m em y (apoio entre dois flutuadores). Footprint z≈7,3..14,7, liberando corredor lateral z>15. Ficha honesta: 9 juntas modeladas representando estoque maior (declarar que contagem total a bordo não é modelada 1:1).
+2. Remover o estoque duplicado de bombordo; manter contêineres, silos e rack de drill pipe; renomear ficha para área de carga de popa.
+3. Pórtico: pernas em z=5,5 e z=16,5 (dentro do guarda-corpo, vão 11m sobre o estoque), altura livre 8,5m, contraventamento em X nas pernas, carros (end carriages) com rodas sobre trilhos longitudinais x=-82..-50, batentes de fim de curso, viga caixão, 2 talhas móveis sobre a viga com cabos até um spreader beam longitudinal de 12m suspenso, lingas do spreader até uma junta da camada superior (conectado fisicamente, junta ainda apoiada na pilha). Placa de capacidade SWL nas pernas.
+4. Atualizar obstáculos de navegação do avatar (estoque z 6,6..15,4) e fichas com classificação DOCUMENTADO/TÍPICO/HIPÓTESE.
+
+Perguntas: (a) Ø flutuador 1,37m e junta 27,4m são plausíveis p/ riser 21" de lâmina ultraprofunda? (b) empilhar 3 camadas de juntas com flutuador em pirâmide é prática real ou usam racks/berços planos por camada? (c) gantry crane sobre estoque de risers é o arranjo típico ou risers são movimentados por guindaste de pedestal + catwalk? (d) spreader de 12m p/ junta de 27,4m faz sentido (pontos de içamento)? (e) algum erro geométrico no plano?
+--- RESULTADO: Gemini Hydrogen timeout 240s; 3.8/3.5 Flash e Flash-Lite 503; Gemma timeout. Revisão cruzada indisponível neste ciclo (2026-12-17).
