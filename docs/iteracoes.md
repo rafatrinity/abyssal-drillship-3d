@@ -843,3 +843,20 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
 - Próxima fila: #80 restante (piso/guarda-corpos), LOD #71/#72,
   #81 (legibilidade das poças). Issue #82 segue aberta até o QA
   confirmar os critérios no site.
+- QA visual v5.18.0 no site publicado (navegador): badge v5.18.0
+  após propagação do deploy; raio-X só "Ancoragem auxiliar" com
+  caminho de convés guincho→stopper→fairlead contínuo e legível,
+  8 catenárias até âncoras com haste+unha larga (não caixas),
+  defensas como cilindros com anéis pendurados junto ao casco
+  (sem esfera flutuante), anéis do tambor visíveis; noite com popa
+  legível. Não discernível no realista diurno: costado em silhueta
+  preta no navegador de automação (limitação já registrada na
+  v5.17) — placa SWL e afastamento exato das defensas não
+  confirmados visualmente. Ressalvas: quebra angular da catenária
+  junto à âncora (corrigida na v5.18.1 com ponto intermediário a
+  38 m do olhal + monte de sedimento escurecido, sem nova rodada
+  de navegador neste ciclo); objeto escuro com detalhe laranja
+  atrás da popa com linha vermelha, não identificado e fora do
+  diff desta fatia (observação não confirmada); paióis amarelos
+  "flutuando" no raio-X isolado são artefato do casco fantasma
+  quase invisível (item já listado na issue).

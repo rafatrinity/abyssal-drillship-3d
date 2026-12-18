@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.18.0';
-import { registerPart, registry } from './catalog.js?v=5.18.0';
-import { buildCrewMember } from './crew.js?v=5.18.0';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.18.1';
+import { registerPart, registry } from './catalog.js?v=5.18.1';
+import { buildCrewMember } from './crew.js?v=5.18.1';
 
 // NS Abissal — dimensões de referência (classe Samsung 12000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -1065,7 +1065,7 @@ export function buildShip(scene) {
   ship.add(label('PSV de apoio', [-52, 30, 78], '#00e5ff', .9));
   // defensas pneumáticas e cabeços de costado: consolidados em
   // deck-logistics.js (defensas Yokohama) e mooring-instruments.js
-  // (cabeços, família única com placa SWL) na v5.18.0, issue #82.
+  // (cabeços, família única com placa SWL) na v5.18.1, issue #82.
 
   // ---------- tripulação e vida marinha ----------
   const life = new THREE.Group(); life.name = 'life';

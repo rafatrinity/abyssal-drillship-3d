@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, label } from '../builders.js?v=5.18.0';
-import { registerPart, registry } from '../catalog.js?v=5.18.0';
-import { DECK_Y } from '../ship.js?v=5.18.0';
+import { M, box, cyl, sphere, pipeBetween, tubePath, label } from '../builders.js?v=5.18.1';
+import { registerPart, registry } from '../catalog.js?v=5.18.1';
+import { DECK_Y } from '../ship.js?v=5.18.1';
 // =====================================================================
 // ANCORAGEM AUXILIAR + INSTRUMENTAÇÃO DO WELL TEST (issue #4)
 // Em ultraprofundo quem segura posição é o DP3 — ancoragem é auxiliar
@@ -80,7 +80,7 @@ export function buildMooringInstruments(scene) {
   // Revisão Gemini (PR #54): fairleads de proa/popa fora dos cilindros
   // do bloco antigo de ship.js ((104, ±14) e (-106, ±14), r=1,7);
   // meia-nau de vante fora dos cabeços existentes (70..71,3, ±19,6);
-  // meia-nau de ré em x=-82 (v5.18.0, issue #82): o ponto antigo
+  // meia-nau de ré em x=-82 (v5.18.1, issue #82): o ponto antigo
   // (-88, ±19,2) caía dentro da fileira de balsas (x -92..-84,2,
   // z ±18,6, safety.js) — fairlead e amarra cruzavam os canisters.
   const flSpots = [
@@ -128,7 +128,7 @@ export function buildMooringInstruments(scene) {
   // ---------- Stoppers de amarra (chain stoppers) ----------
   const stoppers = new THREE.Group();
   // Um stopper por linha, próximo ao fairlead de proa/popa
-  // Proa em (107, ±10,4) (v5.18.0, issue #82): o ponto antigo
+  // Proa em (107, ±10,4) (v5.18.1, issue #82): o ponto antigo
   // (100, ±10,5) ficava a ré do guincho (106, ±9) — a amarra teria de
   // voltar para trás até o stopper e cruzar o guincho p/ o fairlead
   // (108, ±11,5). Agora stopper entre tambor e fairlead, alinhado à
@@ -173,10 +173,10 @@ export function buildMooringInstruments(scene) {
     // pontos de amarração a PSV (bordo de bombordo, z positivo)
     // (-44 em vez de -52: a base sobrepunha a fileira 3 do riser store
     // e o guincho de meia-nau em (-48,5, 18) — revisão Gemini PR #54;
-    // -80 em vez de -84 na v5.18.0: -84 caía na fileira de balsas)
+    // -80 em vez de -84 na v5.18.1: -84 caía na fileira de balsas)
     [-80, 19.4], [-44, 19.4], [-20, 19.4], [20, 19.4],
   ];
-  // Consolidação v5.18.0 (issue #82): os pares simples de ship.js
+  // Consolidação v5.18.1 (issue #82): os pares simples de ship.js
   // (x -100..70, z ±19,6, sem base/cap) entram na mesma família
   // visual e na mesma ficha. O par de x=100 foi removido: meia-boca
   // do convés em x=100 é ~18,0 m — os postes em z=±19,6 flutuavam
@@ -218,7 +218,7 @@ export function buildMooringInstruments(scene) {
     'mooring-bollards',
     'Cabeços de amarração (20× pares)',
     'Cabeços duplos de proa, popa e bordo de amarração a PSV — pontos de fixação de cabos e amarras em porto ou apoio.',
-    '<p>Cabeços (bollards) recebem voltas de cabo de amarração a cais ou a embarcação de apoio. Os de proa/popa servem ao atracamento; os do bordo de bombordo alinham-se aos pontos de transferência com o PSV; os de costado (z=±19,6) são os pontos de amarração a cais ao longo do navio. Em ultraprofundo o posicionamento continua a cargo do DP; os cabeços são infraestrutura de porto e logística.</p><p><b>Classificação:</b> família/arranjo REFERÊNCIA TÍPICA (OCIMF MEG4); SWL 100 t é HIPÓTESE de projeto (faixa típica offshore 100–200 t — revisão Gemini v5.18.0 recusou 64 t de mercante convencional).</p>',
+    '<p>Cabeços (bollards) recebem voltas de cabo de amarração a cais ou a embarcação de apoio. Os de proa/popa servem ao atracamento; os do bordo de bombordo alinham-se aos pontos de transferência com o PSV; os de costado (z=±19,6) são os pontos de amarração a cais ao longo do navio. Em ultraprofundo o posicionamento continua a cargo do DP; os cabeços são infraestrutura de porto e logística.</p><p><b>Classificação:</b> família/arranjo REFERÊNCIA TÍPICA (OCIMF MEG4); SWL 100 t é HIPÓTESE de projeto (faixa típica offshore 100–200 t — revisão Gemini v5.18.1 recusou 64 t de mercante convencional).</p>',
     'Aço fundido, base soldada ao convés',
     '20 pares · Ø poste ~0,8 m · altura útil ~1,1 m · SWL 100 t (hipótese)',
     'OCIMF MEG4 · ABS/DNV Mooring',
@@ -252,7 +252,7 @@ export function buildMooringInstruments(scene) {
   g.add(label('Paiol', [100, Y + 4, 7], '#ffe600', 0.8));
 
   // ---------- Caminho da amarra + linhas em catenária + âncoras HHP ----------
-  // Issue #82 (v5.18.0): caminho contínuo tambor → (stopper) →
+  // Issue #82 (v5.18.1): caminho contínuo tambor → (stopper) →
   // (rolete guia) → fairlead → catenária → manilha → âncora, sem
   // desconexões. O trecho de convés só existe no raio-X do sistema
   // (linha lançada em fundeio auxiliar); no realista a linha fica
@@ -275,7 +275,7 @@ export function buildMooringInstruments(scene) {
   ];
   // Elos de amarra instanciados (1 draw call): torus R=0,13 m, tubo
   // 0,04 m, alongado 1,45× no sentido da linha — elo de amarra
-  // Ø80 mm tem ~0,48 × 0,29 m (6d × 3,6d; revisão Gemini v5.18.0
+  // Ø80 mm tem ~0,48 × 0,29 m (6d × 3,6d; revisão Gemini v5.18.1
   // recusou R=0,16). Só nas extremidades visíveis: ~3 m antes do
   // fairlead (linhas de amarra) e ~3 m antes do olhal da âncora.
   const linkXforms = [];
@@ -318,7 +318,7 @@ export function buildMooringInstruments(scene) {
     const anch = new THREE.Group();
     anch.position.set(ax, 0, az);
     anch.rotation.y = -Math.atan2(az, ax);
-    const sand = new THREE.MeshStandardMaterial({ color: 0x8a7a5c, roughness: 1 });
+    const sand = new THREE.MeshStandardMaterial({ color: 0x6f6250, roughness: 1 });
     const mound = sphere(1, sand, 1.4, -175.15, 0);
     mound.scale.set(4.6, .75, 3.1); mound.castShadow = false;
     anch.add(mound);
@@ -379,10 +379,13 @@ export function buildMooringInstruments(scene) {
     const ax = fx * 2.15, az = fz * 4.6;
     const dl = Math.hypot(ax, az), dx = ax / dl, dz = az / dl;
     const eyeW = [ax - 3.05 * dx, -172.75, az - 3.05 * dz];
+    // ponto intermediário a 38 m do olhal (v5.18.1): sem ele a
+    // catenária quebrava em ângulo junto à âncora no QA visual
     lines.add(tubePath(
       [[fx, Y + 1.38, fz], [fx * 1.45, -40, fz * 2.5], [fx * 1.85, -130, fz * 3.9],
-       [eyeW[0] - 17 * dx, -174.35, eyeW[2] - 17 * dz], eyeW],
-      0.16, M.steelDark, 40,
+       [eyeW[0] - 38 * dx, -158, eyeW[2] - 38 * dz],
+       [eyeW[0] - 16 * dx, -174.3, eyeW[2] - 16 * dz], eyeW],
+      0.16, M.steelDark, 48,
     ));
     addLinks([eyeW[0] - 3 * dx, -173.05, eyeW[2] - 3 * dz], eyeW);
     addShackle(eyeW, [dx, dz]);

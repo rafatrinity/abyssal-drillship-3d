@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, label, person, glowSprite } from '../builders.js?v=5.18.0';
-import { registerPart, registry } from '../catalog.js?v=5.18.0';
-import { DECK_Y } from '../ship.js?v=5.18.0';
+import { M, box, cyl, sphere, pipeBetween, tubePath, label, person, glowSprite } from '../builders.js?v=5.18.1';
+import { registerPart, registry } from '../catalog.js?v=5.18.1';
+import { DECK_Y } from '../ship.js?v=5.18.1';
 
 // LOGÍSTICA DE CONVÉS — pipe deck, estoque de riser, guindastes AHC, ANM vizinha
 const Y = DECK_Y;
@@ -245,7 +245,7 @@ export function buildDeckLogistics(scene) {
     'Aço forjado F22, pintura amarela submarina', '~4,5 m de altura típica'));
   g.add(label('Árvore de natal', [58, -164, -52], '#00e5ff', .9));
 
-  // ---------- Defensas pneumáticas Yokohama (issue #82, v5.18.0) ----------
+  // ---------- Defensas pneumáticas Yokohama (issue #82, v5.18.1) ----------
   // Consolidadas aqui (as esferas simples de ship.js saíram): 6
   // defensas Ø3,3 × 6,5 m (ISO 17357, REFERÊNCIA TÍPICA — revisão
   // Gemini recusou o envelope antigo de 8,3 × 4,4 m) penduradas no
