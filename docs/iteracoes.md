@@ -1116,3 +1116,16 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   reutilizável (#74) provando reuso/LRU com segunda zona, QA de memória
   5× entra/sai em aparelho real (#71/#72) e #85/#86 aguardando confirmação
   visual. Issues #71/#72/#73 seguem abertas.
+- QA visual v5.24.0 no site publicado (navegador): primeira carga ainda
+  v5.23.0 (deploy/cache), após recarregar badge v5.24.0 e cena montada sem
+  erro óbvio. Busca "consoles" voou à ponte e ligou raio-X DP (consoles/
+  telas magenta translúcidos, sem conteúdo realista vazando). No realista,
+  pela frente veem-se sobretudo os versos lisos das telas pelo vidro;
+  orbitando para lateral/ré, faces detalhadas discerníveis e diferenciadas
+  (ECDIS/carta, radar com anéis/varredura, conning e status foram os mais
+  claros; DP/CCTV não identificados um a um com segurança). Noite: telas
+  seguem acesas/distinguíveis pelo vidro e retorno ao dia OK. Corte lateral
+  ligou/desligou sem travar nem vazamento visível na ponte. Recentrar e
+  voltar aos consoles sem erro óbvio. Não verificados: rede/console/
+  memória interna e enquadramento estável ideal de ré por fora (órbita da
+  automação lenta; uma órbita grande atravessou a ponte).
