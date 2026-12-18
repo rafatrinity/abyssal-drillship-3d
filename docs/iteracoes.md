@@ -942,3 +942,26 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   horizonte nítida no QA — parte pode ser artefato da degradação, mas
   #85 segue aberta p/ confirmação em aparelho real antes de nova rodada
   de valores. Próxima fila: #81/#86 (poças/chuva), #88/#87, LOD #71/#72.
+
+### v5.21.0 chuva/spray/poças legíveis (2026-12-18, ciclo automático, issue #86)
+- Chuva: 2.600→5.200 gotas (mesmo 1 draw call LineSegments), alfa
+  0,62→0,72 dia / 0,38→0,44 noite, atenuação por distância no shader
+  (reforço leve <120 m, fade até 0,35× em 380 m) contra ruído ao longe
+  e overdraw. Inclinação ~28° e comprimento dos riscos inalterados.
+- Spray: 950→1.500 pontos, tamanho máximo 58→34 px e núcleo mais
+  definido (smoothstep 0,5→0,18) — nuvem de gotas, não fita de espuma;
+  noite alfa 0,36→0,55 e cor 0x4d687d→0x8fb0c4. Altura 2–6 m mantida
+  (TÍPICO). Poças: opacidade 0,85 dia/0,78 noite, envMap noite
+  1,3→1,8, emissive noturno quente 0x5a4526 casado aos floodlights
+  reais da cena (0xffdfae no main); dia mantém azul-acinzentado.
+- Revisão cruzada Gemini (API 3.5 Flash-Lite;
+  `docs/research/gemini-{plano,review}-chuva-v521.txt`): plano e diff
+  APROVADOS COM RESSALVAS — aceitos alfa noturno moderado (0,44, não
+  0,50) e envMap 1,8 (não 2,0); contestado "âmbar incoerente" com
+  evidência (floodlights são quentes no código). Ressalva restante:
+  fill-rate mobile com 5.200 gotas — validar FPS em aparelho real.
+- Testes: node --check em todos os JS/scripts; test-avatar 63/63;
+  test-escape-routes OK; test-deck-fittings OK.
+- Próxima fila: #88 (fundo do mar/fog submerso), #87 restante (PSV:
+  ponte acesa/carga; defensas já resolvidas na v5.18), LOD #71/#72.
+  Issue #86 segue aberta até QA visual confirmar os critérios.

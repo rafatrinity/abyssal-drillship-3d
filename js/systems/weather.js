@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere } from '../builders.js?v=5.20.0';
-import { registerPart, registry } from '../catalog.js?v=5.20.0';
-import { DECK_Y } from '../ship.js?v=5.20.0';
+import { M, box, cyl, sphere } from '../builders.js?v=5.21.0';
+import { registerPart, registry } from '../catalog.js?v=5.21.0';
+import { DECK_Y } from '../ship.js?v=5.21.0';
 
 // CLIMA (issue #9 / roadmap realismo / issue #40 Trilha E): chuva inclinada
 // pelo vento, céu fechado (overcast) dinâmico no modo realista diurno, spray
@@ -106,7 +106,7 @@ export function buildWeather(scene) {
   scene.add(overcastDome);
 
   // ---------- chuva: LineSegments com wrap vertical no shader ----------
-  const DROPS = 2600;
+  const DROPS = 5200; // issue #86: 2600 sumia contra o céu (1 draw call)
   const rPos = new Float32Array(DROPS * 2 * 3);
   const rTip = new Float32Array(DROPS * 2);
   const rSeed = new Float32Array(DROPS * 2);
@@ -143,8 +143,12 @@ export function buildWeather(scene) {
         p += aTip * vec3(${WIND[0].toFixed(1)}, ${(-FALL).toFixed(1)}, ${WIND[1].toFixed(1)}) * len;
         vFade = smoothstep(0.0, 8.0, y) * (1.0 - smoothstep(${RAIN_H - 12}.0, ${RAIN_H}.0, y));
         vTip = 0.45 + 0.55 * aTip;
-        vDepth = 0.62 + 0.38 * aSeed;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        // atenuação por distância (#86): perto reforça leve, longe some
+        // sem virar ruído/cintilação; também corta fill-rate do overdraw
+        float dist = max(-mv.z, 1.0);
+        vDepth = (0.62 + 0.38 * aSeed) * mix(1.15, 0.35, smoothstep(120.0, 380.0, dist));
+        gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `
       uniform vec3 uColor; uniform float uIntensity; uniform float uAlpha;
@@ -155,7 +159,7 @@ export function buildWeather(scene) {
   g.add(rain);
 
   // ---------- spray: Points cíclicos junto à linha d'água ----------
-  const SPRAY = 950;
+  const SPRAY = 1500; // issue #86: nuvem de gotas, não fita de espuma
   const sPos = new Float32Array(SPRAY * 3);
   const sDir = new Float32Array(SPRAY * 2);
   const sSeed = new Float32Array(SPRAY);
@@ -195,7 +199,7 @@ export function buildWeather(scene) {
         p.x += aDir.x * cycle * 2.8 + cycle * ${WIND[0].toFixed(1)} * 0.35;
         p.z += aDir.y * cycle * 2.8 + cycle * ${WIND[1].toFixed(1)} * 0.35;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_PointSize = clamp((16.0 + 52.0 * cycle) * uPixelRatio * 75.0 / max(-mv.z, 1.0), 2.5, 58.0);
+        gl_PointSize = clamp((10.0 + 30.0 * cycle) * uPixelRatio * 75.0 / max(-mv.z, 1.0), 2.0, 34.0);
         vAlpha = (1.0 - cycle) * smoothstep(0.0, 0.12, cycle);
         gl_Position = projectionMatrix * mv;
       }`,
@@ -203,7 +207,7 @@ export function buildWeather(scene) {
       uniform float uIntensity; uniform float uAlpha; uniform vec3 uColor; varying float vAlpha;
       void main() {
         float d = length(gl_PointCoord - 0.5);
-        float a = smoothstep(0.5, 0.06, d) * uAlpha * uIntensity * vAlpha;
+        float a = smoothstep(0.5, 0.18, d) * uAlpha * uIntensity * vAlpha; // núcleo definido (#86)
         if (a < 0.004) discard;
         gl_FragColor = vec4(uColor, a);
       }`,
@@ -623,17 +627,19 @@ export function buildWeather(scene) {
     const night = !!app.night;
     rainUniforms.uTime.value = t;
     rainUniforms.uIntensity.value = intensity;
-    rainUniforms.uAlpha.value = night ? 0.38 : 0.62;
+    rainUniforms.uAlpha.value = night ? 0.44 : 0.72; // #86 (noite moderado: revisão Gemini)
     rainUniforms.uColor.value.setHex(night ? 0x6f8fa8 : 0x9cb4c8);
 
     sprayUniforms.uTime.value = t;
     sprayUniforms.uIntensity.value = intensity;
-    sprayUniforms.uAlpha.value = night ? 0.36 : 0.68;
-    sprayUniforms.uColor.value.setHex(night ? 0x4d687d : 0xddebf5);
+    sprayUniforms.uAlpha.value = night ? 0.55 : 0.68; // #86: spray visível à noite
+    sprayUniforms.uColor.value.setHex(night ? 0x8fb0c4 : 0xddebf5);
 
-    puddleMat.envMapIntensity = night ? 1.3 : 1.7;
-    puddleMat.opacity = (night ? 0.62 : 0.8) * intensity;
-    puddleMat.emissiveIntensity = night ? 0.45 : 0.9;
+    puddleMat.envMapIntensity = night ? 1.8 : 1.7; // #86 (2,0 estouraria: revisão Gemini)
+    puddleMat.opacity = (night ? 0.78 : 0.85) * intensity;
+    // noite: reflexo quente dos floodlights reais da cena (0xffdfae no main)
+    puddleMat.emissive.setHex(night ? 0x5a4526 : 0x2c4a66);
+    puddleMat.emissiveIntensity = night ? 0.55 : 0.9;
 
     const ringAlpha = night ? 0.34 : 0.62;
     for (const ring of rings) {

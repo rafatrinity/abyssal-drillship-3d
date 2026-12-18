@@ -1,0 +1,35 @@
+{
+  "status": 200,
+  "text": "**VEREDITO: APROVADO COM RESSALVAS**\n\n**Pontos positivos:**\n* Correções adequadas para mobile (otimização do tamanho máximo de pontos e atenuação de distância para chuva).\n* Alinhamento correto da emissiva das poças à noite com a cor quente dos floodlights da cena (`0xffdfae`).\n\n**Ressalvas / Alertas:**\n1. **Aumento de contagem (Performance):** Dobrar os drops de chuva (`5200`) e aumentar o spray (`1500`) em dispositivos móveis (`Three.js mobile`) pode impactar o *fill-rate* e causar quedas de FPS em aparelhos intermediários/de entrada, apesar da atenuação por distância adicionada.\n2. **Coerência de cores noturnas:** O spray noturno foi ajustado para `0x8fb0c4` (mais claro/azulado), o que ajuda na visibilidade citada na issue #86, mas vale testar se não contrasta excessivamente com o tom quente dos floodlights (`0xffdfae`) refletidos nas poças.",
+  "raw": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "**VEREDITO: APROVADO COM RESSALVAS**\n\n**Pontos positivos:**\n* Correções adequadas para mobile (otimização do tamanho máximo de pontos e atenuação de distância para chuva).\n* Alinhamento correto da emissiva das poças à noite com a cor quente dos floodlights da cena (`0xffdfae`).\n\n**Ressalvas / Alertas:**\n1. **Aumento de contagem (Performance):** Dobrar os drops de chuva (`5200`) e aumentar o spray (`1500`) em dispositivos móveis (`Three.js mobile`) pode impactar o *fill-rate* e causar quedas de FPS em aparelhos intermediários/de entrada, apesar da atenuação por distância adicionada.\n2. **Coerência de cores noturnas:** O spray noturno foi ajustado para `0x8fb0c4` (mais claro/azulado), o que ajuda na visibilidade citada na issue #86, mas vale testar se não contrasta excessivamente com o tom quente dos floodlights (`0xffdfae`) refletidos nas poças.",
+              "thoughtSignature": "EqMBCqABAVjVB3uejq1p4fIuxWXbS1yUtVj4s8lpeF5oj+G6poeTJ9dmR3+WMXV/idnVb+YAqIz4nzTf3MKgD2Eoc2MsG5h/CY8EKhw2SosXfwnoiEJLO6885n81Vw6UsDL4VCQVWWGF8ozNQbl6Gx09kr6813veksvA8rS3+py7Ow8iWREBzxn1MASA/DlrpELOrrLzJ9E4RcDhHv/NkbcrdhYNJA=="
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 2027,
+      "candidatesTokenCount": 243,
+      "totalTokenCount": 2270,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 2027
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "HWAla_f8PK-T-8YPpMjOgAc"
+  }
+}
