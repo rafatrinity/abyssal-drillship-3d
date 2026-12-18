@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.12.1';
-import { registerPart, registry } from './catalog.js?v=5.12.1';
-import { buildCrewMember } from './crew.js?v=5.12.1';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.13.0';
+import { registerPart, registry } from './catalog.js?v=5.13.0';
+import { buildCrewMember } from './crew.js?v=5.13.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 12000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -639,7 +639,7 @@ export function buildShip(scene) {
     pipe.rotation.z = Math.PI / 2; aft.add(pipe);
   }
   const contColors = [0x1565c0, 0x2e7d32, 0xb3271e, 0xef6c00, 0x455a64];
-  [[-92, -12], [-92, -5], [-80, -13], [-104, 8], [-92, 13], [-40, 15], [-40, -16]].forEach(([x, z], i) => {
+  [[-92, -12], [-92, -5], [-80, -13], [-104, 8], [-92, 13], [-40, 12.8]].forEach(([x, z], i) => {
     const mat = new THREE.MeshStandardMaterial({ color: contColors[i % contColors.length], roughness: .6, metalness: .3 });
     aft.add(box(12.2, 2.9, 2.9, mat, x, DECK_Y + 1.45 + (i === 2 ? 2.9 : 0), z));
   });
@@ -662,24 +662,8 @@ export function buildShip(scene) {
     standard: 'API RP 16Q · DNV-OS-F201',
   });
 
-  // guindastes de pedestal (2)
-  const cranes = new THREE.Group();
-  for (const [x, s, ang] of [[-38, 1, .5], [38, -1, -.7]]) {
-    cranes.add(cyl(2.6, 3.2, 16, M.yellow, x, DECK_Y + 8, s * 17, 18));
-    cranes.add(box(6, 4.5, 5, M.yellow, x, DECK_Y + 18, s * 17));
-    const tip = [x + Math.cos(ang) * 34, DECK_Y + 40, s * 17 + Math.sin(ang) * 20 * s];
-    cranes.add(lattice([x, DECK_Y + 20, s * 17], tip, 2.6, 1.1, M.yellow, 7));
-    cranes.add(pipeBetween(tip, [tip[0], DECK_Y + 14, tip[2]], .06, M.steelDark));
-    cranes.add(box(1.4, 1.8, 1.4, M.steelDark, tip[0], DECK_Y + 13, tip[2]));
-  }
-  add(cranes, {
-    id: 'cranes', system: 'drilling', name: 'Guindastes de pedestal',
-    brief: 'Dois guindastes offshore para movimentação de cargas, risers e equipamentos submarinos.',
-    detail: '<p>Capacidade típica de 85–100 t com compensação de heave para içamentos submarinos.</p>',
-    material: 'Aço estrutural, cabos de aço galvanizado',
-    dimensions: 'Lança ~45 m · 85–100 t',
-    standard: 'API Spec 2C · EN 13852',
-  });
+  // Guindastes: conjunto único em systems/deck-logistics.js (issue #77);
+  // os 2 amarelos duplicados que ficavam aqui foram removidos na v5.13.0.
 
   // ---------- propulsores azimutais DP (sob o casco) ----------
   const thrusters = new THREE.Group();

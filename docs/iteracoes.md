@@ -576,3 +576,38 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   brilho do flare tremulante/fragmentado, alongado até a borda inferior
   por perspectiva), chuva-noite PASS (estrelas somem com a chuva e
   voltam ao desligar). #84 segue aberta pelas ressalvas.
+
+### v5.13.0 guindastes consolidados knuckle boom 3×100 t + 1 AHC 165 t (2026-12-17, ciclo automático, issue #77)
+- Fim da duplicação: os 2 guindastes amarelos de `ship.js` foram removidos;
+  resta um único conjunto de 4 em `deck-logistics.js`, uma única ficha na
+  busca (`deck-cranes`). Configuração DOCUMENTADA da classe: Deepwater
+  Pontus (DSME 12000, spec sheet Transocean 2018) — 3 knuckle boom de
+  100 t (25 t a 45 m) + 1 submarino AHC de 165 t. HIPÓTESE: AHC a
+  vante/boreste (alcance ao moonpool/PSV), posições (±38, ±17,2) com
+  pedestal Ø 4,0 m (AHC Ø 4,8 m) dentro do guarda-corpo, lança
+  articulada geométrica ~35 m na pose (main boom + jib seção caixão).
+- Rigging detalhado: A-frame e pendentes, cilindros hidráulicos da
+  articulação com haste cromada, tambores/enroladores, moitão com duas
+  quedas, gancho e lingas vazias, cabine envidraçada com limpa-vidro,
+  plataforma com guarda-corpo e escada no pedestal, placa SWL nas
+  laterais da casa, luz de obstrução vermelha (ápice/ponta, glow à
+  noite) e anel de raio de giro pintado no convés. Casa gira devagar
+  (slew ±0,16 rad); pedestal/plataforma/anel ficam fixos.
+- Contêineres centrais que estavam sobre os pedestais de ré: um recuado
+  p/ (-40, 12,8), outro removido (sem vaga livre a ré/bombordo sem
+  sobrepor rack de risers/pátio de skips). `nav-zones.js` atualizado
+  (4 pedestais, sobreposições obsoletas removidas; restam documentadas
+  pedestal ré/boreste × KO drum e ré/bombordo × centrífuga, fatias
+  #60/#76).
+- Gemini (Hydrogen 503; fallback 3.5 Flash-Lite) aprovou a configuração
+  3+1 e contestou lança treliçada × knuckle boom da referência — aceito,
+  modelado articulado; AHC perto do moonpool — aceito. Revisão cruzada do
+  diff APROVOU com ressalvas: aceitos pino da articulação em const e
+  cache da textura das placas SWL; contestado dispose do glowSprite
+  (textura compartilhada, cena não recarrega). Textos em
+  `docs/research/gemini-{plano,review}-guindastes-v513.txt`.
+- Testes: node --check em todos os JS/scripts, test-avatar 63/63,
+  git diff --check. Verificação visual no site publicado neste ciclo
+  (mexeu em visual). Issue #77 segue aberta até o QA visual confirmar.
+- Próxima fila: P0s #78 (passarelas/rotas de fuga), #79 (risers/gantry)
+  e LOD #71/#72.

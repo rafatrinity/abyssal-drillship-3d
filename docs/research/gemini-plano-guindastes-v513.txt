@@ -1,0 +1,13 @@
+Como revisor técnico do projeto NS Abissal, aqui estão minhas respostas diretas:
+
+1. **Plausibilidade da configuração 3+1:** Sim, é totalmente plausível e representa o estado da arte para drillships de 7ª geração (classe DSME/Samsung 12000). A combinação de 3 guindastes de serviço/convés (100t) com um guindaste pesado AHC dedicado a operações submarinas (165t) atende perfeitamente à logística de poços em lâmina d'água ultraprofunda.
+
+2. **Objeções ao plano:**
+   - **Cinemática da Lança:** Há uma contradição conceitual no plano: a referência cita *Knuckle Boom Cranes*, mas o plano menciona "lança treliçada ~38m geométrica". Para guindastes offshore modernos nessa faixa de capacidade, o design *knuckle boom* (articulado) é o padrão da indústria (melhor envelope de trabalho e menor altura em descanso). Se optar por treliçada convencional (*stiff-leg*), deve-se ajustar a nomenclatura.
+   - **Posição do AHC:** O guindaste AHC de 165t deve ficar posicionado preferencialmente a bombordo ou boreste na tubeira/moonpool popa ou à meia-nau, próximo à área de manuseio de árvores de natal (subsea tree laydown area), garantindo o *reach* sobre o poço e zonas de splash zone sem interferir na movimentação geral de carga do convés.
+   - **Rotas de fuga:** Com o raio externo do pedestal em 19.6m e borda em 20.4m, é vital garantir que o giro da cabine e o estaiamento/lança em posição de descanso não invadam as áreas de escape primárias ( Muster Stations).
+
+3. **O que contestaria antes de aprovar:**
+   - Exigiria a **clareza geométrica entre Knuckle Boom e Lança Telescópica/Treliçada**, pois afeta diretamente a animação de rotação e o envelope de colisão.
+   - Validaria se o torque de giro e a inércia do modelo 3D refletem a classe correta para a animação lenta proposta, evitando efeito visual "arcade".
+   - Condicionaria a aprovação à verificação de que o guindaste AHC (165t) está locado na posição exata de atendimento primário ao *moonpool/drill floor*, e não apenas esteticamente simétrico no convés.

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, lattice, label, person } from '../builders.js?v=5.12.1';
-import { registerPart, registry } from '../catalog.js?v=5.12.1';
-import { DECK_Y } from '../ship.js?v=5.12.1';
+import { M, box, cyl, sphere, pipeBetween, tubePath, label, person, glowSprite } from '../builders.js?v=5.13.0';
+import { registerPart, registry } from '../catalog.js?v=5.13.0';
+import { DECK_Y } from '../ship.js?v=5.13.0';
 
 // LOGÍSTICA DE CONVÉS — pipe deck, estoque de riser, guindastes AHC, ANM vizinha
 const Y = DECK_Y;
@@ -47,23 +47,142 @@ export function buildDeckLogistics(scene) {
     'Aço X-80, espuma sintática, Kevlar', 'Juntas 22,8–27,4 m · flutuador Ø ~1,35 m'));
   g.add(label('Estoque de riser', [-66, Y + 7, 13], '#00e5ff', .9));
 
+  // ---------- Guindastes de pedestal knuckle boom (issue #77, v5.13.0) ----------
+  // Conjunto ÚNICO: os 2 guindastes amarelos duplicados de ship.js foram
+  // removidos. Configuração DOCUMENTADA da classe (Deepwater Pontus,
+  // DSME 12000, spec sheet Transocean 2018): 3 guindastes knuckle boom
+  // de 100 t (25 t a 45 m de raio) + 1 guindaste submarino AHC de 165 t.
+  // HIPÓTESE p/ o NS Abissal: AHC a vante/boreste (alcance ao moonpool e
+  // ao bordo do PSV), posições (±38, ±17,2) e lança articulada geométrica
+  // de ~35 m (main boom ~20,5 m + jib ~14,6 m) — o alcance de 45 m da
+  // ficha da classe é com a lança estendida, não a pose modelada.
+  const beamBetween = (a, b, w, h, mat) => {
+    const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b);
+    const len = va.distanceTo(vb);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, len), mat);
+    m.position.copy(va).add(vb).multiplyScalar(.5);
+    m.lookAt(vb); m.castShadow = true; m.receiveShadow = true;
+    return m;
+  };
+  const swlTexCache = new Map();
+  const swlPlate = (text) => {
+    if (!swlTexCache.has(text)) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 96;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#f2f5f7'; ctx.fillRect(0, 0, 256, 96);
+    ctx.strokeStyle = '#b3271e'; ctx.lineWidth = 8; ctx.strokeRect(4, 4, 248, 88);
+    ctx.fillStyle = '#16324f'; ctx.font = 'bold 40px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, 128, 50);
+    const tex = new THREE.CanvasTexture(c); tex.anisotropy = 8;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    swlTexCache.set(text, tex);
+    }
+    return new THREE.Mesh(new THREE.PlaneGeometry(2.6, .98),
+      new THREE.MeshStandardMaterial({ map: swlTexCache.get(text), roughness: .6 }));
+  };
   const cranes = new THREE.Group();
-  for (const [x, z, dir] of [[38, 18.5, 1], [38, -18.5, -1], [-38, 18.5, 1], [-38, -18.5, -1]]) {
-    const crane = new THREE.Group(); crane.userData.noBatchSubtree = true; crane.position.set(x, Y, z);
-    crane.add(cyl(2.4, 2.9, 13, M.white, 0, 6.5, 0, 18));
-    crane.add(box(5.4, 4.4, 4.6, M.pipeRed, 0, 15, 0));
-    crane.add(box(2.4, 2.2, 2.6, M.glass, 2.6, 15.4, 0));
-    const boom = lattice([0, 16.5, 0], [dir * 6, 34, dir * 26], 2.2, 1.1, M.pipeRed, 7);
-    crane.add(boom);
-    crane.add(pipeBetween([dir * 6, 34, dir * 26], [dir * 6, 12, dir * 26], .07, M.rubber));
-    crane.add(box(1.7, 1.7, 1.7, M.steelDark, dir * 6, 11, dir * 26));
-    cranes.add(crane);
-    registry.animated.push((t) => { crane.rotation.y = Math.sin(t * .11 + x) * .22; });
+  // [x, z, dxBoom, ahc] — boom aponta p/ fora do bordo, levemente p/ vante
+  // nos de vante e p/ ré nos de ré (longe da torre).
+  for (const [x, z, dx, ahc] of [[38, 17.2, .35, true], [38, -17.2, .35, false],
+                                 [-38, 17.2, -.35, false], [-38, -17.2, -.35, false]]) {
+    const dir = Math.sign(z), pr = ahc ? 2.4 : 2.0; // raio do pedestal
+    const fixed = new THREE.Group(); fixed.position.set(x, Y, z);
+    // anel de raio de giro pintado no convés (não gira com a casa)
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(pr + 1.6, .09, 6, 40), M.yellow);
+    ring.rotation.x = Math.PI / 2; ring.position.y = .07; ring.receiveShadow = true;
+    fixed.add(ring);
+    fixed.add(cyl(pr + .35, pr + .55, .8, M.steelDark, 0, .4, 0, 20));       // base/flange
+    fixed.add(cyl(pr * .92, pr, 12.2, M.white, 0, 6.9, 0, 20));              // pedestal
+    fixed.add(cyl(pr + 1.1, pr + 1.1, .18, M.steelDark, 0, 12.6, 0, 24));    // plataforma
+    const rail = new THREE.Mesh(new THREE.TorusGeometry(pr + 1.05, .045, 6, 36), M.yellow);
+    rail.rotation.x = Math.PI / 2; rail.position.y = 13.65; rail.castShadow = true;
+    fixed.add(rail);
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      fixed.add(pipeBetween([Math.cos(a) * (pr + 1.05), 12.7, Math.sin(a) * (pr + 1.05)],
+                            [Math.cos(a) * (pr + 1.05), 13.65, Math.sin(a) * (pr + 1.05)], .04, M.yellow, 6));
+    }
+    // escada de acesso pelo lado interno (gaiola simplificada: trilhos+degraus)
+    for (const sx of [-.28, .28])
+      fixed.add(pipeBetween([sx, .2, -(pr + .35)], [sx, 12.6, -(pr + .35)], .045, M.yellow, 6));
+    for (let i = 0; i < 16; i++)
+      fixed.add(pipeBetween([-.28, .8 + i * .74, -(pr + .35)], [.28, .8 + i * .74, -(pr + .35)], .035, M.yellow, 6));
+    cranes.add(fixed);
+
+    // casa + lança giram (slew lento); frame local: +Z = p/ fora do bordo
+    const slew = new THREE.Group(); slew.userData.noBatchSubtree = true;
+    slew.position.set(x, Y, z);
+    const baseYaw = Math.atan2(dx, dir);
+    slew.add(cyl(pr + .25, pr + .25, 1.0, M.steelDark, 0, 13.4, 0, 20));     // anel de giro
+    slew.add(box(4.8, 4.0, 5.6, M.pipeRed, 0, 15.9, -.4));                   // casa de máquinas
+    slew.add(box(2.0, 2.1, 2.2, M.glass, 1.9, 16.3, 2.2));                   // cabine envidraçada
+    slew.add(box(2.1, .18, 2.3, M.steelDark, 1.9, 17.45, 2.2));              // teto da cabine
+    slew.add(pipeBetween([1.15, 15.4, 3.32], [2.65, 17.1, 3.32], .035, M.rubber, 6)); // limpa-vidro
+    // tambores/enroladores na traseira da casa (main + auxiliar)
+    for (const [wy, wr] of [[15.2, 1.05], [16.9, .8]]) {
+      const drum = cyl(wr, wr, 2.6, M.steelDark, 0, wy, -3.6, 16);
+      drum.rotation.z = Math.PI / 2; slew.add(drum);
+      for (const fx of [-1.35, 1.35]) {
+        const fl = cyl(wr + .22, wr + .22, .14, M.pipeRed, fx, wy, -3.6, 16);
+        fl.rotation.z = Math.PI / 2; slew.add(fl);
+      }
+      const wrap = cyl(wr * .92, wr * .92, 2.3, M.rubber, 0, wy, -3.6, 16);
+      wrap.rotation.z = Math.PI / 2; slew.add(wrap);
+    }
+    // A-frame + pendentes
+    const apex = [0, 23.5, -2.6];
+    for (const sx of [-1.9, 1.9])
+      slew.add(pipeBetween([sx, 17.6, -2.8], apex, .17, M.pipeRed, 10));
+    slew.add(pipeBetween([-1.9, 17.6, -2.8], [1.9, 17.6, -2.8], .12, M.pipeRed, 8));
+    // lança articulada (knuckle boom): main boom + jib em seção caixão
+    const foot = [0, 17.2, 2.0], knuckle = [0, 31.5, 16.5], tip = [0, 35.5, 30.5];
+    slew.add(beamBetween(foot, knuckle, 1.5, 1.9, M.pipeRed));
+    slew.add(beamBetween(knuckle, tip, 1.05, 1.3, M.pipeRed));
+    const hingePin = cyl(1.05, 1.05, 1.9, M.steelDark, knuckle[0], knuckle[1], knuckle[2], 14);
+    hingePin.rotation.z = Math.PI / 2; // eixo Y do cilindro -> X (transversal à lança)
+    slew.add(hingePin);
+    // cilindros hidráulicos: elevação do main boom e da articulação
+    slew.add(pipeBetween([0, 14.6, 2.6], [0, 25.5, 10.6], .34, M.steelDark, 12));
+    slew.add(pipeBetween([0, 14.6, 2.6], [0, 21.5, 7.2], .22, M.pipe, 10));  // haste cromada
+    slew.add(pipeBetween([0, 29.2, 12.2], [0, 34.6, 23.5], .26, M.steelDark, 12));
+    slew.add(pipeBetween([0, 29.2, 12.2], [0, 32.6, 18.6], .17, M.pipe, 10));
+    // pendentes do A-frame à articulação e à ponta
+    for (const sx of [-.55, .55]) {
+      slew.add(pipeBetween([apex[0] + sx * .4, apex[1], apex[2]], [sx, knuckle[1] + .6, knuckle[2]], .06, M.steelDark, 6));
+      slew.add(pipeBetween([sx, knuckle[1] + .6, knuckle[2]], [sx * .6, tip[1] + .4, tip[2] - .8], .05, M.steelDark, 6));
+    }
+    // içamento: 2 quedas da ponta ao moitão, gancho e lingas vazias (sem carga)
+    const blockY = 13.5;
+    for (const sx of [-.32, .32])
+      slew.add(pipeBetween([sx, tip[1], tip[2]], [sx, blockY + 1.1, tip[2]], .055, M.rubber, 6));
+    slew.add(box(.95, 2.0, .55, M.yellow, 0, blockY, tip[2]));               // moitão
+    slew.add(box(1.0, .5, .6, M.steelDark, 0, blockY - .55, tip[2]));        // faixa do moitão
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(.42, .11, 8, 18, Math.PI * 1.45), M.steelDark);
+    hook.position.set(0, blockY - 1.55, tip[2]); hook.rotation.z = Math.PI * .78;
+    hook.castShadow = true; slew.add(hook);
+    for (const sx of [-.7, .7])                                              // lingas penduradas
+      slew.add(pipeBetween([0, blockY - 1.8, tip[2]], [sx, blockY - 3.6, tip[2]], .045, M.steelDark, 6));
+    // placa SWL nas laterais da casa + luzes de obstrução (ápice e ponta)
+    for (const sx of [-1, 1]) {
+      const plate = swlPlate(ahc ? 'SWL 165 t' : 'SWL 100 t');
+      plate.position.set(sx * 2.42, 16.1, -.4); plate.rotation.y = sx * Math.PI / 2;
+      slew.add(plate);
+    }
+    const lampMat = new THREE.MeshStandardMaterial({ color: 0x550000, emissive: 0xff2211, emissiveIntensity: 1.6 });
+    slew.add(sphere(.17, lampMat, apex[0], apex[1] + .35, apex[2]));
+    slew.add(sphere(.15, lampMat, tip[0], tip[1] + .75, tip[2] - .8));
+    const glow = glowSprite(0xff4433, 3.2); glow.position.set(apex[0], apex[1] + .35, apex[2]);
+    slew.add(glow);
+    cranes.add(slew);
+    const phase = x * .07 + (dir > 0 ? 0 : 2.1);
+    registry.animated.push((t) => { slew.rotation.y = baseYaw + Math.sin(t * .07 + phase) * .16; });
   }
-  add(cranes, meta('deck-cranes', 'Guindastes de convés com AHC',
-    'Quatro guindastes de pedestal com compensação ativa de heave para cargas e equipamentos submarinos.',
-    '<p>Descem equipamentos pelo moonpool e bordos e movimentam cargas dos PSVs mesmo com o navio balançando.</p>',
-    'Aço de alta resistência, lança treliçada', 'SWL 85–165 t típico · lança 40–50 m'));
+  add(cranes, meta('deck-cranes', 'Guindastes de pedestal knuckle boom (3×100 t + 1 AHC 165 t)',
+    'Quatro guindastes de lança articulada: três de convés de 100 t e um submarino com compensação ativa de heave (AHC) de 165 t a vante/boreste.',
+    '<p><b>DOCUMENTADO (classe):</b> a spec sheet do Deepwater Pontus (DSME 12000, Transocean 2018) lista três guindastes knuckle boom de 100 t (25 t a 45 m de raio) e um guindaste submarino AHC de 165 t. <b>HIPÓTESE (NS Abissal):</b> posições (±38 m, ±17,2 m), AHC a vante/boreste pelo alcance ao moonpool e ao bordo do PSV, e a pose modelada da lança (~35 m geométricos; o alcance de 45 m é com a lança estendida). Movimentam cargas do PSV, risers e equipamentos submarinos; o AHC compensa o heave para içamentos pela splash zone. Rigging modelado: A-frame e pendentes, cilindros hidráulicos da articulação, tambores, moitão com duas quedas, gancho e lingas, cabine envidraçada, plataforma/escada do pedestal, placa SWL, luz de obstrução e anel de raio de giro no convés.</p>',
+    'Aço de alta resistência, lança articulada seção caixão, cabos de aço galvanizado',
+    '3× SWL 100 t + 1× AHC 165 t · lança ~35 m na pose (45 m estendida, classe) · pedestal Ø 4,0–4,8 m'));
 
   const anm = new THREE.Group(); anm.position.set(58, -175, -52);
   anm.add(box(9, 1.4, 9, M.steelDark, 0, .7, 0));

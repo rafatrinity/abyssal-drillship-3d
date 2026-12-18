@@ -1,0 +1,36 @@
+**APROVADO** com ressalvas (1 bloqueante e 3 não-bloqueantes).
+
+O diff consolida com elegância a redundância anterior entre `ship.js` e `deck-logistics.js`, alinhando a geometria e os metadados à referência especificada (Deepwater Pontus / DSME 12000). A modelagem procedural dos guindastes knuckle boom (incluindo pedestais, plataformas, escadas, *rigging* com A-frame, tambores, cilindros e cabines) está rica e bem estruturada.
+
+---
+
+### Bloqueantes
+
+1. **`js/systems/deck-logistics.js` (linha ~78)** — **Vazamento de encadeamento sem `.children` / erro de sintaxe implícito**
+   ```javascript
+   slew.add(beamBetween(foot, knuckle, 1.5, 1.9, M.pipeRed));
+   slew.add(beamBetween(knuckle, tip, 1.05, 1.3, M.pipeRed));
+   slew.add(cyl(1.05, 1.05, 1.9, M.steelDark, knuckle[0], knuckle[1], knuckle[2], 14))
+     .children; // <--- Linha órfã e sem efeito prático
+   slew.children[slew.children.length - 1].rotation.z = Math.PI / 2;
+   ```
+   * **Problema:** A chamada `.children` no final da criação do cilindro não faz nada além de retornar a propriedade (que é um array vazio, já que o cilindro recém-criado não tem filhos). O código seguinte (`slew.children[...]`) assume que o último elemento adicionado ao grupo `slew` é o cilindro, mas entre o cilindro e essa linha há a inserção potencial de outros objetos ou a lógica pode falhar se a ordem de inserção for modificada. Além disso, cilindros criados via `cyl()` em `builders.js` já vêm orientados ao longo do eixo Y, portanto rotacioná-los em Z (`Math.PI / 2`) os deitará no eixo X, o que pode deixar o pino da articulação desalinhado com o eixo transversal da lança.
+   * **Correção sugerida:** Atribua o mesh a uma constante e aplique a rotação diretamente nele:
+     ```javascript
+     const hingePin = cyl(1.05, 1.05, 1.9, M.steelDark, knuckle[0], knuckle[1], knuckle[2], 14);
+     hingePin.rotation.z = Math.PI / 2;
+     slew.add(hingePin);
+     ```
+
+---
+
+### Não-bloqueantes
+
+1. **`js/nav-zones.js` (linhas 154-159)** — **Indatação inconsistente / desalinhada no array de sobreposições documentadas**
+   * **Detalhe:** Há linhas com indentação excessiva e espaçamentos mistos (`['container-mid-1', 'ko-drum', ...]`). Embora sintaticamente válido em JavaScript, prejudica a legibilidade do código e o padrão do repositório.
+
+2. **`js/systems/deck-logistics.js` (linha ~56)** — **Uso repetido de `glowSprite` sem descarte explícito**
+   * **Detalhe:** A função `glowSprite` é instanciada para cada um dos 4 guindastes em loop. Caso o sistema recarregue cenas ou limpe recursos (`dispose`), vale verificar se `glowSprite` gerencia corretamente texturas e materiais próprios para evitar pequenos vazamentos de memória de GPU em trocas frequentes de estado.
+
+3. **`js/systems/deck-logistics.js` (linha ~60)** — **Criação de `CanvasTexture` em tempo de execução sem otimização de reuso**
+   * **Detalhe:** A função `swlPlate` cria um elemento `<canvas>`, desenha nele via 2D Context e instancia uma `THREE.CanvasTexture` para cada placa de SWL de cada guindaste. Com 4 guindastes gerando placas idênticas (ou com pequenos textos diferentes), idealmente a textura poderia ser gerada uma única vez (ou cacheada) se o método for chamado repetidamente, embora para 4 instâncias estáticas o impacto seja negligenciível.
