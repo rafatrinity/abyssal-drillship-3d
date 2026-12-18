@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, label, person, glowSprite } from '../builders.js?v=5.17.1';
-import { registerPart, registry } from '../catalog.js?v=5.17.1';
-import { DECK_Y } from '../ship.js?v=5.17.1';
+import { M, box, cyl, sphere, pipeBetween, tubePath, label, person, glowSprite } from '../builders.js?v=5.17.2';
+import { registerPart, registry } from '../catalog.js?v=5.17.2';
+import { DECK_Y } from '../ship.js?v=5.17.2';
 
 // LOGÍSTICA DE CONVÉS — pipe deck, estoque de riser, guindastes AHC, ANM vizinha
 const Y = DECK_Y;

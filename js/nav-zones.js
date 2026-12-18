@@ -38,7 +38,7 @@ export const NAV_OBSTACLES = Object.freeze([
   // artificiais que fechem a passagem lateral.
   { id: 'pipe-rack', minX: -95.5, maxX: -80.5, minZ: 5.83, maxZ: 8.69 },
   // Contêineres DNV 20 pés 6,06 × 2,44 m e cestas 6,0 × 2,4 m (issue #80,
-  // v5.17.1): footprints reais, fora de guinchos/KO drum/rotas de fuga.
+  // v5.17.2): footprints reais, fora de guinchos/KO drum/rotas de fuga.
   { id: 'container-aft-1', minX: -93.53, maxX: -87.47, minZ: -12.72, maxZ: -10.28 },
   { id: 'container-aft-2', minX: -95.03, maxX: -88.97, minZ: -6.22, maxZ: -3.78 },
   { id: 'container-aft-3', minX: -83.03, maxX: -76.97, minZ: -14.22, maxZ: -11.78 },

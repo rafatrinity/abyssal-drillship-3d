@@ -793,3 +793,9 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   Ressalva pré-existente observada: convés/casco muito escuros em
   silhueta na vista diurna do navegador de automação (texturas já
   faltaram nesse ambiente em QA anterior) — não mexido nesta fatia.
+- Reverificação v5.17.1 (navegador): badge ok, popa noturna iluminada
+  e legível até a extremidade (ponto cego resolvido). Poças ainda não
+  discerníveis no QA (a renderização do ambiente degrada p/ silhueta
+  escura após minutos). v5.17.2 reforça emissivo/opacidade das poças
+  sem nova rodada de navegador neste ciclo; legibilidade das poças
+  segue não confirmada visualmente e a #81 permanece aberta.
