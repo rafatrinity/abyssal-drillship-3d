@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label } from '../builders.js?v=5.22.0';
-import { registerPart, registry } from '../catalog.js?v=5.22.0';
-import { DECK_Y } from '../ship.js?v=5.22.0';
+import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label } from '../builders.js?v=5.23.0';
+import { registerPart, registry } from '../catalog.js?v=5.23.0';
+import { DECK_Y } from '../ship.js?v=5.23.0';
 
 // =====================================================================
 // ENERGIA + POSICIONAMENTO DINÂMICO (DP3)

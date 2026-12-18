@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, valve, label } from '../builders.js?v=5.22.0';
-import { registerPart } from '../catalog.js?v=5.22.0';
+import { M, box, cyl, sphere, pipeBetween, valve, label } from '../builders.js?v=5.23.0';
+import { registerPart } from '../catalog.js?v=5.23.0';
 
 // INTERIOR DO CASCO — anteparas, conveses internos e praças, para o corte
 // lateral e o raio-X revelarem estrutura de verdade (auditoria 2026-12-16).

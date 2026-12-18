@@ -1030,3 +1030,34 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   confirmados nesta fatia, exceto descida livre por órbita (fica
   como ressalva da issue). Interação muito lenta no navegador de
   automação (arrastos de dezenas de segundos).
+
+### v5.23.0 PSV — ponte acesa e carga detalhada (2026-12-18, ciclo automático, issue #87)
+- Ponte/cabines do PSV acesas à noite: vidros frontais/laterais da ponte,
+  janelas de cabines (3 fileiras laterais + face de ré) em material próprio
+  registrado em `registry.windowMats` (emissive quente 2,2 à noite, mesmo
+  mecanismo da acomodação do sonda). Floodlights de trabalho na face de ré
+  da superestrutura voltados ao convés de carga (lente em `deckLampMats` +
+  halo noturno, sem PointLight novo). Luzes de navegação já existiam.
+- Carga detalhada substituindo caixas lisas 12,2 m e cilindros Ø4,4 m:
+  10 contêineres offshore DNV 2.7-1 de 20 pés (6,06 × 2,44 × 2,59 m,
+  corrugação, corner castings, pad eyes, portas com barras, placa MGW
+  voltada ao sonda) em 1 só altura, peados por correntes dos castings aos
+  tie-downs; 4 tanques de convés horizontais Ø2,4 × 6,0 m em berços
+  (LAMA/BASE OIL/DIESEL/LAMA, boca de visita, respiro, peação); cesta
+  aberta 6 × 2,4 × 1,2 m com subs. Ficha da peça `psv` atualizada com
+  classificação (dimensões/1 alto REFERÊNCIA TÍPICA DNV 2.7-1/UT 755;
+  posições HIPÓTESE).
+- Revisão cruzada Gemini (API 3.5 Flash-Lite;
+  `docs/research/gemini-{plano,review}-psv-v523.txt`): plano APROVADO COM
+  RESSALVAS — aceitos 1 alto (visibilidade de ré/peação) e tanques
+  horizontais Ø2,4 × 6,0 (silos verticais ficam sob o convés); contestado
+  "faltam luzes de navegação" (já modeladas com halo). Diff APROVADO COM
+  RESSALVAS — aceito afastar a cesta da popa (x -34 → -31,5); contestadas
+  colisão tanque×cabeços (z=2,6 × z=±8,7, sem sobreposição) e interferência
+  aérea do tanque (sem estrutura sobre o convés de carga).
+- Testes: node --check em todos os JS/scripts; test-avatar 63/63;
+  test-escape-routes, test-deck-fittings e test-seafloor OK; harness
+  runtime do builder do navio (stub de Three) sem erro — PSV 770 meshes,
+  windowMats/deckLampMats registrados, callbacks animados OK.
+- Próxima fila: LOD #71/#72, #85/#86 aguardando confirmação visual em
+  aparelho real. Issue #87 segue aberta até QA visual confirmar.

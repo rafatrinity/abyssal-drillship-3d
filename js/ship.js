@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.22.0';
-import { registerPart, registry } from './catalog.js?v=5.22.0';
-import { buildCrewMember } from './crew.js?v=5.22.0';
-import { DECK_HATCHES, deckTieDownPoints } from './nav-zones.js?v=5.22.0';
+import { M, box, cyl, sphere, pipeBetween, lattice, railing, label, person, fish, plateTexture, glowSprite } from './builders.js?v=5.23.0';
+import { registerPart, registry } from './catalog.js?v=5.23.0';
+import { buildCrewMember } from './crew.js?v=5.23.0';
+import { DECK_HATCHES, deckTieDownPoints } from './nav-zones.js?v=5.23.0';
 
 // NS Abissal — dimensões de referência (classe Samsung 12000 / 7ª geração):
 // LOA 228 m · boca 42 m · pontal 19 m · calado de operação ~12 m
@@ -1116,11 +1116,32 @@ export function buildShip(scene) {
   }
   psv.add(prism(chamfer(15,17,4), 11, M.white, 30, 6.8, 0));
   psv.add(prism(chamfer(16,18,4.5), 2.8, M.white, 30, 17.8, 0));
+  // Ponte e cabines acesas à noite (issue #87): mesmo mecanismo do sonda
+  // (registry.windowMats, emissive quente 2,2 à noite / 0 de dia — main.js).
+  const psvWinMat = new THREE.MeshStandardMaterial({ color: 0x16384d,
+    emissive: 0xffc978, emissiveIntensity: 0, roughness: .25, metalness: .15 });
+  (registry.windowMats ??= []).push(psvWinMat);
   for (let i=0;i<5;i++){ const gz=-6.4+i*3.2;
-    const pane=box(.3,2.2,2.9,M.glass,38.15-Math.abs(gz)*.06,19.2,gz);
+    const pane=box(.3,2.2,2.9,psvWinMat,38.15-Math.abs(gz)*.06,19.2,gz);
     pane.rotation.z=-.22; pane.rotation.y=-gz*.02; psv.add(pane); }
   for (const sd of [-1,1]) {
-    psv.add(box(13,2.2,.3,M.glass,30,19.2,sd*9.05));
+    psv.add(box(13,2.2,.3,psvWinMat,30,19.2,sd*9.05));
+    // janelas de cabines/mess nas laterais e na face de ré da superestrutura
+    for (const wy of [9.6, 12.4, 15.2]) for (let k=0;k<5;k++)
+      psv.add(box(.95,.75,.14,psvWinMat,25.6+k*2.2,wy,sd*8.56));
+    for (const wy of [9.6, 12.4]) for (const wz of [-5,-2.5,2.5,5])
+      psv.add(box(.14,.75,.95,psvWinMat,22.44,wy,wz));
+    // floodlights de trabalho voltados ao convés de carga (sem PointLight
+    // novo: lente emissiva em deckLampMats + halo noturno, como no sonda)
+    const floodMat = new THREE.MeshStandardMaterial({ color: 0x6b5200,
+      emissive: 0xffdfae, emissiveIntensity: .55, roughness: .4 });
+    registry.deckLampMats.push(floodMat);
+    const flood = box(.5,.7,1.1,M.steelDark,22.2,16.6,sd*5.2);
+    flood.rotation.z = .5; psv.add(flood);
+    const lens = box(.14,.55,.9,floodMat,21.95,16.45,sd*5.2);
+    lens.rotation.z = .5; psv.add(lens);
+    const halo = glowSprite(0xffdfae, 7);
+    halo.position.set(21.6,16.3,sd*5.2); psv.add(halo);
     // asas do passadiço com suporte, para-brisa e guarda-corpo
     psv.add(box(4.8, .35, 3.0, M.white, 30, 17.95, sd * 9.9));
     psv.add(pipeBetween([30, 15.6, sd * 8.4], [30, 17.9, sd * 11.2], .14, M.steelDark));
@@ -1193,9 +1214,94 @@ export function buildShip(scene) {
     drum.rotation.x = Math.PI / 2; psv.add(drum);
     psv.add(box(.45, 1.9, 1.2, M.rubber, 35.6, 3.4, sd * 6.95));
   }
-  [[-24, -5, 0x1565c0], [-24, 4, 0x2e7d32], [-8, -5, 0xef6c00], [-8, 4, 0x455a64], [8, -4, 0xb3271e]].forEach(([x, z, c]) =>
-    psv.add(box(12.2, 2.9, 2.9, new THREE.MeshStandardMaterial({ color: c, roughness: .6 }), x, 8.3, z)));
-  for (const x of [-34, -18, -2, 14]) psv.add(cyl(2.2, 2.2, 5, M.white, x, 9.2, 7.6, 16));
+  // Carga detalhada (issue #87): contêineres offshore DNV 2.7-1 de 20 pés
+  // em 1 só altura (revisão Gemini: visibilidade de ré da ponte e peação
+  // ágil no Brasil; 2 altos só pontual), tanques de convés horizontais
+  // Ø2,4 × 6,0 m em berços (mud modules típicos de PSV classe UT 755) e
+  // cesta aberta. Substituem as caixas lisas 12,2 m e cilindros Ø4,4 m.
+  const PSV_DECK_Y = 6.8;
+  const psvContainer = (x, z, i) => {
+    const { L, W, H } = CONT;
+    const mat = new THREE.MeshStandardMaterial({ color: contColors[i % contColors.length], roughness: .58, metalness: .3 });
+    const dark = new THREE.MeshStandardMaterial({ color: new THREE.Color(contColors[i % contColors.length]).multiplyScalar(.72), roughness: .62, metalness: .3 });
+    const g = new THREE.Group();
+    g.add(box(L, H, W, mat, 0, H / 2, 0));
+    for (let k = 0; k < 11; k++) {
+      const rx = -L / 2 + .5 + k * ((L - 1) / 10);
+      g.add(box(.16, H - .34, .07, dark, rx, H / 2, W / 2 + .02));
+      g.add(box(.16, H - .34, .07, dark, rx, H / 2, -W / 2 - .02));
+    }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      g.add(box(.24, H, .24, dark, sx * (L / 2 - .1), H / 2, sz * (W / 2 - .1)));
+      g.add(box(.3, .22, .3, M.steelDark, sx * (L / 2 - .12), .11, sz * (W / 2 - .12)));
+      g.add(box(.3, .22, .3, M.steelDark, sx * (L / 2 - .12), H - .11, sz * (W / 2 - .12)));
+      const lug = box(.1, .4, .3, M.steelDark, sx * (L / 2 - .35), H + .14, sz * (W / 2 - .3));
+      lug.rotation.z = -sx * .6; lug.rotation.x = sz * .35; g.add(lug);
+      // peação: corrente do corner casting inferior ao tie-down do convés (~45°)
+      g.add(pipeBetween([sx * (L / 2 - .12), .25, sz * (W / 2 - .12)],
+        [sx * (L / 2 + .55), -.72, sz * (W / 2 + .55)], .03, M.steelDark, 6));
+    }
+    for (const sz of [-1, 1]) {                       // portas + barras (+x)
+      g.add(box(.08, H - .3, W / 2 - .14, dark, L / 2 + .03, H / 2, sz * W / 4));
+      for (const bz of [.18, .82])
+        g.add(cyl(.035, .035, H - .42, M.steel, L / 2 + .1, H / 2, sz * (W / 2) * bz, 8));
+    }
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .75),
+      plateMat(`PSVU 2077${10 + i} ${i % 10}`, '12 000'));
+    plate.position.set(-L / 2 + 1.35, H - .75, -W / 2 - .065);
+    plate.rotation.y = Math.PI; g.add(plate);         // placa p/ o bordo do sonda
+    g.position.set(x, PSV_DECK_Y + .14, z);
+    psv.add(g);
+    psv.add(box(L + .34, .14, W + .34, M.steelDark, x, PSV_DECK_Y + .07, z)); // skid
+  };
+  [[-34, -5.7], [-27, -5.7], [-20, -5.7], [-13, -5.7], [-6, -5.7], [1, -5.7],
+   [-30.5, -1.9], [-23.5, -1.9], [-16.5, -1.9], [-9.5, -1.9]]
+    .forEach(([x, z], i) => psvContainer(x, z, i));
+  // tanques de convés horizontais (lama/base oil/diesel) em berços
+  const tankLabel = (txt) => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 96;
+    const g2 = c.getContext('2d');
+    g2.fillStyle = '#e8ecef'; g2.fillRect(0, 0, 256, 96);
+    g2.fillStyle = '#10222e'; g2.font = 'bold 44px monospace';
+    g2.textAlign = 'center'; g2.fillText(txt, 128, 62);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return new THREE.MeshStandardMaterial({ map: t, roughness: .55, metalness: .2 });
+  };
+  [['LAMA', -27], ['BASE OIL', -19], ['DIESEL', -11], ['LAMA', -3]].forEach(([txt, x]) => {
+    const z = 2.6, cy = PSV_DECK_Y + 1.55;
+    const tank = cyl(1.2, 1.2, 6.0, M.white, x, cy, z, 20);
+    tank.rotation.z = Math.PI / 2; psv.add(tank);
+    for (const sx of [-1, 1]) {                       // tampos + berços
+      const cap = sphere(1.2, M.white, x + sx * 3.0, cy, z); cap.scale.x = .35; psv.add(cap);
+      psv.add(box(.5, 1.0, 2.2, M.steelDark, x + sx * 2.1, PSV_DECK_Y + .5, z));
+      psv.add(pipeBetween([x + sx * 2.1, PSV_DECK_Y + .15, z - 1.5],
+        [x + sx * 2.1, cy - .4, z - .9], .035, M.steelDark, 6)); // peação
+      psv.add(pipeBetween([x + sx * 2.1, PSV_DECK_Y + .15, z + 1.5],
+        [x + sx * 2.1, cy - .4, z + .9], .035, M.steelDark, 6));
+    }
+    psv.add(cyl(.22, .22, .5, M.steelDark, x - 1.6, cy + 1.35, z, 10));  // boca de visita
+    psv.add(cyl(.12, .12, .7, M.pipeRed, x + 1.8, cy + 1.25, z, 8));     // respiro/PSV
+    const lab = new THREE.Mesh(new THREE.PlaneGeometry(2.6, .95), tankLabel(txt));
+    lab.position.set(x, cy, z - 1.23); lab.rotation.y = Math.PI; psv.add(lab);
+  });
+  // cesta aberta com subs no bordo de boreste, a ré
+  {
+    const L = 6.0, W = 2.4, H = 1.2, x = -31.5, z = 6.4;
+    const g = new THREE.Group();
+    g.add(box(L, .14, W, M.steelDark, 0, .07, 0));
+    for (const sz of [-1, 1]) {
+      g.add(box(L, .12, .1, M.orange, 0, H, sz * (W / 2 - .05)));
+      for (let k = 0; k <= 8; k++)
+        g.add(box(.09, H, .09, M.orange, -L / 2 + .1 + k * ((L - .2) / 8), H / 2, sz * (W / 2 - .05)));
+    }
+    for (let k = 0; k < 4; k++) {
+      const t = cyl(.16, .16, 2.6, k % 2 ? M.steel : M.pipeYellow,
+        -1.5, .36 + Math.floor(k / 2) * .34, -.45 + (k % 2) * .9, 12);
+      t.rotation.z = Math.PI / 2; g.add(t);
+    }
+    g.add(box(1.6, .8, 1.5, M.blue, 1.9, .55, 0));
+    g.position.set(x, PSV_DECK_Y, z); psv.add(g);
+  }
   registry.animated.push((t) => {
     psv.position.y = Math.sin(t * .62 + 2) * .5;
     psv.rotation.z = Math.sin(t * .45) * .012;
@@ -1204,10 +1310,10 @@ export function buildShip(scene) {
   add(psv, {
     id: 'psv', system: 'estrutura', name: 'PSV — embarcação de apoio',
     brief: 'Platform Supply Vessel que traz tubos, lama, cimento, diesel e comida, e leva resíduos de volta.',
-    detail: '<p>Opera em DP ao lado do navio sonda, com guindastes transferindo cargas pelo ar entre conveses. Sem PSV, a perfuração para em dias: é a linha de suprimento da operação.</p>',
-    material: 'Aço naval, DP2',
-    dimensions: 'LOA ~85 m · boca 19 m',
-    standard: 'IMO DP2 · NORMAM',
+    detail: '<p>Opera em DP ao lado do navio sonda, com guindastes transferindo cargas pelo ar entre conveses. Sem PSV, a perfuração para em dias: é a linha de suprimento da operação.</p><p>Carga de convés: contêineres offshore DNV 2.7-1 de 20 pés em 1 só altura (visibilidade de ré da ponte e peação ágil), peados por correntes dos corner castings aos tie-downs; tanques de convés horizontais Ø2,4 × 6,0 m em berços (lama, base oil, diesel); cesta aberta com subs. À noite, ponte e cabines acesas, floodlights de trabalho sobre o convés de carga e luzes de navegação.</p><p><b>Classificação:</b> dimensões de contêiner/tanque e arranjo de 1 alto REFERÊNCIA TÍPICA (DNV 2.7-1; PSV classe UT 755); posições e quantidades HIPÓTESE de projeto.</p>',
+    material: 'Aço naval, DP2 · contêineres DNV 2.7-1 · tanques de convés em aço',
+    dimensions: 'LOA ~85 m · boca 19 m · contêineres 6,06 × 2,44 × 2,59 m · tanques Ø2,4 × 6,0 m',
+    standard: 'IMO DP2 · NORMAM · DNV 2.7-1 / EN 12079',
   });
   ship.add(label('PSV de apoio', [-52, 30, 78], '#00e5ff', .9));
   // defensas pneumáticas e cabeços de costado: consolidados em

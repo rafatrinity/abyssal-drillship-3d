@@ -1,0 +1,35 @@
+{
+  "status": 200,
+  "text": "**VEREDITO:** APROVADO COM RESSALVAS\n\n### Respostas Técnicas (Contexto Brasileiro / UT 755 / Bram Offshore):\n*(a)* **Empilhamento:** **1 alto é o mais típico** em operações reais no Brasil para garantir visibilidade da ré a partir da ponte e agilidade na peação, embora 2 altos ocorram pontualmente (vazios/leves). Recomendo 1 alto.\n*(b)* **Tanques de convés:** Em PSVs brasileiros (ex: UT 755 L/LN), usam-se **tanques cilíndricos horizontais** (chamados de *mud modules* ou *portable tanks*) sobre berços soldados, tipicamente Ø2,4 m x 6 m (equivalente a um footprint de 20 pés), rotulados como *LAMA*, *BASE OIL* ou *DIESEL*. Silos verticais ficam abaixo do convés (bulk tanks).\n*(c)* **Emissive 2.2:** **Coerente.** Como o navio-sonda usa a mesma intensidade, mantém a consistência visual da frota na cena noturna.\n*(d)* **Falta para leitura noturna:** Faltam as luzes de navegação obrigatórias (Boreste/Bombordo/Masthead/Alcatraz) e a luz de Strobo/Reboco na popa, além da iluminação perimetral do helideck (se aplicável) ou luzes de balizamento da superestrutura.\n\n---\n\n### Correções Acionáveis:\n1. **Arranjo de Carga (Item 2):** Substituir o empilhamento duplo de contêineres por **arranjo de 1 só altura** espalhado no convés (x: -38 a +12), respeitando corredor central de circulação de 1 m.\n2. **Tanques (Item 2):** Redimensionar os cilindros de Ø4,4×5 m para **Ø2,4×6,0 m na horizontal**, apoiados em berços metálicos estruturados, com marcação legível \"MUD\" / \"DIESEL\".\n3. **Iluminação Noturna (Item 1 & 4):** \n   - Reutilizar `registry.windowMats` com intensidade 2.2 na ponte e cabines.\n   - Adicionar materiais emissivos para luzes de navegação (Verde/Vermelho/Branco) nos locais normativos do PSV para evitar navio \"fantasma\" no escuro.\n4. **Peação (Item 3):** Garantir que as correntes/cintas de amarração cruzem os *corner castings* dos contêineres a 45 graus até os *tie-downs* embutidos no convés de madeira/aço.",
+  "raw": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "**VEREDITO:** APROVADO COM RESSALVAS\n\n### Respostas Técnicas (Contexto Brasileiro / UT 755 / Bram Offshore):\n*(a)* **Empilhamento:** **1 alto é o mais típico** em operações reais no Brasil para garantir visibilidade da ré a partir da ponte e agilidade na peação, embora 2 altos ocorram pontualmente (vazios/leves). Recomendo 1 alto.\n*(b)* **Tanques de convés:** Em PSVs brasileiros (ex: UT 755 L/LN), usam-se **tanques cilíndricos horizontais** (chamados de *mud modules* ou *portable tanks*) sobre berços soldados, tipicamente Ø2,4 m x 6 m (equivalente a um footprint de 20 pés), rotulados como *LAMA*, *BASE OIL* ou *DIESEL*. Silos verticais ficam abaixo do convés (bulk tanks).\n*(c)* **Emissive 2.2:** **Coerente.** Como o navio-sonda usa a mesma intensidade, mantém a consistência visual da frota na cena noturna.\n*(d)* **Falta para leitura noturna:** Faltam as luzes de navegação obrigatórias (Boreste/Bombordo/Masthead/Alcatraz) e a luz de Strobo/Reboco na popa, além da iluminação perimetral do helideck (se aplicável) ou luzes de balizamento da superestrutura.\n\n---\n\n### Correções Acionáveis:\n1. **Arranjo de Carga (Item 2):** Substituir o empilhamento duplo de contêineres por **arranjo de 1 só altura** espalhado no convés (x: -38 a +12), respeitando corredor central de circulação de 1 m.\n2. **Tanques (Item 2):** Redimensionar os cilindros de Ø4,4×5 m para **Ø2,4×6,0 m na horizontal**, apoiados em berços metálicos estruturados, com marcação legível \"MUD\" / \"DIESEL\".\n3. **Iluminação Noturna (Item 1 & 4):** \n   - Reutilizar `registry.windowMats` com intensidade 2.2 na ponte e cabines.\n   - Adicionar materiais emissivos para luzes de navegação (Verde/Vermelho/Branco) nos locais normativos do PSV para evitar navio \"fantasma\" no escuro.\n4. **Peação (Item 3):** Garantir que as correntes/cintas de amarração cruzem os *corner castings* dos contêineres a 45 graus até os *tie-downs* embutidos no convés de madeira/aço.",
+              "thoughtSignature": "EqQBCqEBAVjVB3s8KNJ9ocG+HqEkXinqS7CcYaunQOmatC/B6PNa6qwaWorzzTFijImmI9S+c1lbEw/HbG1hUZQWhYPyeZacU2A2ntDnH9h5/9nPSuwF9UBtpFsA+fBvKh75AT4H3siHNt2fccRsWgX9/CnIUlwWXZC808I5KRLF5mntjqGQYElOlwMvg6QvJQSjZF7mCjvJlt1WHpsMGfiyQt2ofmA="
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 814,
+      "candidatesTokenCount": 618,
+      "totalTokenCount": 1432,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 814
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "Q5gla4eCLrrb0PEP5buogQU"
+  }
+}

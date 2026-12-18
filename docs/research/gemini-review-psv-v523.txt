@@ -1,0 +1,35 @@
+{
+  "status": 200,
+  "text": "**VEREDITO: APROVADO COM RESSALVAS**\n\n### Correções Acionáveis:\n1. **Conflito de Posição (Tanques de Convés x Cabeços):** Os tanques horizontais posicionados em `x = -27, -19, -11, -3` colidem diretamente com os cabeços de convés existentes do PSV (definidos em `x = -34..18` com `z = ±8.7`, sendo que os tanques ocupam `z = 2.6`). Ajuste o eixo `z` dos tanques para `z = ±5.0` (fora da linha central de trânsito/amarração) ou desloque o arranjo longitudinal para evitar sobreposição geométrica com os guinchos e cabeços.\n2. **Sobreposição de Carga na Popa:** A cesta aberta em `x = -34, z = 6.4` está muito próxima da extremidade de ré e da boca estreitada (`x < -30`). Afaste-a para `x = -31.5` para garantir espaço livre para o operador de ré e o varandim/baluarte da popa.\n3. **Dimensão Implausível (Folga Vertical de Tanques):** O raio do tanque é `1.2` (diâmetro 2.4 m), com centro em `cy = PSV_DECK_Y + 1.55` (`6.8 + 1.55 = 8.35`). O topo do tanque fica em `Y = 9.55`. Verifique se há interferência com os tubos de descarga aéreos ou braçolas da superestrutura vizinha, garantindo pelo menos 0,8 m de vão livre operativo.",
+  "raw": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "**VEREDITO: APROVADO COM RESSALVAS**\n\n### Correções Acionáveis:\n1. **Conflito de Posição (Tanques de Convés x Cabeços):** Os tanques horizontais posicionados em `x = -27, -19, -11, -3` colidem diretamente com os cabeços de convés existentes do PSV (definidos em `x = -34..18` com `z = ±8.7`, sendo que os tanques ocupam `z = 2.6`). Ajuste o eixo `z` dos tanques para `z = ±5.0` (fora da linha central de trânsito/amarração) ou desloque o arranjo longitudinal para evitar sobreposição geométrica com os guinchos e cabeços.\n2. **Sobreposição de Carga na Popa:** A cesta aberta em `x = -34, z = 6.4` está muito próxima da extremidade de ré e da boca estreitada (`x < -30`). Afaste-a para `x = -31.5` para garantir espaço livre para o operador de ré e o varandim/baluarte da popa.\n3. **Dimensão Implausível (Folga Vertical de Tanques):** O raio do tanque é `1.2` (diâmetro 2.4 m), com centro em `cy = PSV_DECK_Y + 1.55` (`6.8 + 1.55 = 8.35`). O topo do tanque fica em `Y = 9.55`. Verifique se há interferência com os tubos de descarga aéreos ou braçolas da superestrutura vizinha, garantindo pelo menos 0,8 m de vão livre operativo.",
+              "thoughtSignature": "EqQBCqEBAVjVB3tGCcI7V1ephnnlS9P5m9SrC8vfQLL0BvLFDoINbG/CwDtKvZ5oCKRjrOagGxHQTSSD7rkPvwFBnNZSjsY0KQGW+k540LsqDeQ6NwQNfGwwsDS/uDVfqpmkC1LSax7VVp9WyVV/TxvKnW7b+jCG1leK+N1fvC6eV5i4Q/4BCNbs0xVPyhaHNnkyDuX1Aoz4sd84JtWupTWe7p9FIFY="
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 4778,
+      "candidatesTokenCount": 397,
+      "totalTokenCount": 5175,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 4778
+        }
+      ],
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.5-flash-lite",
+    "responseId": "IJkla_vIJOaho_UPveXi-Ak"
+  }
+}
