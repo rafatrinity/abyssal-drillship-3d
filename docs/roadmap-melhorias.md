@@ -1,9 +1,9 @@
 # Roadmap de melhorias propostas (fila viva)
 1. LOD/detalhe sob demanda: fundação `detail-loader` + texturas de tela
-   (v5.24.0) e segunda zona reutilizável, estação de válvulas no choke
-   manifold (v5.25.0); restam interior completo da ponte (#73), reuso da
-   estação em lama/firewater/lastro e QA de memória em aparelho real
-   (#71/#72/#74).
+   (v5.24.0), estação de válvulas no choke manifold (v5.25.0) e interior
+   detalhado da ponte (v5.26.0); restam reuso da estação em
+   lama/firewater/lastro e QA de memória em aparelho real
+   (#71/#72/#73/#74).
 2. Sincronizar issues do GitHub com o código (moonpool, DECK_Y)
 
 Concluídos: saídas óleo/água do separador (v1.7) · pluma de cascalhos +

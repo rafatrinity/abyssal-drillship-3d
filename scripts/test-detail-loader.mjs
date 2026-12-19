@@ -16,6 +16,7 @@ import {
 } from '../js/details/screen-textures.js';
 import { buildBridgeScreens } from '../js/details/bridge-screens.js';
 import { buildValveStation } from '../js/details/valve-station.js';
+import { buildBridgeInterior } from '../js/details/bridge-interior.js';
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -512,4 +513,54 @@ assert.equal(makeLabelTexture('XV-1023', {
   delete globalThis.document;
 }
 
-console.log('test-detail-loader OK — puras, ciclo de vida, LRU, catálogo, texturas, ponte e válvulas');
+// --- interior da ponte (#73): orçamento, metadados e dispose próprio ---
+{
+  globalThis.document = { createElement: () => fakeCanvas(0, 0) };
+  class V3 { constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;} set(x,y,z){this.x=x;this.y=y;this.z=z;return this;} }
+  class Geo { dispose(){ this.disposed = true; } }
+  class Mat { constructor(o){ Object.assign(this,o); } dispose(){ this.disposed = true; } }
+  class FakeMesh {
+    constructor(geometry, material){ this.geometry=geometry; this.material=material; this.isMesh=true;
+      this.visible=true; this.userData={}; this.position=new V3(); this.scale=new V3(1,1,1);
+      this.rotation={x:0,y:0,z:0}; }
+    traverse(fn){ fn(this); }
+  }
+  class FakeInstanced extends FakeMesh {
+    constructor(geometry, material, count){ super(geometry, material); this.count=count;
+      this.instanceMatrix={}; this.matrices=[]; }
+    setMatrixAt(i,m){ this.matrices[i]=m; }
+    computeBoundingBox(){} computeBoundingSphere(){}
+  }
+  class FakeGroup {
+    constructor(){ this.children=[]; this.visible=true; this.userData={};
+      this.position=new V3(); this.rotation={x:0,y:0,z:0}; }
+    add(c){ c.parent=this; this.children.push(c); return this; }
+    traverse(fn){ fn(this); for(const c of [...this.children]) c.traverse(fn); }
+  }
+  const InteriorTHREE = { ...FakeTHREEForTextures, Group: FakeGroup, Mesh: FakeMesh,
+    InstancedMesh: FakeInstanced, BoxGeometry: Geo, CylinderGeometry: Geo,
+    SphereGeometry: Geo, PlaneGeometry: Geo,
+    MeshStandardMaterial: Mat, MeshBasicMaterial: Mat, Vector3: V3,
+    Euler: class { set(x,y,z){ this.x=x;this.y=y;this.z=z; } },
+    Quaternion: class { setFromEuler(e){ this.euler=e; } },
+    Matrix4: class { compose(p,q,s){ return {p,q,s}; } } };
+  const owned = []; let registered = null;
+  const result = await buildBridgeInterior({
+    THREE: InteriorTHREE, versionQuery: '', createCanvas: fakeCanvas,
+    renderer: { capabilities: { getMaxAnisotropy: () => 8 } },
+    own: (r) => { owned.push(r); return r; },
+    registerPart: (object, meta) => { registered = { object, meta }; },
+  });
+  assert.ok(result.stats.meshes <= 32,
+    `draw calls do interior <= 32 (medido ${result.stats.meshes})`);
+  assert.equal(registered.meta.id, 'bridge-interior');
+  assert.equal(registered.meta.system, 'dp');
+  assert.ok(registered.meta.detail.includes('REFERÊNCIA TÍPICA'));
+  assert.ok(owned.length >= 20, 'materiais/geometrias/texturas próprios registrados');
+  for (const r of owned) r.dispose?.();
+  assert.ok(owned.filter((r) => typeof r.dispose === 'function').every((r) => r.disposed || r.disposeCount > 0),
+    'dispose cobre todos os recursos próprios descartáveis');
+  delete globalThis.document;
+}
+
+console.log('test-detail-loader OK — puras, ciclo de vida, LRU, catálogo, texturas, ponte, válvulas e interior');

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, lattice, label, person } from '../builders.js?v=5.25.0';
-import { registerPart, registry } from '../catalog.js?v=5.25.0';
-import { DECK_Y } from '../ship.js?v=5.25.0';
+import { M, box, cyl, sphere, pipeBetween, tubePath, flange, valve, lattice, label, person } from '../builders.js?v=5.26.0';
+import { registerPart, registry } from '../catalog.js?v=5.26.0';
+import { DECK_Y } from '../ship.js?v=5.26.0';
 import { seabedHeight, sedimentTone, rockLayout, snowLayout, mulberry32, smoothstep01 }
-  from '../seafloor-math.js?v=5.25.0';
+  from '../seafloor-math.js?v=5.26.0';
 
 // =====================================================================
 // SISTEMA DE PERFURAÇÃO — drill floor, riser, tensionadores, BOP/LMRP,

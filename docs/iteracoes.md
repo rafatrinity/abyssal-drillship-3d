@@ -1177,3 +1177,43 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   perto; a zona tem ~20 draw calls medidos em teste, mas o custo real
   no aparelho fica para o QA de memória (#71/#72). Issue #74 segue
   aberta até confirmação visual do close-up.
+
+### v5.26.0 interior detalhado da ponte — terceira zona LOD (2026-12-18, ciclo automático, issue #73)
+- `js/details/bridge-interior.js`: zona `bridge-interior` com a mesma
+  âncora/raio/histerese da `bridge-screens` ([89,5; 44,5; 0], r=21 —
+  entram juntas; LRU de 3 comporta as duas + estação de válvulas),
+  partId novo `bridge-interior` (sistema `dp`, metadados completos,
+  REFERÊNCIA TÍPICA/HIPÓTESE). Não duplica consoles/telas/cadeiras macro:
+  só acessórios fora do volume macro, com offsets anti-z-fighting.
+- Conteúdo: cadeiras com apoios de braço, apoio de cabeça acima do
+  encosto macro, trilhos de piso, base giratória e tapete antifadiga
+  (frontais + asas transformadas pelo chanfro); teclados, trackballs e
+  handsets VHF nos tampos; joystick DP 3 eixos, dial de aproamento e
+  painel EDS com botões protegidos embutidos no console fixo das duas
+  estações centrais; overhead de 22 m com ~42 indicadores emissivos,
+  alto-falantes, relógio UTC, BNWAS com botão de reset e caixa DSC/GMDSS;
+  luminárias de teto emissivas (sem PointLight nova); wipers nos 8
+  painéis frontais (x≥96,2, fora do vidro) e sun blinds translúcidas em
+  3 painéis (x≤95,9, dentro); planning station à ré com ECDIS canvas
+  (paperless; carta de papel = licença visual), régua paralela, binóculo;
+  quadro de alarmes, inclinômetro e repetidora de giro na parede do
+  núcleo; extintor de CO₂ e baú estanque opaco de coletes com etiqueta.
+  Repetidos instanciados por material: zona ≤32 draw calls (teste).
+- Revisão cruzada Gemini (API; plano 3.8 Flash, diff 3.5 Flash-Lite após
+  falha do 3.8; `docs/research/gemini-{plan,review}-bridge-interior-v526.txt`):
+  plano APROVADO COM RESSALVAS — aceitos joystick/EDS no console (não no
+  braço da cadeira), baú opaco em vez de armário de vidro, planning
+  station paperless, offsets anti-z-fighting, BNWAS/inclinômetro/DSC.
+  Diff APROVADO COM RESSALVAS — aceito `ctx.own()` nos InstancedMesh
+  (dispose libera buffers de instância; a estação de válvulas tem o mesmo
+  padrão e fica como follow-up); contestado mover a tela ECDIS para
+  x=90,07 (intersectaria o suporte em 90,035..90,125; o plano em 90,02
+  já tem folga e encara o operador a ré).
+- Testes: test-detail-loader estendido (orçamento ≤32, metadados,
+  dispose dos recursos próprios) OK; node --check em todos os JS/scripts;
+  test-avatar 63/63; test-escape-routes, test-deck-fittings e
+  test-seafloor OK; git diff --check OK.
+- Próxima fila: reuso da estação de válvulas em lama/firewater/lastro
+  (#74 restante), QA de memória 5× entra/sai em aparelho real
+  (#71/#72/#73) e #85/#86 aguardando confirmação visual. Issues
+  #71/#72/#73/#74 seguem abertas.

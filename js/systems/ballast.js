@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label } from '../builders.js?v=5.25.0';
-import { registerPart, registry } from '../catalog.js?v=5.25.0';
-import { hullHalfBeamAt } from '../ship.js?v=5.25.0';
+import { M, box, cyl, sphere, pipeBetween, tubePath, valve, label } from '../builders.js?v=5.26.0';
+import { registerPart, registry } from '../catalog.js?v=5.26.0';
+import { hullHalfBeamAt } from '../ship.js?v=5.26.0';
 
 // LASTRO E ESTABILIDADE — módulo proposto/codificado pelo ChatGPT,
 // avaliado pelo Gemini (aprovado com correções) e integrado pelo Muse.
