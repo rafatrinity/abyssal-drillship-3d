@@ -1217,3 +1217,12 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   (#74 restante), QA de memória 5× entra/sai em aparelho real
   (#71/#72/#73) e #85/#86 aguardando confirmação visual. Issues
   #71/#72/#73/#74 seguem abertas.
+- QA visual v5.26.0 (navegador): a sessão de automação serviu v5.25.0
+  mesmo após recarregar (deploy/cache) — busca "interior" sem resultado e
+  detalhe novo não avaliável nessa build; cena degradada conhecida
+  (silhueta escura, aviso de montagem persistente), sem geometria
+  duplicada/esticada visível. Verificação independente logo depois
+  confirmou o GitHub Pages servindo v5.26.0. Limitação registrada: peça
+  de zona LOD só entra no índice de busca depois que a zona carrega
+  (vale também para a estação de válvulas). Issue #73 segue aberta até
+  confirmação visual do interior em sessão/aparelho real.
