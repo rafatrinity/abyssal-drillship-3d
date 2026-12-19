@@ -1165,3 +1165,15 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   lama/firewater/lastro (#74 restante), QA de memória 5× entra/sai em
   aparelho real (#71/#72) e #85/#86 aguardando confirmação visual.
   Issues #71/#72/#74 seguem abertas.
+- QA visual v5.25.0 no site publicado (navegador): badge v5.25.0 após
+  recarga (deploy propagando) e cena montada; busca "choke" voou ao
+  manifold e ligou o raio-X com a ficha correta. No Realista de perto a
+  vista ficou escura/ocluída por equipamentos vizinhos e o detalhe novo
+  (manômetros, tags, placa, flanges, dreno, isolamento) NÃO foi
+  discernível neste QA — não confirmado visualmente, sem evidência de
+  geometria duplicada/textura esticada/tela preta. Recargas seguintes
+  mostraram a degradação conhecida do navegador de automação (mar
+  pálido espelhado, navio em silhueta) e lentidão severa de captura de
+  perto; a zona tem ~20 draw calls medidos em teste, mas o custo real
+  no aparelho fica para o QA de memória (#71/#72). Issue #74 segue
+  aberta até confirmação visual do close-up.
