@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { M, box, cyl, sphere, pipeBetween, glowSprite } from '../builders.js?v=5.24.0';
-import { registerPart, registry } from '../catalog.js?v=5.24.0';
-import { BOOT_BOT_Y, BOOT_TOP_Y, DECK_Y, HULL_SECTIONS, hullHalfBeamAt, hullProfileZ } from '../ship.js?v=5.24.0';
-import { ESCAPE_ROUTES, ESCAPE_ARROWS, ESCAPE_PINCHES } from '../nav-zones.js?v=5.24.0';
+import { M, box, cyl, sphere, pipeBetween, glowSprite } from '../builders.js?v=5.25.0';
+import { registerPart, registry } from '../catalog.js?v=5.25.0';
+import { BOOT_BOT_Y, BOOT_TOP_Y, DECK_Y, HULL_SECTIONS, hullHalfBeamAt, hullProfileZ } from '../ship.js?v=5.25.0';
+import { ESCAPE_ROUTES, ESCAPE_ARROWS, ESCAPE_PINCHES } from '../nav-zones.js?v=5.25.0';
 
 // REALISMO FASE 2 — marcações reais de convés/helideck, faixa de flutuação, espuma
 export function buildRealism(scene) {

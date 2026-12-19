@@ -1129,3 +1129,39 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   voltar aos consoles sem erro óbvio. Não verificados: rede/console/
   memória interna e enquadramento estável ideal de ré por fora (órbita da
   automação lenta; uma órbita grande atravessou a ponte).
+
+### v5.25.0 estação de válvulas reutilizável — segunda zona LOD (2026-12-18, ciclo automático, issue #74)
+- `js/details/valve-station.js`: construtor parametrizável (posição/
+  rotação, sistema dono, tag base, nº de ramais, cor de serviço, skid
+  macro) instanciado no choke manifold (-14, convés, z=16), dentro do
+  footprint já bloqueado no nav-zones — avatar e rotas intactos. Zona
+  `valve-station-choke` (âncora [-14,22,16], raio 4, entra a 8 m
+  efetivos/50% da tela, sai a 18 m/32%), partId macro `choke-esd`
+  reusado com metadados atualizados (REFERÊNCIA TÍPICA/HIPÓTESE).
+- Detalhe: anéis de flange + 147 parafusos/porcas hex num único
+  InstancedMesh, 3 manômetros (mostrador canvas compartilhado, ponteiro
+  em malha fina, bloco com snubber + válvula agulha — sem sifão pigtail
+  em linha HP), etiquetas XV-101..103, placa da estação, setas de fluxo
+  no header, suportes/berços, dreno fechado frontal com válvula (sem
+  balde em linha de 15.000 psi), isolamento de alumínio com cintas num
+  ramal, caixa de fim de curso + solenóide na ESD e drip tray sob o
+  atuador. Zona inteira em ~20 draw calls (orçamento ≤40), microdetalhe
+  sem castShadow, recursos próprios via ctx.own().
+- Revisão cruzada Gemini (API; plano 3.5 Flash após 503 do Flash-Lite,
+  diff Flash-Lite após timeout do Flash;
+  `docs/research/gemini-{plan,review}-valve-station-v525.txt`): plano
+  APROVADO COM RESSALVAS — aceitos snubber em vez de sifão, dreno fechado
+  + drip tray, folga radial anti-z-fighting e teste com duas instâncias
+  parametrizadas. Diff APROVADO COM RESSALVAS — aceita proporção da
+  placa (canvas 2:1); contestados parafusos "desalinhados" (paralelos ao
+  eixo do tubo é o correto num flange) e o leak de textura (ctx.own já
+  registra para dispose no loader).
+- Testes: test-detail-loader estendido (duas instâncias opostas com
+  recursos disjuntos, dispose de A sem afetar B, duas zonas vivas e LRU
+  forçado despejando a zona em grace, nunca a ativa) OK; node --check
+  em todos os JS/scripts; test-avatar 63/63; test-escape-routes,
+  test-deck-fittings e test-seafloor OK; git diff --check OK.
+- Próxima fila: interior completo da ponte (#73), reuso da estação em
+  lama/firewater/lastro (#74 restante), QA de memória 5× entra/sai em
+  aparelho real (#71/#72) e #85/#86 aguardando confirmação visual.
+  Issues #71/#72/#74 seguem abertas.

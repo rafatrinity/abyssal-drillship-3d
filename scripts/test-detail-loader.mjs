@@ -15,6 +15,7 @@ import {
   makeLabelTexture,
 } from '../js/details/screen-textures.js';
 import { buildBridgeScreens } from '../js/details/bridge-screens.js';
+import { buildValveStation } from '../js/details/valve-station.js';
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -435,4 +436,80 @@ assert.equal(makeLabelTexture('XV-1023', {
   delete globalThis.document;
 }
 
-console.log('test-detail-loader OK — puras, ciclo de vida, LRU, catálogo, texturas e ponte');
+// --- estação de válvulas (#74): duas instâncias parametrizadas + LRU ---
+{
+  globalThis.document = { createElement: () => fakeCanvas(0, 0) };
+  class V3 { constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;} set(x,y,z){this.x=x;this.y=y;this.z=z;return this;} }
+  class Geo { dispose(){ this.disposed = true; } }
+  class Mat { constructor(o){ Object.assign(this,o); } dispose(){ this.disposed = true; } }
+  class FakeMesh {
+    constructor(geometry, material){ this.geometry=geometry; this.material=material; this.isMesh=true;
+      this.visible=true; this.userData={}; this.position=new V3(); this.scale=new V3(1,1,1);
+      this.rotation={x:0,y:0,z:0}; }
+    traverse(fn){ fn(this); }
+  }
+  class FakeInstanced extends FakeMesh {
+    constructor(geometry, material, count){ super(geometry, material); this.count=count;
+      this.instanceMatrix={}; this.matrices=[]; }
+    setMatrixAt(i,m){ this.matrices[i]=m; }
+    computeBoundingBox(){} computeBoundingSphere(){}
+  }
+  class FakeGroup {
+    constructor(){ this.children=[]; this.visible=true; this.userData={};
+      this.position=new V3(); this.rotation={x:0,y:0,z:0}; }
+    add(c){ c.parent=this; this.children.push(c); return this; }
+    remove(c){ const i=this.children.indexOf(c); if(i>=0)this.children.splice(i,1); if(c.parent===this)c.parent=null; return this; }
+    traverse(fn){ fn(this); for(const c of [...this.children]) c.traverse(fn); }
+  }
+  const ValveTHREE = { ...FakeTHREEForTextures, Group: FakeGroup, Mesh: FakeMesh,
+    InstancedMesh: FakeInstanced, BoxGeometry: Geo, CylinderGeometry: Geo, PlaneGeometry: Geo,
+    MeshStandardMaterial: Mat, MeshBasicMaterial: Mat, Vector3: V3,
+    Euler: class { set(x,y,z){ this.x=x;this.y=y;this.z=z; } },
+    Quaternion: class { setFromEuler(e){ this.euler=e; } },
+    Matrix4: class { compose(p,q,s){ return {p,q,s}; } } };
+
+  const build = async (params) => {
+    const owned = []; let registered = null;
+    const result = await buildValveStation({
+      THREE: ValveTHREE, versionQuery: '', createCanvas: fakeCanvas,
+      renderer: { capabilities: { getMaxAnisotropy: () => 8 } },
+      own: (r) => { owned.push(r); return r; },
+      registerPart: (object, meta) => { registered = { object, meta }; },
+    }, params);
+    return { ...result, owned, registered };
+  };
+  const a = await build(); // choke: 3 ramais, 0°
+  const b = await build({ position: [40, 20, -16], rotationY: Math.PI / 2, branches: 2,
+    tagBase: 'FW', serviceColor: 0x2060a0, partId: 'firewater-test', system: 'safety',
+    stationName: 'FIREWATER' });
+  assert.ok(a.stats.meshes <= 40, `draw calls da zona <= 40 (medido ${a.stats.meshes})`);
+  assert.ok(a.stats.bolts >= 100, 'parafusos/porcas instanciados em massa');
+  assert.equal(a.registered.meta.id, 'choke-esd');
+  assert.equal(b.registered.meta.id, 'firewater-test');
+  assert.ok(b.stats.meshes < a.stats.meshes, 'menos ramais = menos malhas');
+  const ownedB = new Set(b.owned);
+  assert.ok(a.owned.every((r) => !ownedB.has(r)), 'recursos próprios disjuntos entre instâncias');
+  for (const r of a.owned) r.dispose?.();
+  assert.ok(b.owned.every((r) => !r.disposed), 'dispose de A não afeta B');
+
+  // Duas zonas vivas juntas; com LRU forçado a 1, a zona em grace é
+  // despejada e a ativa nunca é.
+  registry.parts.clear(); registry.pickables.length = 0;
+  const { loader, camera } = makeLoader({ maxLoaded: 1, graceMs: 100000,
+    registerPart, unregisterPart });
+  const zoneCfgFor = (id, anchor, params) => ({ id, anchor, radius: 4, enterDist: 8,
+    exitDist: 18, enterFraction: .5, exitFraction: .32,
+    load: (ctx) => buildValveStation({ ...ctx, THREE: ValveTHREE, createCanvas: fakeCanvas }, params) });
+  loader.registerZone(zoneCfgFor('valve-a', [0, 0, 0], { position: [0, 0, 0] }));
+  loader.registerZone(zoneCfgFor('valve-b', [200, 0, 0],
+    { position: [200, 0, 0], branches: 2, partId: 'firewater-test', system: 'safety' }));
+  camera.position = { x: 0, y: 0, z: 6 }; loader.update(1000); await flush(); await flush();
+  assert.equal(loader.getZoneState('valve-a').state, 'active');
+  camera.position = { x: 200, y: 0, z: 6 }; loader.update(2000); await flush(); await flush();
+  assert.equal(loader.getZoneState('valve-b').state, 'active', 'segunda zona ativa');
+  assert.equal(loader.getZoneState('valve-a').state, 'idle', 'LRU despejou a zona em grace');
+  loader.disposeAll();
+  delete globalThis.document;
+}
+
+console.log('test-detail-loader OK — puras, ciclo de vida, LRU, catálogo, texturas, ponte e válvulas');
