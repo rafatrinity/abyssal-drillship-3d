@@ -1,0 +1,45 @@
+# Perfil declarativo do NS Abissal para o ai-orchestrator.
+# Validado por orchestrator/profile.py do núcleo (fail-closed).
+schema_version: 1
+repository: rafatrinity/abyssal-drillship-3d
+default_branch: master
+
+stack:
+  language: javascript
+  runtime: "24"
+  dependencies: [three]
+
+verify:
+  command: ./scripts/verify.sh
+  required_checks: [verify]
+
+process:
+  cross_family_review: required
+  max_review_rounds: 5
+  review_items: REV-XXX
+  docs_sync_gate: true
+  family_allowlist: core_constant
+
+providers:
+  default_quota_cooldown_seconds: 3600
+  latency_failure_threshold: 3
+  latency_cooldown_seconds: 300
+  default_lease_ttl_seconds: 3600
+
+autonomy:
+  target: autonomous_merge_via_gatekeeper_app
+  current: human_merge_authorization
+  gatekeeper_app_installed: false
+  escalate_categories: []
+
+cron:
+  mode: resume_existing_missions_only
+  invents_work: false
+  general_review_on_milestone_resolved: true
+  round_table_triggers: [ten_merged_prs, milestone_closed]
+
+state:
+  location: local_sqlite_outside_repo
+
+tools:
+  allowed: [list_files, read_file, search_text, write_file, run_verify]
