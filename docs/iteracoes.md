@@ -1255,3 +1255,9 @@ Testes: `node --check js/catalog.js`, `node --check scripts/test-catalog.mjs` e 
 - Sem bump de versão e sem mudança de comportamento (`v5.27.0`).
 - Testes: `node scripts/test-version-consistency.mjs` (`v5.27.0`, 33 arquivos `js`, index: 3, estáticos: 89, dinâmicos: 7, exceções: 1), `./scripts/verify.sh` verde e 6 testes de mutação (5 falhas esperadas com `arquivo:linha` + comentários/strings ignorados).
 - **#106 (base `83028d2`)**: adicionado `scripts/test-cranes.mjs` (descoberto via `test-*.mjs`), validando estaticamente as 4 posições / 1 AHC em `js/systems/deck-logistics.js`, os 4 obstáculos `crane-*` em `js/nav-zones.js`, ausência do id legado `'cranes'` em `meta`/`registerPart` sob `js/`, ficha única `meta('deck-cranes', ...)` (`3×100 t + AHC 165 t`) e placas `'SWL 165 t'`/`'SWL 100 t'`. Sem bump de versão, sem mudança de comportamento; `#77` permanece aberta.
+
+### Endurecimento do teste de rotas de fuga (2027-01-01, issue #108)
+- Arquivos: `scripts/test-escape-routes.mjs`, `docs/iteracoes.md`.
+- Novas validações via `fail()`: (1) cada seta em `ESCAPE_ARROWS` com coordenadas/ângulo finitos, dentro da faixa de algum trecho (`dist ≤ width/2`) e alinhada ao eixo desse mesmo trecho em ±30° em qualquer sentido; (2) `ESCAPE_PINCHES` exatamente `[(-38, 19.4), (56.4, 17.6), (28, -16.6), (-52, 17.6)]`; (3) ids únicos, `lllSide ∈ {-1, 1}`, `width ≥ 1,2` finito, `≥2` pontos finitos e segmentos com comprimento `>0`.
+- Sem bump de versão, sem mudança de comportamento e issue #78 permanece aberta.
+- Testes: `node --check scripts/test-escape-routes.mjs` e `node scripts/test-escape-routes.mjs` verdes (13 trechos, 14 setas com `dist=0,0000` e desvio `0,00°`, 4 pinches exatos).
