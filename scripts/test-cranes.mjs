@@ -526,7 +526,7 @@ if (
 
 for (const plate of EXPECTED_PLATES) {
   const plateRe = new RegExp(
-    `(['"\`])${plate.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\1`
+    `(['"\`])${plate.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\1`
   );
   if (!plateRe.test(plateCalls[0].rawArgs)) {
     fail(`placa SWL ausente na chamada swlPlate(): '${plate}'`);
