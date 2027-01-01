@@ -6,7 +6,7 @@ Reconstrução 3D hiperdetalhada e interativa de um **navio sonda (drillship) de
 
 Não existe um projeto público equivalente: os gêmeos digitais reais de drillships (Eni/Saipem Virtual Drilling Environment, laser scans de operadoras) são proprietários e fechados. Este é o nosso, aberto e construído um pouquinho por dia.
 
-## O que já funciona (v5.26.0)
+## O que já funciona (v5.27.0)
 
 - **Modo realista** — navio completo em mar aberto: casco 228 × 42 m, torre de 78 m, acomodações, helideck, guindastes, baleeiras, tripulação, peixes, ondas e balanço suave de DP.
 - **Modo raio-X de sistemas** — o navio fica transparente e escuro; cada sistema ativado acende em cor fluorescente própria. Dá para acender **vários sistemas ao mesmo tempo**.
@@ -14,6 +14,7 @@ Não existe um projeto público equivalente: os gêmeos digitais reais de drills
 - **Chama viva** — shader de chama com vento, luz pulsante, fumaça, pilotos azuis permanentes e fluxo animado correndo pelas tubulações. Controle de vazão do teste e liga/desliga da queima.
 - **Clique em qualquer peça** — descrição breve ou detalhada, material, dimensões e normas aplicáveis.
 - **Barra de fluxo** — percorre as 7 etapas do flare com voo de câmera até cada equipamento.
+- **Detalhe sob demanda (LOD)** — interior do passadiço, telas da ponte e estações de válvulas (choke manifold e firewater) carregam ao aproximar e descarregam ao afastar; peças de zona LOD já aparecem na busca antes de carregar e o voo até elas dispara o carregamento. QA visual/memória em aparelho real segue pendente.
 
 ## Sistemas
 

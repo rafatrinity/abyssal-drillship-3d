@@ -1238,3 +1238,8 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
 Arquivos: js/catalog.js (nova `registerCatalogEntry(meta, { focusAnchor })`, `registerPart` atualizando `existing.meta = meta` mantendo `catalogOnly`/`focusAnchor`, `unregisterPart` preservando entradas `catalogOnly` sem objetos), js/main.js (import, stub de `bridge-interior` antes do primeiro `rebuildPartIndex` com meta idêntica à de `js/details/bridge-interior.js` e `focusAnchor: [89.5, 44.5, 0]`, fallback de `focusPart` voando a ~26 m da âncora com `showFocusMarker(center)` antes de `selectPart`/`refreshSystemPanel`), scripts/test-catalog.mjs (6 casos isolados, incluindo regressão de reuso de partId macro) no singleton via ids únicos e limpeza em `finally`).
 Sem bump de versão/cache; #70/#71/#73/#74 permanecem abertas.
 Testes: `node --check js/catalog.js`, `node --check scripts/test-catalog.mjs` e `node scripts/test-catalog.mjs` (6/6 ok).
+
+### Release v5.27.0 — integração de #95/#97/#99 (2027-01-01, issue #101)
+- Bump mecânico `5.26.0` → `5.27.0` (badge, `?v=` de CSS/JS em todos os módulos, README); sem mudança de comportamento.
+- Integra: verify POSIX fail-closed (#95), estação de válvulas de firewater reusando o construtor (#97) e stub catalogOnly do interior do passadiço na busca antes do LOD (#99).
+- QA visual/memória em aparelho real segue pendente (#71/#72/#73/#74).

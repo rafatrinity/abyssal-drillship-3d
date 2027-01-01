@@ -6,7 +6,7 @@
 // (face externa 96,14 / interna 95,96); teto y=46,7; núcleo interno
 // x=83..88; consoles frontais x≈93,6, z=-13,75..13,75 (passo 5,5);
 // cadeiras macro x≈92,2 (assento y=43,2, encosto até y≈44,4).
-// Offsets anti-z-fighting (revisão Gemini do plano, v5.26.0): acessórios
+// Offsets anti-z-fighting (revisão Gemini do plano, v5.27.0): acessórios
 // de cadeira só onde não coincidem com o macro (braços laterais, trilhos,
 // apoio de cabeça acima do encosto); periféricos ≥8 mm sobre o tampo;
 // wipers x≥96,2 (fora do vidro); sun blinds x≤95,9 (dentro).
