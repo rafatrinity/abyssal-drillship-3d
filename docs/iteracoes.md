@@ -1243,3 +1243,8 @@ Testes: `node --check js/catalog.js`, `node --check scripts/test-catalog.mjs` e 
 - Bump mecânico `5.26.0` → `5.27.0` (badge, `?v=` de CSS/JS em todos os módulos, README); sem mudança de comportamento.
 - Integra: verify POSIX fail-closed (#95), estação de válvulas de firewater reusando o construtor (#97) e stub catalogOnly do interior do passadiço na busca antes do LOD (#99).
 - QA visual/memória em aparelho real segue pendente (#71/#72/#73/#74).
+
+### Extração de lógica pura de índice/busca/foco (2027-01-01, issue #100)
+- Arquivos: `js/part-index.js` (`normText`, `buildPartIndex`, `searchParts`, `planFocusFlight` sem DOM/`THREE`), `js/main.js` (delega índice, busca e planejamento de foco mantendo `SYSTEM_VIEWS` e coleta `Box3`), `scripts/test-part-index.mjs` (stub `catalogOnly` em `partIndex`/`partsBySystem.dp`, busca sem acento, ordenação por tiers, `anchor` 26 m, `box > 180` → `system-view`, caixas espalhadas e retorno `null`).
+- Sem mudança de comportamento e sem bump de versão/cache (`?v=5.27.0`).
+- Testes: `./scripts/verify.sh` verde (inclui `test-part-index`).
