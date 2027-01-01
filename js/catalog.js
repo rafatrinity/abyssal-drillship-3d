@@ -46,7 +46,7 @@ export function registerPart(object, meta) {
   if (!existing) {
     registry.parts.set(meta.id, { meta, objects: [object] });
   } else {
-    existing.meta = meta;
+    if (existing.catalogOnly) existing.meta = meta; // stub: meta real substitui; macro: preserva a primeira
     existing.objects.push(object);
   }
   object.traverse((o) => {

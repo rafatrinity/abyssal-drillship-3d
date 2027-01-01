@@ -147,7 +147,24 @@ try {
     assert.deepEqual(registry.parts.get(id).focusAnchor, [4, 5, 6]);
   }
 
-  console.log('test-catalog: 5/5 ok');
+  // 6. Regressão REV-001: zona reusando partId macro não sobrescreve a meta
+  // macro, e o unload do detalhe preserva objeto+meta macro.
+  {
+    const id = uniqueId('macro');
+    const macroMeta = { id, system: 'dp', name: 'Consoles macro' };
+    const detailMeta = { id, system: 'dp', name: 'Faces das telas' };
+    const macroMesh = makeMesh(); const macroGroup = makeGroup(macroMesh);
+    registerPart(macroGroup, macroMeta);
+    const detailMesh = makeMesh(); const detailGroup = makeGroup(detailMesh);
+    registerPart(detailGroup, detailMeta);
+    assert.deepEqual(registry.parts.get(id).meta, macroMeta);
+    assert.deepEqual(registry.parts.get(id).objects, [macroGroup, detailGroup]);
+    unregisterPart(detailGroup, id);
+    assert.deepEqual(registry.parts.get(id).meta, macroMeta);
+    assert.deepEqual(registry.parts.get(id).objects, [macroGroup]);
+  }
+
+  console.log('test-catalog: 6/6 ok');
 } finally {
   cleanup();
 }
