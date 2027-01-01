@@ -29,6 +29,7 @@ import { createAvatarController } from './avatar-controller.js?v=5.27.0';
 import { pickRayFar, selectPickHit } from './avatar-pick.js?v=5.27.0';
 import { underwaterFogFactors } from './seafloor-math.js?v=5.27.0';
 import { createDetailLoader } from './detail-loader.js?v=5.27.0';
+import { normText, buildPartIndex, searchParts as searchPartIndex, planFocusFlight } from './part-index.js?v=5.27.0';
 
 const app = {
   mode: 'real',                       // 'real' | 'xray'
@@ -566,19 +567,10 @@ const SYSTEM_VIEWS = { flare: [[-90, 55, 120], [-25, 24, 10]], drilling: [[190, 
   dp: [[170, 70, 200], [0, 0, 0]], mooring: [[230, 90, 250], [0, -40, 0]],
   power: [[170, 60, 190], [20, 5, 0]], mud: [[80, 70, -140], [-15, 20, -5]],
   safety: [[180, 80, 210], [0, 24, 0]], estrutura: [[210, 90, 240], [0, 10, 0]] };
-const normText = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 let partIndex = [];
 let partsBySystem = {};
 function rebuildPartIndex() {
-  partIndex = [...registry.parts.values()].map(({ meta }) => ({
-    meta,
-    name: normText(meta.name),
-    sys: normText(SYSTEMS[meta.system]?.name),
-    std: normText(meta.standard),
-    brief: normText(meta.brief),
-  })).sort((a, b) => a.meta.name.localeCompare(b.meta.name, 'pt-BR'));
-  partsBySystem = {};
-  for (const { meta } of partIndex) (partsBySystem[meta.system] ||= []).push(meta);
+  ({ partIndex, partsBySystem } = buildPartIndex([...registry.parts.values()], SYSTEMS));
 }
 registerCatalogEntry({
   id: 'bridge-interior',
@@ -692,34 +684,20 @@ function focusPart(id) {
   const storedBatchBoxes = (registry.batchBounds?.get(id) || []).filter(b => !b.isEmpty());
   const boxes = [...meshBoxes, ...storedBatchBoxes];
   if (!boxes.length) boxes.push(...objects.map((o) => new THREE.Box3().setFromObject(o)).filter((b) => !b.isEmpty()));
-  if (boxes.length) {
-    const union = boxes.reduce((acc, b) => acc.union(b), new THREE.Box3());
-    const diag = (b) => b.getSize(new THREE.Vector3()).length();
-    let box = union;
-    const largest = boxes.reduce((a, b) => (diag(b) > diag(a) ? b : a));
-    if (diag(union) > 2.2 * diag(largest) && diag(largest) > 4) box = largest;   // espalhados
-    const center = box.getCenter(new THREE.Vector3());
-    if (diag(box) > 180) {
-      const v = SYSTEM_VIEWS[meta.system]; if (v) flyTo(v[0], v[1]);
-      showFocusMarker(center);
-    } else {
-      const dir = camera.position.clone().sub(controls.target);
-      if (dir.lengthSq() < 1) dir.set(1, .5, 1);
-      dir.normalize();
-      dir.y = Math.max(dir.y, .22);            // piso de elevação (não mergulha)
-      dir.normalize();
-      const dist = THREE.MathUtils.clamp(1.9 * diag(box), 14, 240);
-      flyTo(center.clone().addScaledVector(dir, dist).toArray(), center.toArray());
-      showFocusMarker(center);
+  const plan = planFocusFlight({
+    boxes: boxes.map((b) => ({ min: b.min.toArray(), max: b.max.toArray() })),
+    focusAnchor: entry.focusAnchor,
+    cameraPosition: camera.position.toArray(),
+    controlsTarget: controls.target.toArray(),
+    systemView: SYSTEM_VIEWS[meta.system],
+  });
+  if (plan) {
+    const center = new THREE.Vector3(...plan.center);
+    if (plan.kind === 'system-view') {
+      flyTo(plan.camera, plan.target);
+    } else if (plan.kind !== 'marker-only') {
+      flyTo(plan.camera, plan.center);
     }
-  } else if (entry.focusAnchor) {
-    const center = new THREE.Vector3(...entry.focusAnchor);
-    const dir = camera.position.clone().sub(controls.target);
-    if (dir.lengthSq() < 1) dir.set(1, .5, 1);
-    dir.normalize();
-    dir.y = Math.max(dir.y, .22);              // piso de elevação (não mergulha)
-    dir.normalize();
-    flyTo(center.clone().addScaledVector(dir, 26).toArray(), center.toArray());
     showFocusMarker(center);
   }
   selectPart(id);
@@ -734,15 +712,7 @@ const searchResults = document.getElementById('search-results');
 const searchCount = document.getElementById('search-count');
 const systemsHint = document.getElementById('systems-hint');
 function searchParts(q) {
-  if (!q) return [];
-  const tiers = [[], [], [], []];
-  for (const p of partIndex) {
-    if (p.name.startsWith(q)) tiers[0].push(p.meta);
-    else if (p.name.includes(q)) tiers[1].push(p.meta);
-    else if (q.length >= 2 && (p.sys.includes(q) || p.std.includes(q))) tiers[2].push(p.meta);
-    else if (q.length >= 3 && p.brief.includes(q)) tiers[3].push(p.meta);
-  }
-  return tiers.flat();
+  return searchPartIndex(partIndex, q);
 }
 function renderSearch() {
   const q = normText(searchInput.value.trim());
