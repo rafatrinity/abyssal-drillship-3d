@@ -6,7 +6,7 @@ Reconstrução 3D hiperdetalhada e interativa de um **navio sonda (drillship) de
 
 Não existe um projeto público equivalente: os gêmeos digitais reais de drillships (Eni/Saipem Virtual Drilling Environment, laser scans de operadoras) são proprietários e fechados. Este é o nosso, aberto e construído um pouquinho por dia.
 
-## O que já funciona (v0.1 — sistema de flare)
+## O que já funciona (v5.26.0)
 
 - **Modo realista** — navio completo em mar aberto: casco 228 × 42 m, torre de 78 m, acomodações, helideck, guindastes, baleeiras, tripulação, peixes, ondas e balanço suave de DP.
 - **Modo raio-X de sistemas** — o navio fica transparente e escuro; cada sistema ativado acende em cor fluorescente própria. Dá para acender **vários sistemas ao mesmo tempo**.
@@ -15,17 +15,18 @@ Não existe um projeto público equivalente: os gêmeos digitais reais de drills
 - **Clique em qualquer peça** — descrição breve ou detalhada, material, dimensões e normas aplicáveis.
 - **Barra de fluxo** — percorre as 7 etapas do flare com voo de câmera até cada equipamento.
 
-## Sistemas (roadmap)
+## Sistemas
 
 | Sistema | Estado |
 |---|---|
-| 🔥 Flare — queima de gases | ✅ detalhado (v0.1) |
-| 🗼 Perfuração (torre, top drive, moonpool, riser, BOP) | casca |
-| 🧭 Posicionamento dinâmico DP3 | casca |
-| ⚓ Ancoragem e amarração auxiliar | casca |
-| ⚡ Energia (geradores e distribuição) | planejado |
-| 🛢️ Lama e processo (tanques, bombas, MGS) | planejado |
-| 🚨 Segurança / ESD / deluge | parcial |
+| 🔥 Flare — queima de gases | detalhado |
+| 🗼 Perfuração (drill floor, riser, tensionadores, BOP/LMRP, ROV) | detalhado |
+| 🧭 Posicionamento dinâmico DP | detalhado |
+| ⚓ Ancoragem auxiliar | detalhado |
+| ⚡ Energia (geradores 11 kV, quadros, VFDs e cabos) | detalhado |
+| 🛢️ Lama e processo (peneiras, tanques, bombas HP, standpipe) | detalhado |
+| 🚨 Segurança / ESD (firewater, detecção, abandono) | detalhado |
+| 🏗️ Estrutura e entorno (casco, PSV de apoio, fundo do mar) | detalhado |
 
 O detalhamento de cada sistema vive nas [issues](../../issues) — uma por sistema e por melhoria.
 
@@ -40,14 +41,26 @@ Navio fictício dimensionado pela classe real de 7ª geração: LOA 228 m e boca
 ## Estrutura
 
 ```
-index.html            página e interface
-css/style.css         visual da UI
-js/main.js            cena, oceano/céu, modos realista/raio-X, seleção
-js/catalog.js         registro de sistemas e peças (metadados)
-js/builders.js        primitivas de engenharia (tubos, válvulas, vasos, treliças…)
-js/ship.js            casco e estrutura do navio
-js/systems/flare.js   sistema de flare completo
-docs/                 arquitetura, pesquisa e referências
+index.html                  página e interface
+css/style.css               visual da UI
+css/avatar.css              visual do avatar
+js/main.js                  cena, oceano/céu, modos realista/raio-X, seleção
+js/catalog.js               registro de sistemas e peças (metadados)
+js/builders.js              primitivas de engenharia (tubos, válvulas, vasos, treliças…)
+js/ship.js                  casco e estrutura do navio
+js/crew.js                  tripulação
+js/nav-zones.js             zonas de navegação
+js/seafloor-math.js         matemática do fundo do mar
+js/detail-loader.js         carregamento de detalhes sob demanda (LOD)
+js/details/                 detalhes carregados sob demanda (ponte, telas, estação de válvulas)
+js/avatar-*.js              avatar (controller, pick, UI)
+js/systems/                 sistemas: flare, perfuração, DP, ancoragem, energia,
+                            lama, segurança, lastro, MGS, clima, realismo e outros
+assets/textures/            texturas (JPG + KTX2)
+scripts/verify.sh           verificação (sintaxe + testes scripts/test-*.mjs)
+scripts/test-*.mjs          testes automatizados
+orchestrator.yml            perfil do ai-orchestrator
+docs/                       arquitetura, pesquisa e referências
 ```
 
 ## Como contribuir (humanos e IAs)
