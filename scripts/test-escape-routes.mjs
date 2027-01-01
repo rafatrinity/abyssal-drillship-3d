@@ -82,6 +82,44 @@ for (const route of ESCAPE_ROUTES) {
   }
 }
 
+// A faixa e o alinhamento precisam pertencer ao MESMO segmento.
+const ALIGN_COS = Math.cos(Math.PI / 6); // ±30° em qualquer sentido
+function arrowMatchesAnyRouteSegment(x, z, ux, uz, routes) {
+  for (const route of routes) {
+    if (!Number.isFinite(route.width) || !Array.isArray(route.points) || route.points.length < 2) continue;
+    for (let i = 0; i < route.points.length - 1; i++) {
+      const p1 = route.points[i], p2 = route.points[i + 1];
+      if (!isValidPoint(p1) || !isValidPoint(p2)) continue;
+      const len = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+      if (!(len > 0)) continue;
+      if (distToSegment(x, z, p1[0], p1[1], p2[0], p2[1]) > route.width / 2 + 1e-9) continue;
+      const tx = (p2[0] - p1[0]) / len, tz = (p2[1] - p1[1]) / len;
+      if (Math.abs(ux * tx + uz * tz) >= ALIGN_COS - 1e-9) return true;
+    }
+  }
+  return false;
+}
+
+// Regressão: estar na faixa de um segmento e alinhada com outro não basta.
+const splitEvidenceFixture = [
+  { width: 2, points: [[0, 0], [10, 0]] },   // seta em sua faixa, eixo horizontal
+  { width: 2, points: [[100, 0], [100, 10]] }, // eixo vertical, mas longe da seta
+];
+if (arrowMatchesAnyRouteSegment(5, 0, 0, 1, splitEvidenceFixture))
+  fail('regressão: faixa e alinhamento de segmentos diferentes foram aceitos');
+
+for (const arrow of ESCAPE_ARROWS) {
+  if (!Number.isFinite(arrow.x) || !Number.isFinite(arrow.z) || !Number.isFinite(arrow.angle)) {
+    fail(`seta com coordenada/ângulo não finito (${arrow.x}, ${arrow.z}, ${arrow.angle})`);
+    continue;
+  }
+  const hit = obstacleAt(arrow.x, arrow.z);
+  if (hit) fail(`seta sobre ${hit} em (${arrow.x}, ${arrow.z})`);
+  const ux = Math.cos(arrow.angle), uz = Math.sin(arrow.angle);
+  if (!arrowMatchesAnyRouteSegment(arrow.x, arrow.z, ux, uz, ESCAPE_ROUTES))
+    fail(`seta fora da faixa ou desalinhada (> ±30°) no mesmo segmento em (${arrow.x}, ${arrow.z})`);
+}
+
 // Continuidade da rota primária: trechos encadeados por extremidades
 // próximas (≤1,5 m) ou cruzamento com a transversal.
 const PRIMARY = ['port-aft', 'port-skip-inboard', 'port-center',
@@ -116,35 +154,6 @@ for (let i = 0; i < PRIMARY.length - 1; i++) {
   const declared = PRIMARY[i + 1] === 'muster-corridor-starboard';
   console.log(`primária ${a.id} → ${b.id}: vão ${gap.toFixed(2)} m${declared ? ' (estrangulamento declarado)' : ''}`);
   if (!declared && gap > 1.5) fail(`rota primária descontínua entre ${a.id} e ${b.id} (${gap.toFixed(2)} m)`);
-}
-
-const ALIGN_COS = Math.cos(Math.PI / 6); // ±30° em qualquer sentido
-for (const arrow of ESCAPE_ARROWS) {
-  if (!Number.isFinite(arrow.x) || !Number.isFinite(arrow.z) || !Number.isFinite(arrow.angle)) {
-    fail(`seta com coordenada/ângulo não finito (${arrow.x}, ${arrow.z}, ${arrow.angle})`);
-    continue;
-  }
-  const hit = obstacleAt(arrow.x, arrow.z);
-  if (hit) fail(`seta sobre ${hit} em (${arrow.x}, ${arrow.z})`);
-  const ux = Math.cos(arrow.angle), uz = Math.sin(arrow.angle);
-  let inStrip = false;
-  let aligned = false;
-  for (const route of ESCAPE_ROUTES) {
-    if (!Number.isFinite(route.width) || !Array.isArray(route.points) || route.points.length < 2) continue;
-    for (let i = 0; i < route.points.length - 1; i++) {
-      const p1 = route.points[i], p2 = route.points[i + 1];
-      if (!isValidPoint(p1) || !isValidPoint(p2)) continue;
-      const len = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
-      if (!(len > 0)) continue;
-      if (distToSegment(arrow.x, arrow.z, p1[0], p1[1], p2[0], p2[1]) <= route.width / 2 + 1e-9) {
-        inStrip = true;
-        const tx = (p2[0] - p1[0]) / len, tz = (p2[1] - p1[1]) / len;
-        if (Math.abs(ux * tx + uz * tz) >= ALIGN_COS - 1e-9) aligned = true;
-      }
-    }
-  }
-  if (!inStrip) fail(`seta fora da faixa de qualquer trecho em (${arrow.x}, ${arrow.z})`);
-  else if (!aligned) fail(`seta desalinhada (> ±30°) em (${arrow.x}, ${arrow.z})`);
 }
 
 const EXPECTED_PINCHES = [
