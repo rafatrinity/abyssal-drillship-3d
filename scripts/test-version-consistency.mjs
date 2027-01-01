@@ -50,6 +50,8 @@ function stripHtmlComments(html) {
 function scanJs(code) {
   let out = '';
   const stringRanges = [];
+  const braceStack = []; // 'block' | 'object'
+  let lastClosedBrace = null;
   let i = 0;
   const n = code.length;
   while (i < n) {
@@ -87,6 +89,7 @@ function scanJs(code) {
       const prev = out.replace(/\s+$/, '');
       const prevWord = prev.match(/([A-Za-z_$][\w$]*)$/)?.[1];
       let regexAllowed = !prev || /[(,=:[!&|?;{+\-*%<>^~]$/.test(prev) ||
+        (prev.endsWith('}') && lastClosedBrace === 'block') ||
         ['return', 'typeof', 'case', 'in', 'of', 'new', 'delete', 'void', 'instanceof', 'else', 'do'].includes(prevWord);
       if (!regexAllowed && prev.endsWith(')')) {
         // Corpo de if/while/for/with/switch/catch: regex abre expressão.
@@ -143,6 +146,15 @@ function scanJs(code) {
       continue;
     }
 
+    if (ch === '{') {
+      const prev = out.replace(/\s+$/, '');
+      const prevWord = prev.match(/([A-Za-z_$][\w$]*)$/)?.[1];
+      const isObject = /[(,=:[!&|?+\-*%<>^~]$/.test(prev) ||
+        ['return', 'typeof', 'case', 'in', 'of', 'new', 'delete', 'void', 'instanceof'].includes(prevWord);
+      braceStack.push(isObject ? 'object' : 'block');
+    } else if (ch === '}') {
+      lastClosedBrace = braceStack.pop() ?? 'block';
+    }
     out += ch;
     i++;
   }
