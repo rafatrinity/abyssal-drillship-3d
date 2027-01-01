@@ -146,6 +146,8 @@ export const NAV_OBSTACLES = Object.freeze([
   { id: 'foam-skid', minX: 49, maxX: 54.75, minZ: 2.9, maxZ: 6.1 },
   { id: 'life-rafts-port', minX: -93, maxX: -83, minZ: -19.65, maxZ: -17.55 },
   { id: 'life-rafts-starboard', minX: -93, maxX: -83, minZ: 17.55, maxZ: 19.65 },
+  // Estação de válvulas de firewater (issue #96): footprint bombordo x=48.
+  { id: 'valve-station-firewater', minX: 45.4, maxX: 50.6, minZ: -19.7, maxZ: -15.7 },
   // Choke manifold (flare.js): skid 7,5 × 4,6 m em (-14, 16) + painel ESD
   // local 1,6 × 0,7 m em (-17,9, 17,6) — porção externa ao skid sem sobrepor.
   { id: 'flare-choke', minX: -17.75, maxX: -10.25, minZ: 13.7, maxZ: 18.3 },

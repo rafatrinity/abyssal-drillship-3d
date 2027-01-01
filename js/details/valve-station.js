@@ -41,6 +41,15 @@ const DEFAULTS = {
   stationName: 'CHOKE MANIFOLD',
 };
 
+const DEFAULT_META = {
+  name: 'Choke manifold e válvula ESD',
+  brief: 'Conjunto de válvulas e chokes ajustáveis que controla a vazão/pressão do teste; a ESD fecha tudo em emergência em segundos.',
+  detail: '<p>O choke é uma restrição ajustável: abrindo e fechando, o engenheiro de teste controla a vazão do poço e mede pressão × vazão para estimar a produtividade do reservatório.</p><p>A válvula ESD (Emergency Shutdown), com atuador pneumático e acumuladores, isola o poço automaticamente em caso de fogo, gás detectado ou comando da sala de controle — fechamento típico em menos de 30 s.</p><p>De perto, o detalhe sob demanda mostra flanges aparafusados, manômetros com bloco e snubber, etiquetas de tag, dreno fechado e caixa de fim de curso da ESD: arranjo <b>REFERÊNCIA TÍPICA</b> de manifold de teste; tags e leituras são <b>HIPÓTESE</b> visual.</p>',
+  material: 'Corpo forjado API 6A, internos de carboneto de tungstênio (erosão)',
+  dimensions: 'Ø 4″ · 15.000 psi · skid 7,5 × 4,6 m',
+  standard: 'API 6A · API 521 / API 537 · ABS Drilling Systems',
+};
+
 export async function buildValveStation(ctx, params = {}) {
   const THREE = ctx.THREE;
   if (!THREE) throw new Error('valve-station: ctx.THREE é obrigatório');
@@ -237,15 +246,16 @@ export async function buildValveStation(ctx, params = {}) {
   mesh(unitBox, darkSteel, esdX, .58, p.headerZ, 1.7, .1, 1.5);          // drip tray
   mesh(unitBox, darkSteel, esdX, .66, p.headerZ + .72, 1.7, .18, .06);  // borda da bandeja
 
+  const meta = { ...DEFAULT_META, ...(params.meta || {}) };
   ctx.registerPart(group, {
     id: p.partId,
     system: p.system,
-    name: 'Choke manifold e válvula ESD',
-    brief: 'Conjunto de válvulas e chokes ajustáveis que controla a vazão/pressão do teste; a ESD fecha tudo em emergência em segundos.',
-    detail: '<p>O choke é uma restrição ajustável: abrindo e fechando, o engenheiro de teste controla a vazão do poço e mede pressão × vazão para estimar a produtividade do reservatório.</p><p>A válvula ESD (Emergency Shutdown), com atuador pneumático e acumuladores, isola o poço automaticamente em caso de fogo, gás detectado ou comando da sala de controle — fechamento típico em menos de 30 s.</p><p>De perto, o detalhe sob demanda mostra flanges aparafusados, manômetros com bloco e snubber, etiquetas de tag, dreno fechado e caixa de fim de curso da ESD: arranjo <b>REFERÊNCIA TÍPICA</b> de manifold de teste; tags e leituras são <b>HIPÓTESE</b> visual.</p>',
-    material: 'Corpo forjado API 6A, internos de carboneto de tungstênio (erosão)',
-    dimensions: 'Ø 4″ · 15.000 psi · skid 7,5 × 4,6 m',
-    standard: 'API 6A · API 521 / API 537 · ABS Drilling Systems',
+    name: meta.name,
+    brief: meta.brief,
+    detail: meta.detail,
+    material: meta.material,
+    dimensions: meta.dimensions,
+    standard: meta.standard,
   });
 
   let meshes = 0;
