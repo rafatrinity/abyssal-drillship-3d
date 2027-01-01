@@ -289,6 +289,10 @@ for (const file of jsFiles) {
   dynamicRe.lastIndex = 0;
   for (const match of code.matchAll(dynamicRe)) {
     if (isInsideString(match.index, stringRanges)) continue;
+    // Não confundir chamadas a métodos/propriedades `.import()` com
+    // o operador de importação dinâmica (inclui `obj?.import()`).
+    if (code.slice(0, match.index).trimEnd().endsWith('.')) continue;
+
     const isTemplate = match[1] !== undefined;
     const spec = match[1] ?? match[2] ?? match[3];
     const line = lineAt(code, match.index);
