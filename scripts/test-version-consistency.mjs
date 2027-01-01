@@ -80,6 +80,34 @@ function scanJs(code) {
       continue;
     }
 
+    if (ch === '/') {
+      // Regex literal vs divisão: regex só onde um valor é esperado
+      // (após operador/abertura/keyword), nunca após identificador,
+      // número, string, ) ] } (REV-001: aspa dentro de regex não abre string).
+      const prev = out.replace(/\s+$/, '');
+      const prevWord = prev.match(/([A-Za-z_$][\w$]*)$/)?.[1];
+      const regexAllowed = !prev || /[(,=:[!&|?;{+\-*%<>^~]$/.test(prev) ||
+        ['return', 'typeof', 'case', 'in', 'of', 'new', 'delete', 'void', 'instanceof'].includes(prevWord);
+      if (regexAllowed) {
+        const start = i;
+        out += ' ';
+        i++;
+        let inClass = false;
+        while (i < n && code[i] !== '\n') {
+          const c = code[i];
+          out += ' ';
+          i++;
+          if (c === '\\' && i < n) { out += ' '; i++; continue; }
+          if (c === '[') inClass = true;
+          else if (c === ']') inClass = false;
+          else if (c === '/' && !inClass) break;
+        }
+        while (i < n && /[a-z]/i.test(code[i])) { out += ' '; i++; } // flags
+        stringRanges.push([start, i]);
+        continue;
+      }
+    }
+
     if (ch === "'" || ch === '"' || ch === '`') {
       const start = i;
       const quote = ch;
