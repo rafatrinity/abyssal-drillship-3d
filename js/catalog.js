@@ -30,9 +30,25 @@ export const registry = globalThis[Symbol.for('ns-abissal.registry.v1')] ||= {
   batchBounds: new Map(), // bounds capturados antes de consolidar meshes
 };
 
+export function registerCatalogEntry(meta, { focusAnchor } = {}) {
+  const existing = registry.parts.get(meta.id);
+  if (existing) {
+    if (focusAnchor && !existing.focusAnchor) existing.focusAnchor = focusAnchor;
+    return existing;
+  }
+  const entry = { meta, objects: [], catalogOnly: true, focusAnchor };
+  registry.parts.set(meta.id, entry);
+  return entry;
+}
+
 export function registerPart(object, meta) {
-  if (!registry.parts.has(meta.id)) registry.parts.set(meta.id, { meta, objects: [] });
-  registry.parts.get(meta.id).objects.push(object);
+  const existing = registry.parts.get(meta.id);
+  if (!existing) {
+    registry.parts.set(meta.id, { meta, objects: [object] });
+  } else {
+    existing.meta = meta;
+    existing.objects.push(object);
+  }
   object.traverse((o) => {
     if (o.isMesh && !o.userData.partId) {   // subgrupo já registrado mantém a própria peça
       o.userData.partId = meta.id;
@@ -88,7 +104,7 @@ export function unregisterPart(object, id) {
     const before = entry.objects.length;
     entry.objects = entry.objects.filter((candidate) => candidate !== object);
     if (entry.objects.length !== before) changed = true;
-    if (!entry.objects.length) {
+    if (!entry.objects.length && !entry.catalogOnly) {
       registry.parts.delete(partId);
       changed = true;
     }

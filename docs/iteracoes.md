@@ -1233,3 +1233,8 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
 - Sem bump de versão/cache; issues #74 e #96 seguem abertas.
 - Testes: `node --check`, `test-detail-loader`, `test-avatar` (63/63), `test-escape-routes`, `test-deck-fittings` e `test-seafloor` todos verdes.
 - QA visual: pendente em aparelho real (close-up da estação de firewater e memória/desempenho do LOD; #74 permanece aberta).
+
+### Fatia issue #98 — stub catalogOnly para bridge-interior antes do LOD (2027-01-01, fatia da #70/#71)
+Arquivos: js/catalog.js (nova `registerCatalogEntry(meta, { focusAnchor })`, `registerPart` atualizando `existing.meta = meta` mantendo `catalogOnly`/`focusAnchor`, `unregisterPart` preservando entradas `catalogOnly` sem objetos), js/main.js (import, stub de `bridge-interior` antes do primeiro `rebuildPartIndex` com meta idêntica à de `js/details/bridge-interior.js` e `focusAnchor: [89.5, 44.5, 0]`, fallback de `focusPart` voando a ~26 m da âncora com `showFocusMarker(center)` antes de `selectPart`/`refreshSystemPanel`), scripts/test-catalog.mjs (5 casos isolados no singleton via ids únicos e limpeza em `finally`).
+Sem bump de versão/cache; #70/#71/#73/#74 permanecem abertas.
+Testes: `node --check js/catalog.js`, `node --check scripts/test-catalog.mjs` e `node scripts/test-catalog.mjs` (5/5 ok).

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=5.26.0';
 import { Water } from 'three/addons/objects/Water.js?v=5.26.0';
 import { Sky } from 'three/addons/objects/Sky.js?v=5.26.0';
-import { SYSTEMS, registry, partMeta, registerPart, unregisterPart } from './catalog.js?v=5.26.0';
+import { SYSTEMS, registry, partMeta, registerPart, registerCatalogEntry, unregisterPart } from './catalog.js?v=5.26.0';
 import { buildShip } from './ship.js?v=5.26.0';
 import { buildFlare, FLARE_FLOW_STEPS } from './systems/flare.js?v=5.26.0';
 import { buildDrilling } from './systems/drilling.js?v=5.26.0';
@@ -580,6 +580,16 @@ function rebuildPartIndex() {
   partsBySystem = {};
   for (const { meta } of partIndex) (partsBySystem[meta.system] ||= []).push(meta);
 }
+registerCatalogEntry({
+  id: 'bridge-interior',
+  system: 'dp',
+  name: 'Interior do passadiço (mobiliário e painéis)',
+  brief: 'Cadeiras de operador sobre trilhos, joysticks DP e painéis EDS nas estações centrais, overhead com indicadores/BNWAS/GMDSS, planning station, wipers e cortinas solares.',
+  detail: '<p>De perto, o interior ganha o mobiliário de uma ponte DP3: cadeiras com apoios de braço, apoio de cabeça e trilhos de piso; teclados, trackballs e handsets VHF nos consoles; joystick DP de 3 eixos, dial de aproamento e painel EDS (desconexão de emergência do riser, botões protegidos) embutidos no console fixo das estações centrais; painel overhead com indicadores, relógio UTC, BNWAS e caixa DSC/GMDSS; luminárias de teto; limpadores de para-brisa e cortinas solares; planning station à ré com ECDIS (operação paperless — a carta de papel é licença visual), binóculo, quadro de alarmes, inclinômetro, repetidora de giro, extintor de CO₂ e baú estanque de coletes.</p><p>Classificação: arranjo <b>REFERÊNCIA TÍPICA</b> de ponte DP3; quantidades e posições <b>HIPÓTESE</b> de projeto.</p>',
+  material: 'Cadeiras de couro sintético, consoles de aço, baú de PRFV',
+  dimensions: '6 estações frontais + 2 de asa · overhead 22 m · planning station 3,3 m',
+  standard: 'SOLAS V · SOLAS IV (GMDSS) · IMO MSC/Circ.982 · MSC.1/Circ.1580 (DP)',
+}, { focusAnchor: [89.5, 44.5, 0] });
 rebuildPartIndex();
 
 let expandedSystem = null;   // acordeão: no máximo 1 ramo aberto (mobile)
@@ -702,6 +712,15 @@ function focusPart(id) {
       flyTo(center.clone().addScaledVector(dir, dist).toArray(), center.toArray());
       showFocusMarker(center);
     }
+  } else if (entry.focusAnchor) {
+    const center = new THREE.Vector3(...entry.focusAnchor);
+    const dir = camera.position.clone().sub(controls.target);
+    if (dir.lengthSq() < 1) dir.set(1, .5, 1);
+    dir.normalize();
+    dir.y = Math.max(dir.y, .22);              // piso de elevação (não mergulha)
+    dir.normalize();
+    flyTo(center.clone().addScaledVector(dir, 26).toArray(), center.toArray());
+    showFocusMarker(center);
   }
   selectPart(id);
   refreshSystemPanel();
