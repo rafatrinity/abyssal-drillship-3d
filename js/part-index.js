@@ -90,7 +90,10 @@ export function planFocusFlight({
     if (boxDiag(union) > 2.2 * largestDiag && largestDiag > 4) box = largest; // espalhados
     const center = boxCenter(box);
     const diag = boxDiag(box);
-    if (diag > 180 && systemView) {
+    if (diag > 180) {
+      // Gigante: vista curada do sistema; sem vista, só marcador (sem voo),
+      // como no comportamento original de focusPart.
+      if (!systemView) return { kind: 'marker-only', center };
       return {
         kind: 'system-view',
         camera: systemView[0],

@@ -695,7 +695,7 @@ function focusPart(id) {
     const center = new THREE.Vector3(...plan.center);
     if (plan.kind === 'system-view') {
       flyTo(plan.camera, plan.target);
-    } else {
+    } else if (plan.kind !== 'marker-only') {
       flyTo(plan.camera, plan.center);
     }
     showFocusMarker(center);

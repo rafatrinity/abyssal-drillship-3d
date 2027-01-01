@@ -101,7 +101,18 @@ try {
   assert.equal(planFocusFlight({ boxes: [], focusAnchor: null }), null);
   assert.equal(planFocusFlight({}), null);
 
-  console.log('test-part-index: 6/6 ok');
+  // 7. Caixa gigante sem systemView: só marcador, sem voo (REV-001).
+  const markerPlan = planFocusFlight({
+    boxes: [{ min: [-120, 0, -10], max: [120, 20, 10] }],
+    cameraPosition: [50, 40, 50],
+    controlsTarget: [0, 0, 0],
+  });
+  assert.ok(markerPlan);
+  assert.equal(markerPlan.kind, 'marker-only');
+  assert.deepEqual(markerPlan.center, [0, 10, 0]);
+  assert.equal(markerPlan.camera, undefined);
+
+  console.log('test-part-index: 7/7 ok');
 } finally {
   cleanup();
 }
