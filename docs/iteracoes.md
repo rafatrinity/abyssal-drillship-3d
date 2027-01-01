@@ -1248,3 +1248,9 @@ Testes: `node --check js/catalog.js`, `node --check scripts/test-catalog.mjs` e 
 - Arquivos: `js/part-index.js` (`normText`, `buildPartIndex`, `searchParts`, `planFocusFlight` sem DOM/`THREE`), `js/main.js` (delega índice, busca e planejamento de foco mantendo `SYSTEM_VIEWS` e coleta `Box3`), `scripts/test-part-index.mjs` (stub `catalogOnly` em `partIndex`/`partsBySystem.dp`, busca sem acento, ordenação por tiers, `anchor` 26 m, `box > 180` → `system-view`, caixas espalhadas e retorno `null`).
 - Sem mudança de comportamento e sem bump de versão/cache (`?v=5.27.0`).
 - Testes: `./scripts/verify.sh` verde (inclui `test-part-index`).
+
+### Gate de consistência de versão/cache (2027-01-01, issue #104)
+- Arquivos: `scripts/test-version-consistency.mjs` (sem dependências, roda no `verify` via `scripts/test-*.mjs`), `docs/iteracoes.md`.
+- Valida badge `<span id="version">vX.Y.Z</span>` em `index.html`, `?v=` em CSS/JS locais do `index.html`, imports estáticos relativos e `three/addons/...` em `js/**/*.js` e imports dinâmicos relativos com `${ctx.versionQuery}` (ou `|| ''`), ignorando bare `three`, comentários/strings e a exceção conhecida `three/addons/loaders/KTX2Loader.js` em `js/builders.js`.
+- Sem bump de versão e sem mudança de comportamento (`v5.27.0`).
+- Testes: `node scripts/test-version-consistency.mjs` (`v5.27.0`, 33 arquivos `js`, index: 3, estáticos: 89, dinâmicos: 7, exceções: 1), `./scripts/verify.sh` verde e 6 testes de mutação (5 falhas esperadas com `arquivo:linha` + comentários/strings ignorados).
