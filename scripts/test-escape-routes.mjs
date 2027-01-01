@@ -1,8 +1,9 @@
 // Issue #78 — valida as rotas de fuga pintadas contra NAV_OBSTACLES.
 // Falha se qualquer trecho pintado sobrepor footprint de equipamento, se
-// alguma travessia cruzar moonpool/estoque/pipe deck, ou se a rota
+// alguma travessia cruzar moonpool/estoque/pipe deck, se a rota
 // primária (bombordo de ré → muster de vante) não for contínua por
-// trechos que se tocam. Estrangulamentos declarados são só relatório.
+// trechos que se tocam, se metadados/geometria de trechos ou setas
+// forem inválidos, ou se ESCAPE_PINCHES divergir da lista declarada.
 import { NAV_OBSTACLES, ESCAPE_ROUTES, ESCAPE_PINCHES, ESCAPE_ARROWS, isWalkable } from '../js/nav-zones.js';
 
 let failures = 0;
@@ -16,12 +17,48 @@ function obstacleAt(x, z) {
   return null;
 }
 
+const isValidPoint = (p) => Array.isArray(p) && p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]);
+
+function distToSegment(x, z, x1, z1, x2, z2) {
+  const dx = x2 - x1, dz = z2 - z1;
+  const len2 = dx * dx + dz * dz;
+  const t = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / len2));
+  return Math.hypot(x - (x1 + t * dx), z - (z1 + t * dz));
+}
+
 const HAZARDS = ['moonpool', 'riser-storage', 'pipe-deck'];
+const seenIds = new Set();
 for (const route of ESCAPE_ROUTES) {
-  if (route.width < 1.2) fail(`${route.id}: largura ${route.width} < 1,2 m`);
+  if (typeof route.id !== 'string' || route.id.length === 0) {
+    fail('trecho sem id válido');
+  } else if (seenIds.has(route.id)) {
+    fail(`${route.id}: id duplicado`);
+  } else {
+    seenIds.add(route.id);
+  }
+  if (route.lllSide !== -1 && route.lllSide !== 1)
+    fail(`${route.id}: lllSide inválido (${route.lllSide}); esperado -1 ou 1`);
+  if (!Number.isFinite(route.width) || route.width < 1.2)
+    fail(`${route.id}: largura ${route.width} < 1,2 m`);
+  if (!Array.isArray(route.points) || route.points.length < 2) {
+    fail(`${route.id}: menos de 2 pontos`);
+    continue;
+  }
+  let badPoints = false;
+  for (let i = 0; i < route.points.length; i++) {
+    if (!isValidPoint(route.points[i])) {
+      fail(`${route.id}: ponto ${i} inválido/não finito`);
+      badPoints = true;
+    }
+  }
+  if (badPoints) continue;
   for (let i = 0; i < route.points.length - 1; i++) {
     const [x1, z1] = route.points[i], [x2, z2] = route.points[i + 1];
     const len = Math.hypot(x2 - x1, z2 - z1);
+    if (!(len > 0)) {
+      fail(`${route.id}: segmento ${i} com comprimento 0`);
+      continue;
+    }
     const n = Math.max(1, Math.ceil(len / 0.2));
     const dx = (x2 - x1) / len, dz = (z2 - z1) / len;
     for (let k = 0; k <= n; k++) {
@@ -60,10 +97,9 @@ function minPointDist(a, b) {
     for (const p of [route.points[0], route.points[route.points.length - 1]]) {
       for (let i = 0; i < other.points.length - 1; i++) {
         const [x1, z1] = other.points[i], [x2, z2] = other.points[i + 1];
-        const t = Math.max(0, Math.min(1,
-          ((p[0] - x1) * (x2 - x1) + (p[1] - z1) * (z2 - z1)) /
-          ((x2 - x1) ** 2 + (z2 - z1) ** 2)));
-        best = Math.min(best, Math.hypot(p[0] - (x1 + t * (x2 - x1)), p[1] - (z1 + t * (z2 - z1))));
+        const len2 = (x2 - x1) ** 2 + (z2 - z1) ** 2;
+        if (len2 === 0) continue;
+        best = Math.min(best, distToSegment(p[0], p[1], x1, z1, x2, z2));
       }
     }
   }
@@ -71,6 +107,10 @@ function minPointDist(a, b) {
 }
 for (let i = 0; i < PRIMARY.length - 1; i++) {
   const a = byId.get(PRIMARY[i]), b = byId.get(PRIMARY[i + 1]);
+  if (!a || !b) {
+    fail(`rota primária sem trecho ${!a ? PRIMARY[i] : PRIMARY[i + 1]}`);
+    continue;
+  }
   const gap = minPointDist(a, b);
   // Último salto (guincho de vante) é estrangulamento declarado.
   const declared = PRIMARY[i + 1] === 'muster-corridor-starboard';
@@ -78,9 +118,54 @@ for (let i = 0; i < PRIMARY.length - 1; i++) {
   if (!declared && gap > 1.5) fail(`rota primária descontínua entre ${a.id} e ${b.id} (${gap.toFixed(2)} m)`);
 }
 
+const ALIGN_COS = Math.cos(Math.PI / 6); // ±30° em qualquer sentido
 for (const arrow of ESCAPE_ARROWS) {
+  if (!Number.isFinite(arrow.x) || !Number.isFinite(arrow.z) || !Number.isFinite(arrow.angle)) {
+    fail(`seta com coordenada/ângulo não finito (${arrow.x}, ${arrow.z}, ${arrow.angle})`);
+    continue;
+  }
   const hit = obstacleAt(arrow.x, arrow.z);
   if (hit) fail(`seta sobre ${hit} em (${arrow.x}, ${arrow.z})`);
+  const ux = Math.cos(arrow.angle), uz = Math.sin(arrow.angle);
+  let inStrip = false;
+  let aligned = false;
+  for (const route of ESCAPE_ROUTES) {
+    if (!Number.isFinite(route.width) || !Array.isArray(route.points) || route.points.length < 2) continue;
+    for (let i = 0; i < route.points.length - 1; i++) {
+      const p1 = route.points[i], p2 = route.points[i + 1];
+      if (!isValidPoint(p1) || !isValidPoint(p2)) continue;
+      const len = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+      if (!(len > 0)) continue;
+      if (distToSegment(arrow.x, arrow.z, p1[0], p1[1], p2[0], p2[1]) <= route.width / 2 + 1e-9) {
+        inStrip = true;
+        const tx = (p2[0] - p1[0]) / len, tz = (p2[1] - p1[1]) / len;
+        if (Math.abs(ux * tx + uz * tz) >= ALIGN_COS - 1e-9) aligned = true;
+      }
+    }
+  }
+  if (!inStrip) fail(`seta fora da faixa de qualquer trecho em (${arrow.x}, ${arrow.z})`);
+  else if (!aligned) fail(`seta desalinhada (> ±30°) em (${arrow.x}, ${arrow.z})`);
+}
+
+const EXPECTED_PINCHES = [
+  [-38, 19.4],
+  [56.4, 17.6],
+  [28, -16.6],
+  [-52, 17.6],
+];
+const sameCoords = (a, b) => Math.abs(a.x - b[0]) < 1e-9 && Math.abs(a.z - b[1]) < 1e-9;
+if (ESCAPE_PINCHES.length !== EXPECTED_PINCHES.length) {
+  fail(`ESCAPE_PINCHES tem ${ESCAPE_PINCHES.length} item(ns); esperado ${EXPECTED_PINCHES.length}`);
+} else {
+  const used = new Set();
+  for (const [ex, ez] of EXPECTED_PINCHES) {
+    const idx = ESCAPE_PINCHES.findIndex((p, i) => !used.has(i) && Number.isFinite(p.x) && Number.isFinite(p.z) && sameCoords(p, [ex, ez]));
+    if (idx === -1) fail(`ESCAPE_PINCHES sem (${ex}, ${ez})`);
+    else used.add(idx);
+  }
+  for (let i = 0; i < ESCAPE_PINCHES.length; i++) {
+    if (!used.has(i)) fail(`ESCAPE_PINCHES inesperado (${ESCAPE_PINCHES[i].x}, ${ESCAPE_PINCHES[i].z})`);
+  }
 }
 
 console.log(`trechos pintados: ${ESCAPE_ROUTES.length}, setas: ${ESCAPE_ARROWS.length}`);
