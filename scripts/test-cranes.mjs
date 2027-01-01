@@ -489,15 +489,62 @@ if (deckCranesMetaCount !== 1) {
   fail(`esperada exatamente 1 ficha meta('deck-cranes', ...), encontradas: ${deckCranesMetaCount}`);
 }
 
-// 4. Validate SWL plates in deck-logistics.js
-let foundPlates = 0;
-for (const plate of EXPECTED_PLATES) {
-  const plateRe = new RegExp(`(['"\`])${plate.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\1`);
-  if (!plateRe.test(logisticsSrc)) {
-    fail(`placa SWL ausente em deck-logistics.js: '${plate}'`);
-  }
-  foundPlates += 1;
+// 4. Validate SWL plates are created and attached to the crane slew group.
+// Merely finding the labels in the source is insufficient: a missing
+// slew.add(plate) would leave the plates detached from the rendered cranes.
+const plateLoopRe =
+  /for\s*\(\s*const\s+sx\s+of\s*\[\s*-1\s*,\s*1\s*\]\s*\)\s*\{/g;
+const plateLoops = [...logisticsSrc.matchAll(plateLoopRe)];
+
+if (plateLoops.length !== 1) {
+  fail(
+    `esperado exatamente 1 loop de placas SWL (for const sx of [-1, 1]), encontrados: ${plateLoops.length}`
+  );
 }
+
+const plateLoopOpen = logisticsSrc.indexOf(
+  '{',
+  plateLoops[0].index + plateLoops[0][0].length - 1
+);
+const plateLoopClose = readBalanced(logisticsSrc, plateLoopOpen, '{', '}');
+
+if (plateLoopClose === -1) {
+  fail('loop de placas SWL malformado em deck-logistics.js');
+}
+
+const plateLoopBody = logisticsSrc.slice(plateLoopOpen + 1, plateLoopClose);
+
+const plateCalls = findCalls(plateLoopBody, 'swlPlate');
+if (
+  plateCalls.length !== 1 ||
+  !/\bconst\s+plate\s*=\s*swlPlate\s*\(/.test(plateLoopBody)
+) {
+  fail(
+    `esperada exatamente 1 declaração const plate = swlPlate(...) no loop de placas, encontradas: ${plateCalls.length}`
+  );
+}
+
+for (const plate of EXPECTED_PLATES) {
+  const plateRe = new RegExp(
+    `(['"\`])${plate.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\1`
+  );
+  if (!plateRe.test(plateCalls[0].rawArgs)) {
+    fail(`placa SWL ausente na chamada swlPlate(): '${plate}'`);
+  }
+}
+
+const attachCalls = findCalls(plateLoopBody, 'slew.add');
+if (
+  attachCalls.length !== 1 ||
+  attachCalls[0].args.length !== 1 ||
+  attachCalls[0].args[0].trim() !== 'plate'
+) {
+  fail(
+    `esperada exatamente 1 chamada slew.add(plate) no loop SWL, encontradas: ${attachCalls.length}`
+  );
+}
+
+const foundPlates = EXPECTED_PLATES.length;
 
 console.log(
   `ok test-cranes: positions=${positions.length} ahc=${ahcCount} obstacles=${obstacles.length} legacy=${legacyHits.length} meta=${deckCranesMetaCount} plates=${foundPlates}`
