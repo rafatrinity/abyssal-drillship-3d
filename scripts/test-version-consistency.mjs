@@ -52,11 +52,26 @@ function scanJs(code) {
   const stringRanges = [];
   const braceStack = []; // 'block' | 'object'
   let lastClosedBrace = null;
+  let templateDepth = 0; // >0: dentro de texto literal de template
   let i = 0;
   const n = code.length;
   while (i < n) {
     const ch = code[i];
     const next = code[i + 1];
+
+    if (templateDepth > 0) {
+      // Texto literal do template: faixa ignorada; ${...} volta a ser código (REV-003).
+      const start = i;
+      while (i < n) {
+        if (code[i] === '\\' && i + 1 < n) { out += code[i] + code[i + 1]; i += 2; continue; }
+        if (code[i] === '`' || (code[i] === '$' && code[i + 1] === '{')) break;
+        out += code[i]; i++;
+      }
+      if (i > start) stringRanges.push([start, i]);
+      if (code[i] === '`') { out += '`'; i++; templateDepth--; }
+      else if (i < n) { out += '${'; i += 2; braceStack.push('interp'); templateDepth = -templateDepth; }
+      continue;
+    }
 
     if (ch === '/' && next === '/') {
       out += '  ';
@@ -123,7 +138,14 @@ function scanJs(code) {
       }
     }
 
-    if (ch === "'" || ch === '"' || ch === '`') {
+    if (ch === '`') {
+      stringRanges.push([i, i + 1]);
+      out += ch; i++;
+      templateDepth = Math.abs(templateDepth) + 1;
+      continue;
+    }
+
+    if (ch === "'" || ch === '"') {
       const start = i;
       const quote = ch;
       out += ch;
@@ -154,6 +176,7 @@ function scanJs(code) {
       braceStack.push(isObject ? 'object' : 'block');
     } else if (ch === '}') {
       lastClosedBrace = braceStack.pop() ?? 'block';
+      if (lastClosedBrace === 'interp') templateDepth = Math.abs(templateDepth);
     }
     out += ch;
     i++;
