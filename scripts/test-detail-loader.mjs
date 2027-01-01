@@ -479,14 +479,32 @@ assert.equal(makeLabelTexture('XV-1023', {
     }, params);
     return { ...result, owned, registered };
   };
+  const firewaterMeta = {
+    name: 'Estação de válvulas de firewater — bombordo x=48',
+    brief: 'Estação de válvulas detalhada sob demanda sobre o hidrante de bombordo da rede principal de firewater.',
+    detail: '<p><b>Classificação: HIPÓTESE DE PROJETO.</b> Posição e configuração esquemáticas; nenhuma pressão, vazão ou cobertura é alegada.</p>',
+    material: 'Aço carbono revestido, válvula e conexão de bronze/inox',
+    dimensions: 'Ramal DN 65–100 (hipótese de projeto)',
+    standard: 'IMO MODU Code · SOLAS II-2 · NFPA 14 (referências)',
+  };
   const a = await build(); // choke: 3 ramais, 0°
   const b = await build({ position: [40, 20, -16], rotationY: Math.PI / 2, branches: 2,
     tagBase: 'FW', serviceColor: 0x2060a0, partId: 'firewater-test', system: 'safety',
-    stationName: 'FIREWATER' });
+    stationName: 'FIREWATER', meta: firewaterMeta });
   assert.ok(a.stats.meshes <= 40, `draw calls da zona <= 40 (medido ${a.stats.meshes})`);
   assert.ok(a.stats.bolts >= 100, 'parafusos/porcas instanciados em massa');
   assert.equal(a.registered.meta.id, 'choke-esd');
+  assert.equal(a.registered.meta.name, 'Choke manifold e válvula ESD');
+  assert.equal(a.registered.meta.standard, 'API 6A · API 521 / API 537 · ABS Drilling Systems');
   assert.equal(b.registered.meta.id, 'firewater-test');
+  assert.equal(b.registered.meta.name, firewaterMeta.name);
+  assert.equal(b.registered.meta.brief, firewaterMeta.brief);
+  assert.equal(b.registered.meta.detail, firewaterMeta.detail);
+  assert.equal(b.registered.meta.material, firewaterMeta.material);
+  assert.equal(b.registered.meta.dimensions, firewaterMeta.dimensions);
+  assert.equal(b.registered.meta.standard, firewaterMeta.standard);
+  assert.notEqual(b.registered.meta.name, a.registered.meta.name, 'firewater não registra nome do choke');
+  assert.ok(!b.registered.meta.detail.includes('Choke'), 'firewater não herda detalhe do choke');
   assert.ok(b.stats.meshes < a.stats.meshes, 'menos ramais = menos malhas');
   const ownedB = new Set(b.owned);
   assert.ok(a.owned.every((r) => !ownedB.has(r)), 'recursos próprios disjuntos entre instâncias');

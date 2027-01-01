@@ -1226,3 +1226,10 @@ bug do seletor operacional achado e corrigido no mesmo ciclo.
   de zona LOD só entra no índice de busca depois que a zona carrega
   (vale também para a estação de válvulas). Issue #73 segue aberta até
   confirmação visual do interior em sessão/aparelho real.
+
+### Fatia issue #96 — reuso da estação de válvulas no firewater (2027-01-01, fatia da #74)
+- Arquivos: `js/details/valve-station.js` (`params.meta` opcional sobrescrevendo `name/brief/detail/material/dimensions/standard`; padrão do choke preservado), `js/main.js` (segunda zona `valve-station-firewater` em bombordo `x=48`, `partId: 'fire-hydrant-port-48'`, classificação `HIPÓTESE DE PROJETO` sem alegação de pressão/vazão/cobertura), `js/nav-zones.js` (AABB `valve-station-firewater` `x=45.4..50.6`, `z=-19.7..-15.7`), `scripts/test-detail-loader.mjs` (valida metadados padrão do choke vs. `meta` de firewater sem duplicar o teste de duas zonas/LRU).
+- Posição inicial `x=-72` da especificação foi corrigida para `x=48` porque bloqueava a rota de fuga `port-aft` (`z=-17,9`).
+- Sem bump de versão/cache; issues #74 e #96 seguem abertas.
+- Testes: `node --check`, `test-detail-loader`, `test-avatar` (63/63), `test-escape-routes`, `test-deck-fittings` e `test-seafloor` todos verdes.
+- QA visual: pendente em aparelho real (close-up da estação de firewater e memória/desempenho do LOD; #74 permanece aberta).

@@ -1375,6 +1375,39 @@ detailLoader.registerZone({
     return mod.buildValveStation(ctx);
   },
 });
+detailLoader.registerZone({
+  id: 'valve-station-firewater',
+  anchor: [48, 22, -17.4],
+  radius: 4,
+  enterDist: 8,
+  exitDist: 18,
+  enterFraction: .5,
+  exitFraction: .32,
+  load: async (ctx) => {
+    const mod = await import(`./details/valve-station.js${ctx.versionQuery}`);
+    return mod.buildValveStation(ctx, {
+      position: [48, 20, -17.4],
+      rotationY: Math.PI,
+      branches: 2,
+      system: 'safety',
+      partId: 'fire-hydrant-port-48',
+      tagBase: 'FW',
+      stationName: 'FIREWATER',
+      serviceColor: 0xc0392b,
+      gaugeLabel: 'PRESSÃO',
+      gaugeUnit: 'bar',
+      gaugeMax: 16,
+      meta: {
+        name: 'Estação de válvulas de firewater — bombordo x=48',
+        brief: 'Estação de válvulas detalhada sob demanda sobre o hidrante de bombordo da rede principal de firewater.',
+        detail: '<p>Detalhe sob demanda associado ao hidrante macro de bombordo (x=48) na rede principal de firewater, com dois ramais, flanges aparafusados, manômetros com bloco e snubber, etiquetas de tag e dreno fechado.</p><p><b>Classificação: HIPÓTESE DE PROJETO.</b> Posição, configuração, tags e leituras visuais são esquemáticas; nenhuma pressão, vazão ou cobertura é alegada.</p>',
+        material: 'Aço carbono revestido, válvula e conexão de bronze/inox',
+        dimensions: 'Ramal DN 65–100 (hipótese de projeto)',
+        standard: 'IMO MODU Code · SOLAS II-2 · NFPA 14 (referências)',
+      },
+    });
+  },
+});
 registry.detailLoader = detailLoader; // inspeção/QA no console
 
 addEventListener('pagehide', () => {
