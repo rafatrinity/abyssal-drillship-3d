@@ -86,8 +86,20 @@ function scanJs(code) {
       // número, string, ) ] } (REV-001: aspa dentro de regex não abre string).
       const prev = out.replace(/\s+$/, '');
       const prevWord = prev.match(/([A-Za-z_$][\w$]*)$/)?.[1];
-      const regexAllowed = !prev || /[(,=:[!&|?;{+\-*%<>^~]$/.test(prev) ||
-        ['return', 'typeof', 'case', 'in', 'of', 'new', 'delete', 'void', 'instanceof'].includes(prevWord);
+      let regexAllowed = !prev || /[(,=:[!&|?;{+\-*%<>^~]$/.test(prev) ||
+        ['return', 'typeof', 'case', 'in', 'of', 'new', 'delete', 'void', 'instanceof', 'else', 'do'].includes(prevWord);
+      if (!regexAllowed && prev.endsWith(')')) {
+        // Corpo de if/while/for/with/switch/catch: regex abre expressão.
+        let depth = 0;
+        for (let j = prev.length - 1; j >= 0; j--) {
+          if (prev[j] === ')') depth++;
+          else if (prev[j] === '(' && --depth === 0) {
+            const kw = prev.slice(0, j).match(/([A-Za-z_$][\w$]*)\s*$/)?.[1];
+            regexAllowed = ['if', 'while', 'for', 'with', 'switch', 'catch'].includes(kw);
+            break;
+          }
+        }
+      }
       if (regexAllowed) {
         const start = i;
         out += ' ';
