@@ -30,6 +30,7 @@ import { pickRayFar, selectPickHit } from './avatar-pick.js?v=5.28.0';
 import { underwaterFogFactors } from './seafloor-math.js?v=5.28.0';
 import { createDetailLoader } from './detail-loader.js?v=5.28.0';
 import { normText, buildPartIndex, searchParts as searchPartIndex, planFocusFlight } from './part-index.js?v=5.28.0';
+import { seaWeatherParams } from './sea-weather.js?v=5.28.0';
 
 const app = {
   mode: 'real',                       // 'real' | 'xray'
@@ -393,17 +394,20 @@ const _waterNight = new THREE.Color(NIGHT.water);
 let _starFade = 1; // 1 = céu limpo; 0 = chuva cobre as estrelas (issue #84)
 function applyWeatherOvercastHook() {
   const ws = weather.userData.weatherState;
-  const oc = (app.mode === 'real' && !app.night && camera.position.y >= 2)
-    ? THREE.MathUtils.clamp(ws?.overcast ?? 0, 0, 1)
-    : 0;
+  const { oc, starFade, exposure, distortionScale } = seaWeatherParams({
+    mode: app.mode,
+    night: app.night,
+    cameraY: camera.position.y,
+    overcast: ws?.overcast,
+    intensity: ws?.intensity,
+    dayExposure: DAY.exposure,
+    nightExposure: NIGHT.exposure,
+  });
   // estrelas: fade suave com a intensidade do clima (também à noite, onde
   // o overcast visual fica 0 para não clarear a cena)
-  const rain = app.mode === 'real'
-    ? THREE.MathUtils.clamp(ws?.intensity ?? 0, 0, 1) : 0;
-  _starFade = 1 - rain;
+  _starFade = starFade;
   stars.material.uniforms.uOpacity.value = _starFade;
-  renderer.toneMappingExposure = app.night ? NIGHT.exposure
-    : THREE.MathUtils.lerp(DAY.exposure, .48, oc);
+  renderer.toneMappingExposure = exposure;
   water.material.uniforms.sunColor.value
     .copy(app.night ? _waterSunNight : _waterSunDay)
     .lerp(_waterSunOvercast, oc);
@@ -413,8 +417,7 @@ function applyWeatherOvercastHook() {
   water.material.uniforms.waterColor.value
     .copy(app.night ? _waterNight : _waterDay)
     .lerp(_waterOvercast, oc);
-  water.material.uniforms.distortionScale.value = app.night ? 3.2
-    : THREE.MathUtils.lerp(7.5, 15, oc);
+  water.material.uniforms.distortionScale.value = distortionScale;
 }
 
 // partículas de fluxo (esferas brilhantes correndo pelas tubulações)

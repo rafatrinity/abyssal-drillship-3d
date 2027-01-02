@@ -1264,3 +1264,8 @@ Testes: `node --check js/catalog.js`, `node --check scripts/test-catalog.mjs` e 
 - **#110 (fatia da #79)**: gate `scripts/test-riser-gantry.mjs` trava estoque único de risers (pilha 4+3+2, footprint dentro do obstáculo do nav e fora do corredor de fuga, ficha única) e pórtico (pernas z=5,5/16,5 dentro do guarda-corpo, placa SWL 55 t anexada). Sem bump/comportamento; #79 segue aberta.
 
 - **Release v5.28.0 (#112)**: bump mecânico 5.27.0 → 5.28.0 (badge, `?v=`, README) integrando #100/#104/#106/#108/#110; sem mudança de comportamento, QA visual em aparelho real segue pendente onde já estava.
+
+### Extração de matemática clima→mar/estrelas (2027-01-02, issue #114, fatia da #84)
+- Arquivos: `js/sea-weather.js` (`seaWeatherParams` puro, sem DOM/`THREE`), `js/main.js` (import `?v=5.28.0` e delegação em `applyWeatherOvercastHook` mantendo cores/uniforms), `scripts/test-sea-weather.mjs` (invariantes de `starFade`, monotonicidade de `distortionScale` 7.5→15, noite fixa 3.2/`nightExposure`, fronteira `cameraY`, fora de `'real'`, clamps e fallback nullish).
+- Sem mudança de comportamento e sem bump de versão/cache (`v5.28.0`); issue #84 permanece aberta para QA visual.
+- Testes: `node --check js/sea-weather.js`, `node --check js/main.js`, `node --check scripts/test-sea-weather.mjs` e `node scripts/test-sea-weather.mjs` verdes.
