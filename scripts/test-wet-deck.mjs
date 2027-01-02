@@ -143,6 +143,11 @@ if (!/new\s+THREE\.Mesh\(\s*new\s+THREE\.CircleGeometry\(\s*1\s*,\s*28\s*\)\s*,\
 if (!/\bpuddles\.add\(\s*m\s*\)/.test(weather)) {
   fail('poça não anexada ao grupo (puddles.add(m))');
 }
+// A coordenada validada em puddleSpots precisa chegar ao mesh renderizado.
+// Sem este vínculo, mudar apenas m.position para side * 14 passa pelo gate.
+if (!/\bm\.position\.set\(\s*x\s*,\s*DECK_Y\s*\+\s*0\.14\s*,\s*z\s*\)/.test(weather)) {
+  fail('posição efetiva da poça deve usar z derivado de puddleSpots (m.position.set(x, DECK_Y + 0.14, z))');
+}
 if (!/new\s+THREE\.Mesh\(\s*new\s+THREE\.PlaneGeometry\(\s*0\.55\s*,\s*1\.9\s*\)\s*,\s*puddleMat\s*\)/.test(weather)) {
   fail('filete de escoamento (PlaneGeometry(0.55, 1.9), puddleMat) não encontrado');
 }
