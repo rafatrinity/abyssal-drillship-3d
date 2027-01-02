@@ -1262,3 +1262,5 @@ Testes: `node --check js/catalog.js`, `node --check scripts/test-catalog.mjs` e 
 - Sem bump de versão, sem mudança de comportamento e issue #78 permanece aberta.
 - Testes: `node --check scripts/test-escape-routes.mjs` e `node scripts/test-escape-routes.mjs` verdes (13 trechos, 14 setas com `dist=0,0000` e desvio `0,00°`, 4 pinches exatos).
 - **#110 (fatia da #79)**: gate `scripts/test-riser-gantry.mjs` trava estoque único de risers (pilha 4+3+2, footprint dentro do obstáculo do nav e fora do corredor de fuga, ficha única) e pórtico (pernas z=5,5/16,5 dentro do guarda-corpo, placa SWL 55 t anexada). Sem bump/comportamento; #79 segue aberta.
+
+- **Release v5.28.0 (#112)**: bump mecânico 5.27.0 → 5.28.0 (badge, `?v=`, README) integrando #100/#104/#106/#108/#110; sem mudança de comportamento, QA visual em aparelho real segue pendente onde já estava.
