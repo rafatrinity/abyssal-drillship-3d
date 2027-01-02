@@ -1269,3 +1269,15 @@ Testes: `node --check js/catalog.js`, `node --check scripts/test-catalog.mjs` e 
 - Arquivos: `js/sea-weather.js` (`seaWeatherParams` puro, sem DOM/`THREE`), `js/main.js` (import `?v=5.28.0` e delegação em `applyWeatherOvercastHook` mantendo cores/uniforms), `scripts/test-sea-weather.mjs` (invariantes de `starFade`, monotonicidade de `distortionScale` 7.5→15, noite fixa 3.2/`nightExposure`, fronteira `cameraY`, fora de `'real'`, clamps e fallback nullish).
 - Sem mudança de comportamento e sem bump de versão/cache (`v5.28.0`); issue #84 permanece aberta para QA visual.
 - Testes: `node --check js/sea-weather.js`, `node --check js/main.js`, `node --check scripts/test-sea-weather.mjs` e `node scripts/test-sea-weather.mjs` verdes.
+
+### Gate dimensões offshore DNV e guarda-corpo (2027-01-02, issue #116, fatia da #80)
+- Arquivos: `scripts/test-cargo-railing.mjs` (sem dependências, descoberto pelo `verify` via `scripts/test-*.mjs`), `docs/iteracoes.md`.
+- Validações (com lexer que remove comentários `//`/`/* */` preservando offsets 1:1 e separando código de strings):
+  - `CONT = { L: 6.06, W: 2.44, H: 2.59 }` exato em `js/ship.js`.
+  - Ficha `pipe-deck` com `'Contêineres 6,06 × 2,44 × 2,59 m (MGW 12.000 kg)'` e `'cestas 6,0 × 2,4 × 1,2 m'`.
+  - `cargoBasket` com `const L = 6.0, W = 2.4, H = 1.2`.
+  - Placa em `plateMat` com `fillText('DNV 2.7-1 · EN 12079', ...)` e ``fillText(`MGW ${mgw} kg...`, ...)``, além de `offshoreContainer` passando `'12 000'`.
+  - `twistlock` em `js/**/*.js`: bloqueado fora de strings/comentários (geometria/chamada/identificador) e em `id`/`name`/`fillText`/`meta`/`registerPart`; em prosa, só permitido com negação explícita.
+  - `railing()` em `js/builders.js`: trilhos `[1.1, .72, .36]`, toe plate `.15` e montantes `Math.ceil(len / 1.5)`.
+- Sem bump de versão, sem mudança de comportamento e issue #80 permanece aberta.
+- Testes: `node --check scripts/test-cargo-railing.mjs`, `node scripts/test-cargo-railing.mjs`, `./scripts/verify.sh` verdes e 14/14 mutações capturadas (`CONT`, comentário enganoso, ficha, cesta, placa/MGW, `twistlock` em código/`id`/prosa positiva, trilhos, toe plate e espaçamento de montantes).
