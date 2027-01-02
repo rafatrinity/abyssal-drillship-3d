@@ -242,6 +242,14 @@ for (const file of walkJs(path.join(ROOT, 'js'))) {
   }
 }
 
+// 6) Altura física dos montantes: o cilindro instanciado precisa alcançar o trilho superior.
+const postGeoM = builders.noStrings.match(/\\bconst\\s+_postGeo\\s*=\\s*new\\s+THREE\\.CylinderGeometry\\(\\s*([0-9.]+)\\s*,\\s*([0-9.]+)\\s*,\\s*([0-9.]+)\\s*,\\s*([0-9]+)\\s*\\)/);
+if (!postGeoM) {
+  fail('geometria _postGeo (CylinderGeometry) não encontrada em js/builders.js');
+} else if (Number(postGeoM[1]) !== 0.035 || Number(postGeoM[2]) !== 0.035 || Number(postGeoM[3]) !== 1.1) {
+  fail(`dimensões de _postGeo divergentes: radiusTop=${postGeoM[1]}, radiusBottom=${postGeoM[2]}, height=${postGeoM[3]} (esperado 0.035, 0.035, 1.1)`);
+}
+
 // 6) Guarda-corpo em js/builders.js: trilhos [1.1, .72, .36], toe plate .15,
 //    montantes Math.ceil(len / 1.5)
 const railDeclM = builders.noStrings.match(/\bexport\s+function\s+railing\s*\([^)]*\)\s*\{/);
