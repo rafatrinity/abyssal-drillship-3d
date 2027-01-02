@@ -243,7 +243,7 @@ for (const file of walkJs(path.join(ROOT, 'js'))) {
 }
 
 // 6) Altura física dos montantes: o cilindro instanciado precisa alcançar o trilho superior.
-const postGeoM = builders.noStrings.match(/\\bconst\\s+_postGeo\\s*=\\s*new\\s+THREE\\.CylinderGeometry\\(\\s*([0-9.]+)\\s*,\\s*([0-9.]+)\\s*,\\s*([0-9.]+)\\s*,\\s*([0-9]+)\\s*\\)/);
+const postGeoM = builders.noStrings.match(/\bconst\s+_postGeo\s*=\s*new\s+THREE\.CylinderGeometry\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9]+)\s*\)/);
 if (!postGeoM) {
   fail('geometria _postGeo (CylinderGeometry) não encontrada em js/builders.js');
 } else if (Number(postGeoM[1]) !== 0.035 || Number(postGeoM[2]) !== 0.035 || Number(postGeoM[3]) !== 1.1) {
