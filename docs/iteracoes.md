@@ -1281,3 +1281,9 @@ Testes: `node --check js/catalog.js`, `node --check scripts/test-catalog.mjs` e 
   - `railing()` em `js/builders.js`: trilhos `[1.1, .72, .36]`, toe plate `.15` e montantes `Math.ceil(len / 1.5)`.
 - Sem bump de versão, sem mudança de comportamento e issue #80 permanece aberta.
 - Testes: `node --check scripts/test-cargo-railing.mjs`, `node scripts/test-cargo-railing.mjs`, `./scripts/verify.sh` verdes e 14/14 mutações capturadas (`CONT`, comentário enganoso, ficha, cesta, placa/MGW, `twistlock` em código/`id`/prosa positiva, trilhos, toe plate e espaçamento de montantes).
+
+### Gate convés molhado/poças/imbornais (2027-01-02, issue #118, fatia da #81)
+- Arquivos: `scripts/test-wet-deck.mjs` (sem dependências, descoberto pelo `verify` via `scripts/test-*.mjs`), `docs/iteracoes.md`.
+- Validações (fontes como texto, comentários removidos): `puddleMat` dielétrico (`metalness 0`, `roughness 0.05`, `envMapIntensity 1.7`, `polygonOffset -3`), poças em `z=±18.7` nos `sx [-84,-60,-36,36,60]` com filete em `z=±19.75`, imbornais `x=-84..84` passo 24 com caixa em `z=±20.35` e grelha de 5 barras, `DROPS=5200`/`SPRAY=1500` e fichas únicas `wet-deck`/`deck-drains`.
+- Sem bump de versão, sem mudança de comportamento/visual e issue #81 permanece aberta para QA visual.
+- Testes: gate verde na master e mutações capturadas (`metalness 0.35` e poça em `side * 14` falham, revertidas), `./scripts/verify.sh` verde.
